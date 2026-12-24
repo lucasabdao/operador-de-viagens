@@ -1,5 +1,6 @@
 import type { CarForm, FlightForm, HotelForm } from '../types';
 import { AIRPORT_BY_IATA } from '../data/airports';
+import { googleFlightsUrl, type TfsPax } from './tfs';
 
 export interface LauncherLink {
   id: string;
@@ -22,13 +23,16 @@ export function flightLinks(f: FlightForm): LauncherLink[] {
   const rt = f.tripType === 'round' && !!f.returnDate;
   const pax = f.adults + f.children + f.infants;
 
-  // Google Flights — busca por texto em linguagem natural (preenche rota, datas e passageiros)
-  const paxText = `${f.adults} adult${f.adults > 1 ? 's' : ''}${f.children ? ` ${f.children} child${f.children > 1 ? 'ren' : ''}` : ''}${f.infants ? ` ${f.infants} infant${f.infants > 1 ? 's' : ''} on lap` : ''}`;
-  const cabinText = f.cabin === 'business' ? ' business class' : f.cabin === 'premium' ? ' premium economy' : '';
-  const gq = rt
-    ? `Flights from ${o} to ${d} on ${f.departDate} returning ${f.returnDate}${cabinText} for ${paxText}`
-    : `One way flights from ${o} to ${d} on ${f.departDate}${cabinText} for ${paxText}`;
-  const google = `https://www.google.com/travel/flights?hl=pt-BR&curr=${f.currency}&q=${enc(gq)}`;
+  // Google Flights — parâmetro tfs (protobuf) preenche origem, destino, datas, passageiros e classe
+  const tfsPax: TfsPax[] = [
+    ...Array<TfsPax>(Math.max(1, f.adults)).fill('adult'),
+    ...Array<TfsPax>(f.children).fill('child'),
+    ...Array<TfsPax>(f.infants).fill('infant_on_lap'),
+  ];
+  const google = googleFlightsUrl(
+    { oneway: !rt, origin: o, dest: d, depart: f.departDate, ret: rt ? f.returnDate : undefined, cabin: f.cabin, pax: tfsPax },
+    f.currency,
+  );
 
   // Skyscanner
   const skyCabin = f.cabin === 'business' ? 'business' : f.cabin === 'premium' ? 'premiumeconomy' : 'economy';
@@ -50,7 +54,7 @@ export function flightLinks(f: FlightForm): LauncherLink[] {
   const kiwi = `https://www.kiwi.com/deep?${kiwiParams.toString()}`;
 
   return [
-    { id: 'google', name: 'Google Flights', url: google, prefilled: true, note: 'Compare datas e veja o gráfico de preços. Confira passageiros e classe antes de buscar.' },
+    { id: 'google', name: 'Google Flights', url: google, prefilled: true, note: 'Abre a busca já preenchida com rota, datas, passageiros e classe. Compare datas e veja o gráfico de preços.' },
     { id: 'sky', name: 'Skyscanner', url: sky, prefilled: true, note: 'Boa para "mês inteiro" e comparar companhias e agências. Crianças entram como 8 anos e bebês como 1 ano — ajuste as idades reais.' },
     { id: 'kayak', name: 'Kayak', url: kayak, prefilled: true, note: 'Filtros fortes por horário, escalas e companhia.' + (pax > 1 ? ' Confira o total para todos os passageiros.' : '') },
     { id: 'kiwi', name: 'Kiwi.com', url: kiwi, prefilled: true, note: 'Às vezes mostra tarifas mais baixas combinando companhias.', warning: 'Atenção: pode oferecer self-transfer (bilhetes separados). Se perder a conexão, a próxima companhia não é obrigada a reacomodar você e pode ser preciso retirar e redespachar a mala.' },
