@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { AppState, Currency, Quote, QuoteKind } from '../types';
 import { convert, money, parseNumber } from '../lib/format';
 import { uid } from '../lib/storage';
+import { Icon } from './icons';
 
 interface Props {
   state: AppState;
@@ -133,7 +134,7 @@ export default function ComparePanel({ state, setState }: Props) {
         </div>
         {error && <p className="error">{error}</p>}
         <div className="btn-row">
-          <button type="submit" className="btn btn-primary">{editingId ? 'Salvar alterações' : '+ Adicionar ao comparador'}</button>
+          <button type="submit" className="btn btn-primary">{editingId ? 'Salvar alterações' : <><Icon name="plus" size={16} /> Adicionar ao comparador</>}</button>
           {editingId && <button type="button" className="btn" onClick={() => { setEditingId(null); setDraft(emptyDraft('voo', draft.currency)); }}>Cancelar</button>}
         </div>
       </form>
@@ -152,10 +153,10 @@ export default function ComparePanel({ state, setState }: Props) {
                 return (
                   <div key={q.id} className={`quote ${q.id === cheapest ? 'quote-cheap' : ''}`}>
                     <div className="badges">
-                      {q.id === cheapest && <span className="badge badge-green">💰 Mais Barato</span>}
-                      {q.id === best && <span className="badge badge-sky">⭐ Melhor Custo-Benefício</span>}
+                      {q.id === cheapest && <span className="badge badge-green"><Icon name="tag" size={12} /> Mais barato</span>}
+                      {q.id === best && <span className="badge badge-sky"><Icon name="sparkles" size={12} /> Melhor custo-benefício</span>}
                     </div>
-                    <span className="quote-kind">{q.kind === 'voo' ? '✈️ Voo' : '🏨 Hotel'}</span>
+                    <span className="quote-kind"><Icon name={q.kind === 'voo' ? 'plane' : 'hotel'} size={14} /> {q.kind === 'voo' ? 'Voo' : 'Hotel'}</span>
                     <strong className="quote-name">{q.name}</strong>
                     <div className="quote-price">{money(q.price, q.currency)}</div>
                     {Number.isFinite(other) && <div className="muted small">≈ {money(other, q.currency === 'BRL' ? 'USD' : 'BRL')}</div>}
@@ -163,7 +164,7 @@ export default function ComparePanel({ state, setState }: Props) {
                       <dt>{q.kind === 'voo' ? 'Escalas / duração' : 'Localização'}</dt>
                       <dd>{q.stops || '—'}</dd>
                       <dt>{q.kind === 'voo' ? 'Mala despachada' : 'Café / taxas'}</dt>
-                      <dd>{q.bagIncluded ? '✅ Incluída' : '❌ Não incluída'}</dd>
+                      <dd className={q.bagIncluded ? 'incl-yes' : 'incl-no'}><Icon name={q.bagIncluded ? 'check' : 'x'} size={14} /> {q.bagIncluded ? 'Incluída' : 'Não incluída'}</dd>
                       <dt>Observações</dt>
                       <dd>{q.notes || '—'}</dd>
                     </dl>
@@ -176,7 +177,7 @@ export default function ComparePanel({ state, setState }: Props) {
               })}
             </div>
           </div>
-          {quotes.length > 1 && <p className="muted small compare-hint show">← Deslize para o lado para ver todas as opções →</p>}
+          {quotes.length > 1 && <p className="muted small compare-hint show"><Icon name="chevronLeft" size={14} /> Deslize para o lado para ver todas as opções <Icon name="chevronRight" size={14} /></p>}
           {quotes.length < 2 && <p className="muted">Adicione pelo menos mais uma opção para comparar.</p>}
           <p className="muted small">"Melhor Custo-Benefício" considera o preço e se a mala despachada está incluída (voos). Confira sempre as regras da tarifa antes de decidir.</p>
         </div>

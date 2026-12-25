@@ -5,6 +5,7 @@ import { addDaysISO, formatDateBR, money } from '../lib/format';
 import { airportLabel } from '../data/airports';
 import { bestValueId, cheapestId } from './ComparePanel';
 import { computeBudget } from './BudgetPanel';
+import { Icon } from './icons';
 
 interface Props {
   state: AppState;
@@ -105,10 +106,10 @@ export default function ItineraryPanel({ state, setState }: Props) {
           <input id="tt" type="text" value={state.tripTitle} placeholder="Ex.: Férias em família" onChange={(e) => setState((s) => ({ ...s, tripTitle: e.target.value }))} />
         </div>
         <div className="btn-row">
-          <button type="button" className="btn btn-whats" onClick={copySummary}>📋 Copiar resumo para WhatsApp</button>
-          <button type="button" className="btn" onClick={() => window.print()}>🖨️ Imprimir / Salvar PDF</button>
+          <button type="button" className="btn btn-whats" onClick={copySummary}><Icon name="copy" size={17} /> Copiar resumo para WhatsApp</button>
+          <button type="button" className="btn" onClick={() => window.print()}><Icon name="printer" size={17} /> Imprimir / Salvar PDF</button>
         </div>
-        {copied === 'ok' && <p className="text-ok">✅ Resumo copiado! Cole no WhatsApp.</p>}
+        {copied === 'ok' && <p className="text-ok"><Icon name="check" size={16} /> Resumo copiado! Cole no WhatsApp.</p>}
         {copied === 'fail' && <p className="error">Não foi possível copiar automaticamente. Use Imprimir / Salvar PDF.</p>}
       </div>
 
@@ -119,8 +120,8 @@ export default function ItineraryPanel({ state, setState }: Props) {
 
       <div className="card">
         <div className="card-title">
-          <h2>🗓️ Roteiro dia a dia</h2>
-          <button type="button" className="btn btn-sm btn-primary no-print" onClick={addDay}>+ Adicionar dia</button>
+          <h2 className="title-icon"><Icon name="calendar" size={19} /> Roteiro dia a dia</h2>
+          <button type="button" className="btn btn-sm btn-primary no-print" onClick={addDay}><Icon name="plus" size={15} /> Adicionar dia</button>
         </div>
         {days.length === 0 && <p className="muted">Nenhum dia ainda. Toque em "Adicionar dia".</p>}
         <div className="days">
@@ -131,9 +132,9 @@ export default function ItineraryPanel({ state, setState }: Props) {
                 <input type="date" aria-label="Data do dia" value={d.date} onChange={(e) => setDays((ds) => ds.map((x) => (x.id === d.id ? { ...x, date: e.target.value } : x)))} />
                 <input type="text" aria-label="Título do dia" placeholder="Título (ex.: Chegada)" value={d.title} onChange={(e) => setDays((ds) => ds.map((x) => (x.id === d.id ? { ...x, title: e.target.value } : x)))} />
                 <div className="day-actions no-print">
-                  <button type="button" className="icon-btn" aria-label="Mover dia para cima" disabled={idx === 0} onClick={() => setDays((ds) => { const n = [...ds]; [n[idx - 1], n[idx]] = [n[idx], n[idx - 1]]; return n; })}>↑</button>
-                  <button type="button" className="icon-btn" aria-label="Mover dia para baixo" disabled={idx === days.length - 1} onClick={() => setDays((ds) => { const n = [...ds]; [n[idx + 1], n[idx]] = [n[idx], n[idx + 1]]; return n; })}>↓</button>
-                  <button type="button" className="icon-btn danger" aria-label="Excluir dia" onClick={() => setDays((ds) => ds.filter((x) => x.id !== d.id))}>🗑</button>
+                  <button type="button" className="icon-btn" aria-label="Mover dia para cima" disabled={idx === 0} onClick={() => setDays((ds) => { const n = [...ds]; [n[idx - 1], n[idx]] = [n[idx], n[idx - 1]]; return n; })}><Icon name="chevronUp" size={16} /></button>
+                  <button type="button" className="icon-btn" aria-label="Mover dia para baixo" disabled={idx === days.length - 1} onClick={() => setDays((ds) => { const n = [...ds]; [n[idx + 1], n[idx]] = [n[idx], n[idx + 1]]; return n; })}><Icon name="chevronDown" size={16} /></button>
+                  <button type="button" className="icon-btn danger" aria-label="Excluir dia" onClick={() => setDays((ds) => ds.filter((x) => x.id !== d.id))}><Icon name="trash" size={16} /></button>
                 </div>
               </div>
               <ul className="activities">
@@ -141,11 +142,11 @@ export default function ItineraryPanel({ state, setState }: Props) {
                   <li key={a.id}>
                     <input type="time" aria-label="Horário" value={a.time} onChange={(e) => setDays((ds) => ds.map((x) => (x.id === d.id ? { ...x, activities: x.activities.map((y) => (y.id === a.id ? { ...y, time: e.target.value } : y)) } : x)))} />
                     <input type="text" aria-label="Atividade" placeholder="Atividade, passeio, voo..." value={a.text} onChange={(e) => setDays((ds) => ds.map((x) => (x.id === d.id ? { ...x, activities: x.activities.map((y) => (y.id === a.id ? { ...y, text: e.target.value } : y)) } : x)))} />
-                    <button type="button" className="icon-btn danger no-print" aria-label="Excluir atividade" onClick={() => setDays((ds) => ds.map((x) => (x.id === d.id ? { ...x, activities: x.activities.filter((y) => y.id !== a.id) } : x)))}>✕</button>
+                    <button type="button" className="icon-btn danger no-print" aria-label="Excluir atividade" onClick={() => setDays((ds) => ds.map((x) => (x.id === d.id ? { ...x, activities: x.activities.filter((y) => y.id !== a.id) } : x)))}><Icon name="x" size={15} /></button>
                   </li>
                 ))}
               </ul>
-              <button type="button" className="btn btn-sm no-print" onClick={() => setDays((ds) => ds.map((x) => (x.id === d.id ? { ...x, activities: [...x.activities, { id: uid(), time: '', text: '' }] } : x)))}>+ Atividade</button>
+              <button type="button" className="btn btn-sm no-print" onClick={() => setDays((ds) => ds.map((x) => (x.id === d.id ? { ...x, activities: [...x.activities, { id: uid(), time: '', text: '' }] } : x)))}><Icon name="plus" size={15} /> Atividade</button>
             </div>
           ))}
         </div>
@@ -153,7 +154,7 @@ export default function ItineraryPanel({ state, setState }: Props) {
 
       <div className="card">
         <div className="card-title">
-          <h2>✅ Checklist Erro Zero</h2>
+          <h2 className="title-icon"><Icon name="shield" size={19} /> Checklist Erro Zero</h2>
           <span className="muted">{done}/{state.checklist.length}</span>
         </div>
         <div className="budget-bar" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>

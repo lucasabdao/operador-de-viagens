@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import type { AppState, ChecklistItem } from './types';
 import { usePersistentState } from './lib/storage';
 import { addDaysISO, todayISO } from './lib/format';
+import { normalizeStaleDates } from './lib/dates';
+import { Icon, type IconName } from './components/icons';
 import SearchPanel from './components/SearchPanel';
 import ComparePanel from './components/ComparePanel';
 import BudgetPanel from './components/BudgetPanel';
@@ -9,13 +11,14 @@ import ItineraryPanel from './components/ItineraryPanel';
 import PlansPanel from './components/PlansPanel';
 
 type Tab = 'buscar' | 'comparar' | 'orcamento' | 'roteiro' | 'planos';
+type Theme = 'dark' | 'light';
 
-const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: 'buscar', label: 'Buscar', icon: '🔎' },
-  { id: 'comparar', label: 'Comparar', icon: '⚖️' },
-  { id: 'orcamento', label: 'Orçamento', icon: '💰' },
-  { id: 'roteiro', label: 'Roteiro', icon: '🗓️' },
-  { id: 'planos', label: 'Planos', icon: '⭐' },
+const TABS: { id: Tab; label: string; icon: IconName }[] = [
+  { id: 'buscar', label: 'Buscar', icon: 'search' },
+  { id: 'comparar', label: 'Comparar', icon: 'scale' },
+  { id: 'orcamento', label: 'Orçamento', icon: 'wallet' },
+  { id: 'roteiro', label: 'Roteiro', icon: 'calendar' },
+  { id: 'planos', label: 'Planos', icon: 'sparkles' },
 ];
 
 export const DEFAULT_CHECKLIST: ChecklistItem[] = [
@@ -50,14 +53,27 @@ function defaultState(): AppState {
 }
 
 const STORAGE_KEY = 'odv:state:v1';
+const THEME_KEY = 'odv:theme';
 
 function mergeChecklist(saved: ChecklistItem[] | undefined): ChecklistItem[] {
   if (!Array.isArray(saved)) return DEFAULT_CHECKLIST;
   return DEFAULT_CHECKLIST.map((d) => ({ ...d, done: !!saved.find((s) => s.id === d.id)?.done }));
 }
 
+function initialTheme(): Theme {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch {
+    /* armazenamento indisponível */
+  }
+  return 'dark';
+}
+
 export default function App() {
   const [state, setState] = usePersistentState<AppState>(STORAGE_KEY, defaultState());
+  const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [confirmReset, setConfirmReset] = useState(false);
   const [tab, setTab] = useState<Tab>(() => {
     const h = window.location.hash.replace('#', '') as Tab;
     return TABS.some((t) => t.id === h) ? h : 'buscar';
@@ -69,6 +85,23 @@ export default function App() {
       setState((s) => ({ ...s, checklist: mergeChecklist(s.checklist) }));
     }
   }, [state.checklist, setState]);
+
+  // datas salvas no passado voltam para hoje + 30 / hoje + 40
+  useEffect(() => {
+    setState((s) => normalizeStaleDates(s));
+  }, [setState]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#000000' : '#f5f5f7');
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      /* armazenamento indisponível */
+    }
+  }, [theme]);
 
   useEffect(() => {
     const onHash = () => {
@@ -86,47 +119,73 @@ export default function App() {
   }
 
   function resetAll() {
-    if (window.confirm('Apagar todos os dados salvos neste navegador (buscas, cotações, orçamento, roteiro e checklist)?')) {
-      setState(defaultState());
-    }
+    setState(defaultState());
+    setConfirmReset(false);
   }
 
   return (
     <div className="app">
+      <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
       <header className="topbar">
-        <div className="brand">
-          <span className="logo" aria-hidden="true">🛫</span>
-          <div>
-            <strong>Operador de Viagens</strong>
-            <small>Planeje com erro zero</small>
-          </div>
+        <div className="topbar-inner">
+          <button type="button" className="brand" onClick={() => go('buscar')} aria-label="Operador de Viagens — ir para Buscar">
+            <span className="logo" aria-hidden="true"><Icon name="plane" size={20} /></span>
+            <span className="brand-text">
+              <strong>Operador de Viagens</strong>
+              <small>Planeje com erro zero</small>
+            </span>
+          </button>
+          <nav className="topnav" aria-label="Navegação principal">
+            {TABS.map((t) => (
+              <button key={t.id} type="button" className={tab === t.id ? 'active' : ''} onClick={() => go(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
+                <Icon name={t.icon} size={17} /> {t.label}
+              </button>
+            ))}
+          </nav>
+          <button
+            type="button"
+            className="icon-round no-print"
+            onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+            aria-label={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
+            title={theme === 'dark' ? 'Modo claro' : 'Modo escuro'}
+            data-testid="theme-toggle"
+          >
+            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={19} />
+          </button>
         </div>
-        <nav className="topnav" aria-label="Navegação principal">
-          {TABS.map((t) => (
-            <button key={t.id} type="button" className={tab === t.id ? 'active' : ''} onClick={() => go(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
-              <span aria-hidden="true">{t.icon}</span> {t.label}
-            </button>
-          ))}
-        </nav>
-        <button type="button" className="btn btn-sm no-print" onClick={resetAll} title="Apagar dados salvos">Limpar</button>
       </header>
 
-      <main className="content">
+      <main className="content" id="conteudo">
         {tab === 'buscar' && <SearchPanel state={state} setState={setState} />}
         {tab === 'comparar' && <ComparePanel state={state} setState={setState} />}
         {tab === 'orcamento' && <BudgetPanel state={state} setState={setState} />}
         {tab === 'roteiro' && <ItineraryPanel state={state} setState={setState} />}
-        {tab === 'planos' && <PlansPanel state={state} setState={setState} />}
+        {tab === 'planos' && <PlansPanel state={state} setState={setState} onStart={() => go('buscar')} />}
       </main>
 
       <footer className="footer no-print">
-        <p>Os links abrem buscas ao vivo nos sites parceiros. Preços, horários e regras devem ser conferidos diretamente em cada site antes de comprar. Dados salvos apenas neste navegador.</p>
+        <p>Os links abrem buscas ao vivo em plataformas externas de busca. Preços, horários e regras devem ser conferidos diretamente em cada site antes de comprar. Seus dados ficam salvos apenas neste navegador.</p>
+        <div className="footer-actions">
+          {!confirmReset ? (
+            <button type="button" className="link-subtle" onClick={() => setConfirmReset(true)} data-testid="reset-open">
+              <Icon name="trash" size={15} /> Limpar dados desta viagem
+            </button>
+          ) : (
+            <div className="reset-confirm" role="alertdialog" aria-labelledby="reset-q">
+              <span id="reset-q">Apagar buscas, cotações, orçamento, roteiro e checklist deste navegador?</span>
+              <div className="btn-row">
+                <button type="button" className="btn btn-sm btn-danger" onClick={resetAll} data-testid="reset-confirm">Sim, apagar tudo</button>
+                <button type="button" className="btn btn-sm" onClick={() => setConfirmReset(false)}>Cancelar</button>
+              </div>
+            </div>
+          )}
+        </div>
       </footer>
 
       <nav className="bottomnav no-print" aria-label="Navegação principal (celular)">
         {TABS.map((t) => (
           <button key={t.id} type="button" className={tab === t.id ? 'active' : ''} onClick={() => go(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
-            <span aria-hidden="true">{t.icon}</span>
+            <Icon name={t.icon} size={21} />
             <small>{t.label}</small>
           </button>
         ))}

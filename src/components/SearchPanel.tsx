@@ -1,6 +1,7 @@
 import type { AppState, Cabin, Currency, FlightForm, HotelForm, CarForm, SearchMode } from '../types';
 import AirportInput from './AirportInput';
 import { Segmented, Stepper, Toggle } from './ui';
+import { Icon } from './icons';
 import { buildFlightAlerts, flightFormReady } from '../lib/alerts';
 import { carLinks, flightLinks, hotelLinks, type LauncherLink } from '../lib/links';
 import { AIRPORT_BY_IATA } from '../data/airports';
@@ -10,6 +11,20 @@ interface Props {
   state: AppState;
   setState: React.Dispatch<React.SetStateAction<AppState>>;
 }
+
+const ALERT_ICON: Record<string, 'alert' | 'passport' | 'info' | 'clock' | 'card' | 'baby' | 'users' | 'calendar'> = {
+  same: 'alert',
+  'visa-us': 'passport',
+  'visa-ca': 'passport',
+  docs: 'passport',
+  connection: 'clock',
+  'connection-dom': 'clock',
+  card: 'card',
+  infants: 'baby',
+  'infants-count': 'alert',
+  minors: 'users',
+  dates: 'calendar',
+};
 
 const EXAMPLES: { label: string; origin: string; destination: string }[] = [
   { label: 'CNF → BOS', origin: 'CNF', destination: 'BOS' },
@@ -27,8 +42,8 @@ function LinkCards({ links }: { links: LauncherLink[] }) {
             <span className={`tag ${l.prefilled ? 'tag-ok' : 'tag-muted'}`}>{l.prefilled ? 'Busca preenchida' : 'Página inicial'}</span>
           </div>
           <p>{l.note}</p>
-          {l.warning && <p className="launcher-warning">⚠️ {l.warning}</p>}
-          <span className="launcher-cta">Abrir busca ↗</span>
+          {l.warning && <p className="launcher-warning"><Icon name="alert" size={16} /> <span>{l.warning}</span></p>}
+          <span className="launcher-cta">Abrir busca <Icon name="arrowUpRight" size={15} /></span>
         </a>
       ))}
     </div>
@@ -67,9 +82,9 @@ export default function SearchPanel({ state, setState }: Props) {
         value={state.searchMode}
         onChange={setMode}
         options={[
-          { value: 'voos', label: '✈️ Voos' },
-          { value: 'hoteis', label: '🏨 Hotéis' },
-          { value: 'carros', label: '🚗 Carros' },
+          { value: 'voos', label: <><Icon name="plane" size={17} /> Voos</> },
+          { value: 'hoteis', label: <><Icon name="hotel" size={17} /> Hotéis</> },
+          { value: 'carros', label: <><Icon name="car" size={17} /> Carros</> },
         ]}
       />
 
@@ -94,7 +109,7 @@ export default function SearchPanel({ state, setState }: Props) {
               <AirportInput label="Destino" value={f.destination} onChange={(v) => setFlight({ destination: v })} />
             </div>
             <div className="swap-row">
-              <button type="button" className="btn-ghost" onClick={() => setFlight({ origin: f.destination, destination: f.origin })}>⇅ Inverter origem/destino</button>
+              <button type="button" className="btn-ghost" onClick={() => setFlight({ origin: f.destination, destination: f.origin })}><Icon name="swap" size={15} /> Inverter origem/destino</button>
             </div>
             <div className="grid-2">
               <div className="field">
@@ -208,7 +223,7 @@ export default function SearchPanel({ state, setState }: Props) {
         <>
           <div className="card">
             <div className="card-title">
-              <h2>🛡️ Alertas Erro Zero</h2>
+              <h2 className="title-icon"><Icon name="shield" size={19} /> Alertas Erro Zero</h2>
               <span className="muted">automático</span>
             </div>
             {alerts.length === 0 ? (
@@ -217,7 +232,7 @@ export default function SearchPanel({ state, setState }: Props) {
               <div className="alerts">
                 {alerts.map((a) => (
                   <div key={a.id} className={`alert alert-${a.level}`}>
-                    <div className="alert-title"><span>{a.icon}</span> {a.title}</div>
+                    <div className="alert-title"><Icon name={ALERT_ICON[a.id] ?? (a.level === 'info' ? 'info' : 'alert')} size={17} /> <span>{a.title}</span></div>
                     <ul>{a.points.map((p, i) => <li key={i}>{p}</li>)}</ul>
                   </div>
                 ))}
