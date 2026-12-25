@@ -1,5 +1,6 @@
 import type { AppState, Cabin, Currency, FlightForm, HotelForm, CarForm, SearchMode } from '../types';
 import AirportInput from './AirportInput';
+import PartnerSpotlight from './PartnerSpotlight';
 import { Segmented, Stepper, Toggle } from './ui';
 import { Icon } from './icons';
 import { buildFlightAlerts, flightFormReady } from '../lib/alerts';
@@ -263,6 +264,8 @@ export default function SearchPanel({ state, setState }: Props) {
           {c.pickup && c.pickupDate && c.dropoffDate ? <LinkCards links={carLinks(c)} /> : <p className="muted">Informe o aeroporto de retirada e as datas para gerar os links.</p>}
         </div>
       )}
+
+      <PartnerSpotlight />
     </section>
   );
 }
