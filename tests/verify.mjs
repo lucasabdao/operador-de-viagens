@@ -265,7 +265,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     assert.match(bodyTxt, /239,00 à vista/);
     assert.match(bodyTxt, /499,00/);
     assert.match(bodyTxt, /12x de R\$\s*41,58 sem juros/);
-    assert.match(bodyTxt, /10 vagas sob demanda/i);
+    assert.match(bodyTxt, /100 vagas sob demanda/i);
     assert.match(bodyTxt, /Apple AirTag/);
     assert.match(bodyTxt, /Moto Tag 2/);
     assert.match(bodyTxt, /8º dia corrido/);
@@ -595,7 +595,7 @@ await check('imagens da Loja e do porta-tag publicadas em dist/images', () => {
     assert.match(await page.getByTestId('pro-annual-coupon-price').innerText(), /R\$\s*215,10/);
     const founder = await page.getByTestId('founder-price').innerText();
     assert.match(founder, /R\$\s*499,00/);
-    assert.match(await page.getByTestId('founder-coupon-priority').innerText(), /prioridade nas 10 vagas/);
+    assert.match(await page.getByTestId('founder-coupon-priority').innerText(), /prioridade nas 100 vagas/);
     await page.evaluate(() => { window.location.hash = 'loja'; });
     await page.getByTestId('store-grid').waitFor();
     await badge.waitFor();

@@ -10,7 +10,7 @@
  *  Regras comerciais (definidas pelo Lucas):
  *   - Desconto para o cliente: 10% no Pro Anual e nos SKUs da #loja.
  *   - Lote Fundador (R$ 499/ano, com rastreador físico): SEM desconto —
- *     a margem do hardware é preservada; o cupom dá prioridade nas 10 vagas.
+ *     a margem do hardware é preservada; o cupom dá prioridade nas 100 vagas.
  *   - Remuneração do parceiro: ver PARCERIAS.md.
  */
 
