@@ -1,14 +1,39 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/operador-de-viagens/favicon.svg" />
+    <link rel="apple-touch-icon" href="/operador-de-viagens/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0f172a" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark light" />
     <meta name="description" content="Operador de Viagens: busque voos, hotéis e carros em várias fontes, receba alertas Erro Zero, compare cotações, simule o orçamento e monte seu roteiro." />
+    <link rel="canonical" href="https://lucasabdao.github.io/operador-de-viagens/" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content="Operador de Viagens" />
+    <meta property="og:title" content="Operador de Viagens — Planeje com erro zero" />
+    <meta property="og:description" content="Busque voos, hotéis e carros em várias fontes, receba alertas Erro Zero, compare cotações e monte seu roteiro. O Pro vigia preços e confere cada detalhe com você." />
+    <meta property="og:url" content="https://lucasabdao.github.io/operador-de-viagens/" />
+    <meta property="og:image" content="https://lucasabdao.github.io/operador-de-viagens/favicon.svg" />
+
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Operador de Viagens — Planeje com erro zero" />
+    <meta name="twitter:description" content="Busque voos, hotéis e carros em várias fontes, receba alertas Erro Zero, compare cotações e monte seu roteiro." />
+    <meta name="twitter:image" content="https://lucasabdao.github.io/operador-de-viagens/favicon.svg" />
+
     <title>Operador de Viagens — Planeje com erro zero</title>
-    <script type="module" crossorigin src="/operador-de-viagens/assets/index-BRUGS-P7.js"></script>
-    <link rel="stylesheet" crossorigin href="/operador-de-viagens/assets/index-BZBqcSps.css">
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('odv:theme');
+          if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+        } catch (e) {}
+      })();
+    </script>
+    <script type="module" crossorigin src="/operador-de-viagens/assets/index-B5wB82t-.js"></script>
+    <link rel="stylesheet" crossorigin href="/operador-de-viagens/assets/index-Hz40WJlu.css">
   </head>
   <body>
     <div id="root"></div>
