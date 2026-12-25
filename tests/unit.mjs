@@ -1,0 +1,197 @@
+// Testes de unidade (rodam com o loader SSR do Vite, sem dependências extras).
+import assert from 'node:assert/strict';
+
+export default async function runUnitTests(load) {
+  let passed = 0;
+  const failures = [];
+  async function test(name, fn) {
+    try {
+      await fn();
+      passed++;
+      console.log('  ✓', name);
+    } catch (err) {
+      failures.push(name);
+      console.error('  ✗', name, '\n   ', err && err.message);
+    }
+  }
+
+  const links = await load('/src/lib/links.ts');
+  const alerts = await load('/src/lib/alerts.ts');
+  const dates = await load('/src/lib/dates.ts');
+  const compare = await load('/src/components/ComparePanel.tsx');
+  const budget = await load('/src/components/BudgetPanel.tsx');
+  const pay = await load('/src/config/payments.ts');
+  const fmt = await load('/src/lib/format.ts');
+
+  const flight = (over = {}) => ({
+    tripType: 'round', origin: 'CNF', destination: 'BOS', departDate: '2027-03-10', returnDate: '2027-03-20',
+    adults: 2, children: 1, infants: 0, cabin: 'economy', currency: 'BRL', thirdPartyCard: false, connectionUS: false, connectionCA: false,
+    ...over,
+  });
+
+  console.log('\n[unidade] Links de busca');
+  await test('voos: gera Google Flights, Skyscanner, Kayak e Kiwi preenchidos', () => {
+    const l = links.flightLinks(flight());
+    assert.deepEqual(l.map((x) => x.id), ['google', 'sky', 'kayak', 'kiwi']);
+    assert.ok(l.every((x) => x.prefilled));
+    assert.match(l[0].url, /^https:\/\/www\.google\.com\/travel\/flights\/search\?tfs=.+&curr=BRL&hl=pt-BR$/);
+    assert.match(l[1].url, /skyscanner\.com\.br\/transporte\/passagens-aereas\/cnf\/bos\/270310\/270320\//);
+    assert.match(l[1].url, /adultsv2=2/);
+    assert.match(l[2].url, /kayak\.com\.br\/flights\/CNF-BOS\/2027-03-10\/2027-03-20/);
+    assert.match(l[3].url, /kiwi\.com\/deep\?/);
+    assert.match(l[3].url, /return=2027-03-20/);
+    assert.ok(l[3].warning && /self-transfer/.test(l[3].warning));
+  });
+  await test('voos só ida: sem data de volta nos links', () => {
+    const l = links.flightLinks(flight({ tripType: 'oneway' }));
+    assert.match(l[1].url, /cnf\/bos\/270310\/\?/);
+    assert.doesNotMatch(l[3].url, /return=/);
+    assert.doesNotMatch(l[2].url, /2027-03-20/);
+  });
+  await test('hotéis: Google Hotels, Booking e Airbnb com datas', () => {
+    const l = links.hotelLinks({ city: 'Boston', checkin: '2027-03-10', checkout: '2027-03-20', adults: 2, children: 0, rooms: 1, currency: 'BRL' });
+    assert.deepEqual(l.map((x) => x.id), ['ghotels', 'booking', 'airbnb']);
+    assert.match(l[1].url, /checkin=2027-03-10/);
+    assert.match(l[2].url, /checkout=2027-03-20/);
+  });
+  await test('carros: Kayak preenchido e Rentcars página inicial', () => {
+    const l = links.carLinks({ pickup: 'MCO', pickupDate: '2027-03-10', dropoffDate: '2027-03-15', pickupTime: '10:00', dropoffTime: '10:30', currency: 'USD' });
+    assert.equal(l.length, 2);
+    assert.match(l[0].url, /kayak\.com\.br\/cars\/MCO\/2027-03-10-10h\/2027-03-15-10h30/);
+    assert.equal(l[1].prefilled, false);
+  });
+
+  console.log('\n[unidade] Alertas Erro Zero');
+  const ids = (f) => alerts.buildFlightAlerts(f).map((a) => a.id);
+  await test('sem rota: nenhum alerta de visto', () => {
+    assert.deepEqual(ids(flight({ origin: '', destination: '', children: 0 })), []);
+  });
+  await test('CNF → BOS: visto americano + documentos + conexões', () => {
+    const a = ids(flight());
+    assert.ok(a.includes('visa-us'));
+    assert.ok(a.includes('docs'));
+    assert.ok(a.includes('connection'));
+    assert.ok(!a.includes('visa-ca'));
+  });
+  await test('conexão nos EUA em rota sem EUA dispara visto americano', () => {
+    assert.ok(ids(flight({ destination: 'LIS', connectionUS: true })).includes('visa-us'));
+  });
+  await test('Canadá dispara alerta eTA/visto', () => {
+    assert.ok(ids(flight({ destination: 'YYZ' })).includes('visa-ca'));
+  });
+  await test('cartão de terceiros, bebês e volta antes da ida', () => {
+    const a = ids(flight({ thirdPartyCard: true, infants: 3, returnDate: '2027-03-01' }));
+    assert.ok(a.includes('card'));
+    assert.ok(a.includes('infants'));
+    assert.ok(a.includes('infants-count'));
+    assert.ok(a.includes('dates'));
+  });
+  await test('origem igual ao destino', () => {
+    assert.ok(ids(flight({ destination: 'CNF' })).includes('same'));
+  });
+  await test('formulário pronto exige aeroportos válidos e datas', () => {
+    assert.equal(alerts.flightFormReady(flight()), true);
+    assert.equal(alerts.flightFormReady(flight({ destination: '' })), false);
+    assert.equal(alerts.flightFormReady(flight({ returnDate: '' })), false);
+    assert.equal(alerts.flightFormReady(flight({ tripType: 'oneway', returnDate: '' })), true);
+  });
+
+  console.log('\n[unidade] Datas salvas no passado');
+  const state = (over = {}) => ({
+    searchMode: 'voos',
+    flight: flight(),
+    hotel: { city: '', checkin: '2027-03-10', checkout: '2027-03-20', adults: 2, children: 0, rooms: 1, currency: 'BRL' },
+    car: { pickup: '', pickupDate: '2027-03-10', dropoffDate: '2027-03-20', pickupTime: '10:00', dropoffTime: '10:00', currency: 'BRL' },
+    quotes: [], budget: {}, days: [], checklist: [], tripTitle: '', waitlist: [],
+    ...over,
+  });
+  const today = '2026-12-24';
+  await test('ida no passado → hoje+30 / hoje+40', () => {
+    const s = state({ flight: flight({ departDate: '2026-11-01', returnDate: '2026-11-10' }) });
+    const n = dates.normalizeStaleDates(s, today);
+    assert.equal(n.flight.departDate, fmt.addDaysISO(today, 30));
+    assert.equal(n.flight.returnDate, fmt.addDaysISO(today, 40));
+  });
+  await test('datas futuras permanecem intactas (mesma referência)', () => {
+    const s = state();
+    assert.equal(dates.normalizeStaleDates(s, today), s);
+  });
+  await test('só a volta no passado → volta depois da ida', () => {
+    const s = state({ flight: flight({ departDate: '2027-01-10', returnDate: '2026-12-01' }) });
+    const n = dates.normalizeStaleDates(s, today);
+    assert.equal(n.flight.departDate, '2027-01-10');
+    assert.ok(n.flight.returnDate > '2027-01-10');
+  });
+  await test('hotel e carro com datas passadas também são atualizados', () => {
+    const s = state();
+    s.hotel = { ...s.hotel, checkin: '2026-01-01', checkout: '2026-01-05' };
+    s.car = { ...s.car, pickupDate: '2026-01-01', dropoffDate: '2026-01-05' };
+    const n = dates.normalizeStaleDates(s, today);
+    assert.equal(n.hotel.checkin, fmt.addDaysISO(today, 30));
+    assert.equal(n.hotel.checkout, fmt.addDaysISO(today, 40));
+    assert.equal(n.car.pickupDate, fmt.addDaysISO(today, 30));
+    assert.equal(n.car.dropoffDate, fmt.addDaysISO(today, 40));
+  });
+  await test('data de hoje não é considerada passada', () => {
+    const s = state({ flight: flight({ departDate: today, returnDate: fmt.addDaysISO(today, 5) }) });
+    assert.equal(dates.normalizeStaleDates(s, today), s);
+  });
+
+  console.log('\n[unidade] Comparador e orçamento');
+  const q = (id, price, currency, bagIncluded, kind = 'voo') => ({ id, kind, name: id, price, currency, stops: '', bagIncluded, notes: '' });
+  await test('mais barato considera conversão de moeda', () => {
+    const quotes = [q('a', 5000, 'BRL', false), q('b', 800, 'USD', false)];
+    assert.equal(compare.cheapestId(quotes, 5.5), 'b');
+    assert.equal(compare.cheapestId(quotes, 7), 'a');
+  });
+  await test('melhor custo-benefício valoriza mala despachada incluída (até ~12%)', () => {
+    const quotes = [q('a', 1000, 'BRL', false), q('b', 1100, 'BRL', true)];
+    assert.equal(compare.cheapestId(quotes, 5.5), 'a');
+    assert.equal(compare.bestValueId(quotes, 5.5), 'b');
+    const quotes2 = [q('a', 1000, 'BRL', false), q('c', 1200, 'BRL', true)];
+    assert.equal(compare.bestValueId(quotes2, 5.5), 'a');
+  });
+  await test('comparador vazio retorna null', () => {
+    assert.equal(compare.cheapestId([], 5.5), null);
+    assert.equal(compare.bestValueId([], 5.5), null);
+  });
+  await test('orçamento soma itens e divide por pessoa', () => {
+    const b = { currency: 'BRL', rate: 5, target: 0, flights: 1000, flightsCurrency: 'USD', bags: 100, bagsCurrency: 'BRL', hotelNightly: 200, hotelNights: 3, hotelCurrency: 'BRL', car: 0, carCurrency: 'BRL', foodPerDay: 50, foodDays: 2, foodPeople: 2, foodCurrency: 'BRL', insurance: 0, insuranceCurrency: 'BRL' };
+    const r = budget.computeBudget(b, 4);
+    assert.equal(r.total, 5000 + 100 + 600 + 200);
+    assert.equal(r.perPerson, 5900 / 4);
+  });
+  await test('parseNumber aceita formato brasileiro', () => {
+    assert.equal(fmt.parseNumber('4.850,00'), 4850);
+    assert.equal(fmt.parseNumber('6.100'), 6100);
+    assert.equal(fmt.parseNumber('12,5'), 12.5);
+  });
+
+  console.log('\n[unidade] Pagamentos');
+  await test('links de checkout só aceitam https', () => {
+    assert.equal(pay.safeCheckoutUrl(''), null);
+    assert.equal(pay.safeCheckoutUrl('javascript:alert(1)'), null);
+    assert.equal(pay.safeCheckoutUrl('http://example.com'), null);
+    assert.equal(pay.safeCheckoutUrl('https://buy.stripe.com/test_123'), 'https://buy.stripe.com/test_123');
+  });
+  await test('sem links configurados → checkout retorna null (abre Concierge)', () => {
+    for (const m of ['card', 'crypto', 'xmoney']) for (const c of ['monthly', 'annual']) assert.equal(pay.checkoutUrlFor(m, c), null);
+  });
+  await test('economia anual calculada', () => {
+    assert.equal(pay.annualSavingsPercent({ monthly: 10, annual: 100 }), 17);
+    assert.equal(pay.annualSavingsPercent({ monthly: 10, annual: 120 }), 0);
+    assert.equal(pay.annualMonthlyEquivalent({ monthly: 10, annual: 120 }), 10);
+  });
+  await test('WhatsApp e e-mail do Concierge', () => {
+    assert.equal(pay.whatsappLeadUrl('oi', ''), null);
+    assert.match(pay.whatsappLeadUrl('Olá Pro', '+1 (555) 123-4567'), /^https:\/\/wa\.me\/15551234567\?text=Ol%C3%A1%20Pro$/);
+    assert.equal(pay.mailtoLeadUrl('oi', 'invalido'), null);
+    assert.match(pay.mailtoLeadUrl('oi', 'contato@exemplo.com'), /^mailto:contato@exemplo\.com\?subject=/);
+    const msg = pay.buildLeadMessage({ name: 'Ana', email: 'ana@exemplo.com', whatsapp: '', cycle: 'annual', currency: 'BRL', method: 'crypto' });
+    assert.match(msg, /Pro anual/);
+    assert.match(msg, /Cripto/);
+    assert.match(msg, /Nome: Ana/);
+  });
+
+  return { passed, failures };
+}
