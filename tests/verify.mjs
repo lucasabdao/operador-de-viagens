@@ -138,7 +138,7 @@ await check('varredura de segredos: nenhuma chave/token no repositório', () => 
 });
 
 // ---------------------------------------------------------------- servidor estático
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp' };
 const server = http.createServer((req, res) => {
   let url = decodeURIComponent((req.url || '/').split('?')[0]);
   if (!url.startsWith(BASE)) { res.writeHead(404); res.end('nf'); return; }
@@ -265,7 +265,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     assert.match(bodyTxt, /239,00 à vista/);
     assert.match(bodyTxt, /499,00/);
     assert.match(bodyTxt, /12x de R\$\s*41,58 sem juros/);
-    assert.match(bodyTxt, /100 vagas sob demanda/i);
+    assert.match(bodyTxt, /10 vagas sob demanda/i);
     assert.match(bodyTxt, /Apple AirTag/);
     assert.match(bodyTxt, /Moto Tag 2/);
     assert.match(bodyTxt, /8º dia corrido/);
@@ -532,7 +532,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
 
 
 await check('imagens da Loja e do porta-tag publicadas em dist/images', () => {
-  for (const f of ['loja-hero.webp', 'porta-tag-operador.webp', 'sku-tech-pouch.webp', 'sku-kit-organizador-6p.webp', 'sku-kit-necessaire-3p.webp', 'sku-porta-passaporte.webp']) {
+  for (const f of ['loja-hero.webp', 'porta-tag-operador.webp', 'sku-tech-pouch.webp', 'sku-kit-organizador-6p.webp', 'sku-kit-necessaire-3p.webp', 'sku-porta-passaporte.webp', 'hero-viagem-premium.webp', 'founder-kit-mala-rastreador.webp', 'cartao-qr-frente-verso.webp']) {
     const file = path.join(DIST, 'images', f);
     assert.ok(fs.existsSync(file), 'faltando ' + f);
     assert.ok(fs.statSync(file).size < 150 * 1024, f + ' acima de 150 KB');
@@ -542,7 +542,7 @@ await check('imagens da Loja e do porta-tag publicadas em dist/images', () => {
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
-  const imgOk = async () => page.evaluate(() => Array.from(document.images).map((i) => ({ src: i.getAttribute('src'), ok: i.complete && i.naturalWidth > 0 })));
+  const imgOk = async () => { await page.evaluate(() => { for (const i of document.images) i.loading = 'eager'; }); await page.waitForTimeout(500); return page.evaluate(() => Array.from(document.images).map((i) => ({ src: i.getAttribute('src'), ok: i.complete && i.naturalWidth > 0 }))); };
   await check('#loja e #planos: todas as <img> carregam (complete && naturalWidth > 0) com BASE_URL', async () => {
     await page.goto(ORIGIN + '#loja', { waitUntil: 'networkidle' });
     await page.getByTestId('store-grid').waitFor();
@@ -557,7 +557,31 @@ await check('imagens da Loja e do porta-tag publicadas em dist/images', () => {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(400);
     imgs = await imgOk();
-    assert.ok(imgs.some((i) => i.src.endsWith('porta-tag-operador.webp')), 'porta-tag ausente em #planos');
+    assert.ok(imgs.some((i) => i.src.endsWith('founder-kit-mala-rastreador.webp')), 'foto do kit fundador ausente em #planos');
+    assert.ok(imgs.every((i) => i.ok), JSON.stringify(imgs));
+  });
+
+  await check('home, #loja e #planos: pack visual v2 publicado e todas as <img> carregam', async () => {
+    await page.goto(ORIGIN + '#buscar', { waitUntil: 'networkidle' });
+    await page.getByTestId('home-hero-visual').waitFor();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(400);
+    let imgs = await imgOk();
+    assert.ok(imgs.some((i) => i.src.endsWith('hero-viagem-premium.webp')), 'hero da home ausente');
+    assert.ok(imgs.every((i) => i.ok), JSON.stringify(imgs));
+    await page.goto(ORIGIN + '#loja', { waitUntil: 'networkidle' });
+    await page.getByTestId('store-qr-note').waitFor();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(400);
+    imgs = await imgOk();
+    for (const f of ['loja-hero.webp', 'cartao-qr-frente-verso.webp', 'porta-tag-operador.webp', 'sku-tech-pouch.webp']) assert.ok(imgs.some((i) => i.src.endsWith(f)), f + ' ausente em #loja');
+    assert.ok(imgs.every((i) => i.ok), JSON.stringify(imgs));
+    await page.goto(ORIGIN + '#planos', { waitUntil: 'networkidle' });
+    await page.getByTestId('plan-founder').waitFor();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(400);
+    imgs = await imgOk();
+    assert.ok(imgs.some((i) => i.src.endsWith('founder-kit-mala-rastreador.webp')), 'foto do kit fundador ausente em #planos');
     assert.ok(imgs.every((i) => i.ok), JSON.stringify(imgs));
   });
   await check('cupom VANESSA via #planos?ref=vanessaabdao&cupom=VANESSA: aba, selo, R$ 215,10, Fundador R$ 499 e persistência em #loja', async () => {
@@ -571,7 +595,7 @@ await check('imagens da Loja e do porta-tag publicadas em dist/images', () => {
     assert.match(await page.getByTestId('pro-annual-coupon-price').innerText(), /R\$\s*215,10/);
     const founder = await page.getByTestId('founder-price').innerText();
     assert.match(founder, /R\$\s*499,00/);
-    assert.match(await page.getByTestId('founder-coupon-priority').innerText(), /prioridade nas 100 vagas/);
+    assert.match(await page.getByTestId('founder-coupon-priority').innerText(), /prioridade nas 10 vagas/);
     await page.evaluate(() => { window.location.hash = 'loja'; });
     await page.getByTestId('store-grid').waitFor();
     await badge.waitFor();

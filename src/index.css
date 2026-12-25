@@ -754,7 +754,7 @@ input[type='date']::-webkit-calendar-picker-indicator, input[type='time']::-webk
 .store-hero-visual img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
 .store-media-photo { padding: 0; background: #232326; }
 .store-media-photo .store-cat { z-index: 1; background: rgba(10, 10, 13, 0.62); color: #e8e8ea; border-color: rgba(255, 255, 255, 0.14); backdrop-filter: blur(8px); }
-.store-photo { display: block; width: 100%; height: auto; aspect-ratio: 19 / 10; object-fit: cover; background: #232326; }
+.store-photo { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: #232326; }
 .founder-tag-visual {
   margin: 0; border-radius: 18px; overflow: hidden;
   border: 1px solid var(--hairline); background: #111114;
@@ -787,4 +787,38 @@ input[type='date']::-webkit-calendar-picker-indicator, input[type='time']::-webk
 .coupon-priority-note {
   margin: 0; display: flex; align-items: center; gap: 6px;
   font-size: 13px; font-weight: 500; color: var(--text);
+}
+
+/* ---------- Hero visual da home ---------- */
+.home-hero-visual {
+  position: relative; margin: 0; border-radius: 28px; overflow: hidden;
+  border: 1px solid var(--hairline); background: #0b0b0d; box-shadow: var(--shadow);
+}
+.home-hero-visual img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.home-hero-visual::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.35) 42%, rgba(0, 0, 0, 0) 70%),
+              linear-gradient(0deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0) 45%);
+}
+.home-hero-caption {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 22px 24px; color: #f5f5f7;
+}
+.home-hero-caption .eyebrow { color: rgba(245, 245, 247, 0.78); }
+.home-hero-caption strong { font-size: clamp(18px, 3.2vw, 30px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; max-width: 22ch; }
+@media (max-width: 639px) {
+  .home-hero-visual img { aspect-ratio: 4 / 3; object-position: 62% center; }
+  .home-hero-caption { padding: 16px; }
+}
+
+/* ---------- Cartão QR na Loja ---------- */
+.store-qr-note {
+  display: grid; grid-template-columns: 1fr; gap: 14px; align-items: center;
+  padding: 16px; border-radius: 22px; border: 1px solid var(--hairline); background: var(--surface);
+}
+.store-qr-note img { display: block; width: 100%; height: auto; border-radius: 14px; }
+.store-qr-note p { margin: 6px 0 0; color: var(--text-2); font-size: 14px; line-height: 1.5; }
+@media (min-width: 760px) {
+  .store-qr-note { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 22px; padding: 18px 22px; }
 }
