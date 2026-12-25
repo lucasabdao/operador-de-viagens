@@ -1,0 +1,359 @@
+#!/usr/bin/env node
+/**
+ * Verificação automatizada — Operador de Viagens
+ *  - Unidade: links de busca, alertas Erro Zero, datas salvas no passado, comparador, orçamento, pagamentos.
+ *  - Estático: build sem emojis na interface, meta OG/Twitter, favicon, sem jargão em #planos, sem segredos.
+ *  - Navegador (Playwright + Chrome): 5 abas em 390x844 e 1440x900, #planos (toggle, botões, modal),
+ *    tema claro/escuro, limpar com confirmação, datas antigas, zero erros de console, zero falhas de rede,
+ *    zero overflow horizontal.
+ *
+ * Uso:
+ *   npm run build && node tests/verify.mjs
+ *   node tests/verify.mjs --screenshots /workspace/odv-preview
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { createServer as createViteServer } from 'vite';
+import runUnitTests from './unit.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+const DIST = path.join(ROOT, 'dist');
+const BASE = '/operador-de-viagens/';
+const args = process.argv.slice(2);
+const ssIdx = args.indexOf('--screenshots');
+const SCREENSHOT_DIR = ssIdx !== -1 && args[ssIdx + 1] ? path.resolve(args[ssIdx + 1]) : null;
+
+let passed = 0;
+const failed = [];
+async function check(name, fn) {
+  try {
+    await fn();
+    passed++;
+    console.log('  ✓', name);
+  } catch (err) {
+    failed.push(name);
+    console.error('  ✗', name, '\n   ', err && err.message);
+  }
+}
+
+// ---------------------------------------------------------------- unidade
+console.log('\n[1/3] Testes de unidade');
+{
+  const vite = await createViteServer({ root: ROOT, server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
+  try {
+    const r = await runUnitTests((p) => vite.ssrLoadModule(p));
+    passed += r.passed;
+    failed.push(...r.failures);
+  } finally {
+    await vite.close();
+  }
+}
+
+// ---------------------------------------------------------------- estático
+console.log('\n[2/3] Verificações estáticas');
+const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{2712}\u{2714}-\u{2716}\u{2718}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{2194}-\u{21AA}\u{2B0C}\u{2B0D}]/u;
+
+function walk(dir, out = []) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walk(p, out);
+    else out.push(p);
+  }
+  return out;
+}
+
+await check('dist/ gerado pelo build', () => {
+  assert.ok(fs.existsSync(path.join(DIST, 'index.html')), 'rode npm run build antes');
+  assert.ok(fs.existsSync(path.join(DIST, 'favicon.svg')));
+});
+
+await check('nenhum emoji na interface (componentes e App)', () => {
+  const files = walk(path.join(ROOT, 'src')).filter((f) => /\.(tsx|css)$/.test(f));
+  const hits = [];
+  for (const f of files) {
+    fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+      // o texto exportado para o WhatsApp (buildSummary) pode manter marcadores
+      if (EMOJI.test(line) && !/lines\.push|const tags/.test(line)) hits.push(path.relative(ROOT, f) + ':' + (i + 1) + ' ' + line.trim().slice(0, 80));
+    });
+  }
+  assert.equal(hits.length, 0, hits.join('\n'));
+});
+
+await check('sem Google Fonts (tipografia nativa SF / sistema)', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'src/index.css'), 'utf8');
+  assert.doesNotMatch(css, /fonts\.googleapis/);
+  assert.match(css, /-apple-system/);
+});
+
+await check('index.html com Open Graph, Twitter card e viewport com zoom', () => {
+  const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+  for (const k of ['og:title', 'og:description', 'og:url', 'og:image', 'twitter:card', 'twitter:title']) assert.ok(html.includes(k), 'faltando ' + k);
+  assert.doesNotMatch(html, /user-scalable=no|maximum-scale=1/);
+});
+
+await check('#planos sem jargão (Prévia, Em breve, A definir, localStorage, Stripe)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'src/components/PlansPanel.tsx'), 'utf8');
+  const visible = src.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const bad of ['Prévia', 'Em breve', 'A definir', 'localStorage', 'Stripe']) assert.ok(!visible.includes(bad), 'encontrado: ' + bad);
+});
+
+await check('varredura de segredos: nenhuma chave/token no repositório', () => {
+  const files = [...walk(path.join(ROOT, 'src')), path.join(ROOT, 'index.html'), ...walk(DIST)];
+  const patterns = [/sk_live_[0-9a-zA-Z]{8,}/, /sk_test_[0-9a-zA-Z]{8,}/, /rk_live_/, /whsec_[0-9a-zA-Z]{8,}/, /ghp_[0-9a-zA-Z]{20,}/, /github_pat_/, /AKIA[0-9A-Z]{16}/, /AIza[0-9A-Za-z\-_]{30,}/, /-----BEGIN (RSA |EC )?PRIVATE KEY-----/, /xox[baprs]-/];
+  const hits = [];
+  for (const f of files) {
+    const t = fs.readFileSync(f, 'utf8');
+    for (const p of patterns) if (p.test(t)) hits.push(path.relative(ROOT, f) + ' ~ ' + p);
+  }
+  assert.equal(hits.length, 0, hits.join('\n'));
+});
+
+// ---------------------------------------------------------------- servidor estático
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png' };
+const server = http.createServer((req, res) => {
+  let url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (!url.startsWith(BASE)) { res.writeHead(404); res.end('nf'); return; }
+  let rel = url.slice(BASE.length) || 'index.html';
+  const file = path.join(DIST, rel);
+  if (!file.startsWith(DIST) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end('nf'); return; }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const PORT = server.address().port;
+const ORIGIN = 'http://127.0.0.1:' + PORT + BASE;
+
+function loadPlaywright() {
+  const require = createRequire(import.meta.url);
+  for (const c of ['playwright', 'playwright-core', '/usr/local/lib/pnpm/5/.pnpm/playwright@1.63.0-alpha-2026-08-31/node_modules/playwright', '/usr/local/lib/pnpm/5/.pnpm/playwright-core@1.59.1/node_modules/playwright-core']) {
+    try { return require(c); } catch { /* tenta o próximo */ }
+  }
+  throw new Error('Playwright não encontrado');
+}
+function chromePath() {
+  for (const c of ['/usr/bin/google-chrome', '/workspace/travel-tools/playwright-browsers/chromium-1255/chrome-linux/chrome', '/workspace/travel-tools/playwright-browsers/chromium-1255/chrome-linux64/chrome']) if (fs.existsSync(c)) return c;
+  return undefined;
+}
+
+const { chromium } = loadPlaywright();
+const browser = await chromium.launch({ executablePath: chromePath(), args: ['--no-sandbox'] });
+
+function track(page) {
+  const issues = { console: [], requests: [] };
+  page.on('console', (m) => { if (m.type() === 'error') issues.console.push(m.text()); });
+  page.on('pageerror', (e) => issues.console.push('pageerror: ' + e.message));
+  page.on('requestfailed', (r) => issues.requests.push(r.url() + ' ' + (r.failure() && r.failure().errorText)));
+  page.on('response', (r) => { if (r.status() >= 400) issues.requests.push(r.url() + ' ' + r.status()); });
+  return issues;
+}
+
+async function overflow(page) {
+  return page.evaluate(() => {
+    const doc = document.documentElement;
+    const wide = [...document.querySelectorAll('body *')].filter((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0) return false;
+      const cs = getComputedStyle(el);
+      if (cs.position === 'fixed') return r.right > window.innerWidth + 1 || r.left < -1;
+      return r.right > window.innerWidth + 1 && !el.closest('.compare-scroll, .suggestions');
+    }).map((el) => el.tagName + '.' + el.className).slice(0, 5);
+    return { scroll: doc.scrollWidth - window.innerWidth, wide };
+  });
+}
+
+async function shot(page, name, fullPage = false) {
+  if (!SCREENSHOT_DIR) return;
+  fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, name), fullPage });
+}
+
+const TABS = [
+  ['buscar', 'Busque em várias fontes'],
+  ['comparar', 'Comparador de opções'],
+  ['orcamento', 'Simulador de orçamento'],
+  ['roteiro', 'Roteiro & Checklist Erro Zero'],
+  ['planos', 'Viaje com a tranquilidade'],
+];
+
+console.log('\n[3/3] Navegador (Playwright)');
+for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop', width: 1440, height: 900 }]) {
+  const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1, locale: 'pt-BR' });
+  const page = await ctx.newPage();
+  const issues = track(page);
+
+  await check(vp.name + ': home abre em modo escuro por padrão', async () => {
+    await page.goto(ORIGIN, { waitUntil: 'networkidle' });
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(0, 0, 0)');
+  });
+
+  for (const [tab, heading] of TABS) {
+    await check(vp.name + ': aba #' + tab + ' renderiza sem overflow', async () => {
+      await page.evaluate((t) => { window.location.hash = t; }, tab);
+      await page.waitForTimeout(200);
+      await page.getByRole('heading', { level: 1, name: new RegExp(heading) }).waitFor();
+      const o = await overflow(page);
+      assert.ok(o.scroll <= 0, 'scrollWidth excede em ' + o.scroll + 'px');
+      assert.equal(o.wide.length, 0, 'elementos fora da tela: ' + o.wide.join(', '));
+      const emoji = await page.evaluate(() => document.body.innerText);
+      assert.doesNotMatch(emoji, EMOJI, 'emoji visível na aba ' + tab);
+    });
+  }
+
+  await check(vp.name + ': navegação ' + (vp.name === 'mobile' ? 'inferior flutuante' : 'superior') + ' visível', async () => {
+    if (vp.name === 'mobile') {
+      assert.ok(await page.locator('.bottomnav').isVisible());
+      const blur = await page.evaluate(() => getComputedStyle(document.querySelector('.bottomnav')).backdropFilter || getComputedStyle(document.querySelector('.bottomnav')).webkitBackdropFilter);
+      assert.match(blur, /blur\(20px\)/);
+    } else {
+      assert.ok(await page.locator('.topnav').isVisible());
+    }
+  });
+
+  await check(vp.name + ': #planos alterna mensal/anual e atualiza preço', async () => {
+    await page.evaluate(() => { window.location.hash = 'planos'; });
+    await page.getByTestId('plan-pro').waitFor();
+    const annual = await page.getByTestId('pro-price').innerText();
+    await page.getByTestId('cycle-monthly').click();
+    const monthly = await page.getByTestId('pro-price').innerText();
+    assert.notEqual(annual.replace(/\s/g, ''), monthly.replace(/\s/g, ''));
+    assert.equal(await page.getByTestId('cycle-monthly').getAttribute('aria-checked'), 'true');
+    await page.getByTestId('cycle-annual').click();
+    assert.equal((await page.getByTestId('pro-price').innerText()).replace(/\s/g, ''), annual.replace(/\s/g, ''));
+    assert.match(await page.getByTestId('save-badge').innerText(), /−\d+%/);
+  });
+
+  await check(vp.name + ': botões de pagamento abrem modal Concierge quando não há link', async () => {
+    for (const m of ['card', 'crypto', 'xmoney']) {
+      await page.getByTestId('pay-' + m).click();
+      const modal = page.getByTestId('concierge-modal');
+      await modal.waitFor();
+      const txt = await modal.innerText();
+      assert.match(txt, /Acesso antecipado/i);
+      assert.doesNotMatch(txt, /localStorage|Stripe|Prévia/);
+      await page.keyboard.press('Escape');
+      await modal.waitFor({ state: 'detached' });
+    }
+    await page.getByTestId('pro-cta').click();
+    await page.getByTestId('concierge-modal').waitFor();
+    await page.getByTestId('lead-copy').click();
+    await page.getByRole('alert').filter({ hasText: 'Informe seu nome' }).waitFor();
+    await page.locator('#wn').fill('Lucas');
+    await page.locator('#we').fill('lucas@exemplo.com');
+    await page.keyboard.press('Escape');
+  });
+
+  await check(vp.name + ': FAQ expande', async () => {
+    const d = page.locator('.faq-item').first();
+    await d.locator('summary').click();
+    assert.ok(await d.evaluate((el) => el.open));
+  });
+
+  if (vp.name === 'mobile') {
+    await shot(page, 'planos-mobile.png');
+    await page.evaluate(() => { window.location.hash = 'buscar'; });
+    await page.waitForTimeout(300);
+    await shot(page, 'home-mobile.png');
+  } else {
+    await shot(page, 'planos-desktop.png');
+  }
+
+  await check(vp.name + ': comparador mostra selos e busca gera links', async () => {
+    await page.evaluate(() => { window.location.hash = 'buscar'; });
+    await page.getByRole('button', { name: 'CNF → BOS' }).click();
+    await page.getByText('Google Flights').first().waitFor();
+    await page.evaluate(() => { window.location.hash = 'comparar'; });
+    await page.locator('#qn').fill('Companhia A');
+    await page.locator('#qp').fill('4.850,00');
+    await page.getByRole('button', { name: /Adicionar ao comparador/ }).click();
+    await page.locator('#qn').fill('Companhia B');
+    await page.locator('#qp').fill('5.100,00');
+    await page.locator('.check-inline input').check();
+    await page.getByRole('button', { name: /Adicionar ao comparador/ }).click();
+    await page.getByText('Mais barato').first().waitFor();
+    await page.getByText('Melhor custo-benefício').first().waitFor();
+    const o = await overflow(page);
+    assert.ok(o.scroll <= 0, 'overflow ' + o.scroll);
+    if (vp.name === 'mobile') {
+      await page.locator('.compare-grid').scrollIntoViewIfNeeded();
+      await page.evaluate(() => { const el = document.querySelector('.compare-grid'); const y = el.getBoundingClientRect().top + window.scrollY - 150; window.scrollTo(0, y); });
+      await page.waitForTimeout(250);
+      if (SCREENSHOT_DIR) await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'comparar-mobile.png') });
+    }
+  });
+
+  await check(vp.name + ': alternância claro/escuro', async () => {
+    await page.evaluate(() => { window.location.hash = 'buscar'; });
+    await page.getByTestId('theme-toggle').click();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
+    await page.waitForTimeout(300);
+    if (vp.name === 'mobile') await shot(page, 'home-light-mobile.png');
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light', 'tema claro persiste');
+    await page.getByTestId('theme-toggle').click();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+  });
+
+  await check(vp.name + ': "Limpar" saiu do topo e pede confirmação no rodapé', async () => {
+    assert.equal(await page.locator('.topbar').getByText('Limpar').count(), 0);
+    await page.getByTestId('reset-open').click();
+    await page.getByTestId('reset-confirm').waitFor();
+    await page.getByRole('button', { name: 'Cancelar' }).click();
+    await page.evaluate(() => { window.location.hash = 'comparar'; });
+    assert.equal(await page.locator('.quote').count(), 2, 'cancelar mantém os dados');
+    await page.evaluate(() => { window.location.hash = 'buscar'; });
+    await page.getByTestId('reset-open').click();
+    await page.getByTestId('reset-confirm').click();
+    await page.evaluate(() => { window.location.hash = 'comparar'; });
+    assert.equal(await page.locator('.quote').count(), 0, 'confirmar apaga');
+  });
+
+  await check(vp.name + ': zero erros de console e zero falhas de rede', () => {
+    assert.deepEqual(issues.console, []);
+    assert.deepEqual(issues.requests, []);
+  });
+  await ctx.close();
+}
+
+// datas antigas salvas
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'pt-BR' });
+  const page = await ctx.newPage();
+  const issues = track(page);
+  await check('datas salvas no passado são atualizadas para hoje+30 / hoje+40', async () => {
+    await page.goto(ORIGIN, { waitUntil: 'networkidle' });
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('odv:state:v1'));
+      s.flight.departDate = '2025-01-10'; s.flight.returnDate = '2025-01-20';
+      s.hotel.checkin = '2025-01-10'; s.hotel.checkout = '2025-01-20';
+      localStorage.setItem('odv:state:v1', JSON.stringify(s));
+    });
+    await page.reload({ waitUntil: 'networkidle' });
+    const dep = await page.locator('#dep').inputValue();
+    const ret = await page.locator('#ret').inputValue();
+    const expected = await page.evaluate(() => {
+      const iso = (n) => { const d = new Date(); d.setDate(d.getDate() + n); const p = (x) => String(x).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+      return [iso(30), iso(40)];
+    });
+    assert.equal(dep, expected[0]);
+    assert.equal(ret, expected[1]);
+  });
+  await check('datas antigas: zero erros de console', () => { assert.deepEqual(issues.console, []); });
+  await ctx.close();
+}
+
+await browser.close();
+server.close();
+
+console.log('\nResultado: ' + passed + ' verificações OK, ' + failed.length + ' falha(s).');
+if (failed.length) {
+  console.log('Falhas:\n - ' + failed.join('\n - '));
+  process.exit(1);
+}

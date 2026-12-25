@@ -2,7 +2,7 @@
 
 App web independente (funciona direto no navegador, sem cadastro) para planejar viagens com **erro zero**: buscar voos, hotéis e carros em várias fontes, receber alertas automáticos, comparar cotações, simular o orçamento total e montar o roteiro dia a dia.
 
-🔗 **Acesse:** https://lucasabdao.github.io/operador-de-viagens/
+**Acesse:** https://lucasabdao.github.io/operador-de-viagens/
 
 ## Funcionalidades
 
@@ -16,9 +16,10 @@ App web independente (funciona direto no navegador, sem cadastro) para planejar 
 - **Simulador de orçamento**: passagens, malas extras, hotel, carro, alimentação e seguro; conversão BRL/USD com câmbio editável; total do grupo, custo por pessoa e barra contra o orçamento alvo.
 - **Roteiro dia a dia** editável e **Checklist Erro Zero** (pré e pós-emissão) com barra de progresso.
 - **Copiar resumo para WhatsApp** e **Imprimir / Salvar PDF**.
-- **Planos & Assinatura (Em breve)**: prévia do Plano Gratuito x Plano Pro com lista de espera salva apenas no navegador (pronta para integrar cobrança futuramente).
+- **Planos**: página #planos com alternância mensal/anual, planos Gratuito e Pro, comparativo de recursos, bloco Metodologia Erro Zero, FAQ e botões de pagamento (Cartão / Apple Pay via Stripe, Cripto e Pay with 𝕏). Preços, links de checkout e contato do Concierge são configurados em src/config/payments.ts.
+- **Design**: tema escuro padrão (Apple + Tesla) com modo claro, ícones SVG, navegação inferior flutuante no celular e datas salvas no passado atualizadas automaticamente.
 
-Os dados ficam salvos somente no navegador (localStorage). O app não exibe preços próprios: os valores aparecem nos sites de busca abertos pelos links.
+Os dados ficam salvos somente no navegador. O app não exibe preços próprios: os valores aparecem nos sites de busca abertos pelos links.
 
 ## Desenvolvimento
 
@@ -27,6 +28,8 @@ npm install
 npm run dev      # servidor local
 npm run build    # gera dist/
 npm run preview  # serve dist/ localmente
+npm run lint     # oxlint
+npm test         # testes de unidade + verificação no navegador (Playwright)
 ```
 
 Stack: React + TypeScript + Vite. O `base` do Vite é `/operador-de-viagens/` para o GitHub Pages.

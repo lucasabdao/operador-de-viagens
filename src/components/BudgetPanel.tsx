@@ -1,6 +1,7 @@
 import type { AppState, BudgetForm, Currency } from '../types';
 import { convert, money, parseNumber } from '../lib/format';
 import { Segmented } from './ui';
+import { Icon } from './icons';
 
 interface Props {
   state: AppState;
@@ -121,7 +122,7 @@ export default function BudgetPanel({ state, setState }: Props) {
           </div>
           {b.target > 0 && (
             <p className={over ? 'text-over' : 'text-ok'}>
-              {over ? `⚠️ Acima do orçamento em ${money(r.total - b.target, b.currency)}.` : `✅ Dentro do orçamento — sobram ${money(b.target - r.total, b.currency)}.`}
+              <Icon name={over ? 'alert' : 'check'} size={16} /> {over ? `Acima do orçamento em ${money(r.total - b.target, b.currency)}.` : `Dentro do orçamento — sobram ${money(b.target - r.total, b.currency)}.`}
             </p>
           )}
         </div>
