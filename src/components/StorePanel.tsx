@@ -107,25 +107,9 @@ export default function StorePanel({ setState, onGoPlans, affiliate = null }: Pr
   return (
     <section className="stack store-page">
       <div className="plans-hero store-hero">
-        <span className="eyebrow"><Icon name="bag" size={14} /> Loja Operador · Onda 1</span>
-        <h1>Essenciais de bordo com<br className="br-desk" /> design minimalista.</h1>
-        <p>Curadoria de organização para mala de mão e documentos — peças funcionais, sem excesso e prontas para viajar leve.</p>
-      </div>
-
-      <figure className="store-hero-visual">
-        <img
-          src={BASE + 'images/loja-hero.webp'}
-          alt="Coleção minimalista da Loja Operador: tech pouch, kit organizador de 6 peças, kit necessaire de 3 peças e porta-passaporte em preto fosco"
-          width={1280}
-          height={720}
-          loading="eager"
-          decoding="async"
-        />
-      </figure>
-
-      <div className="checkout-banner" role="note">
-        <Icon name="lock" size={15} />
-        <span>Compras redirecionam para Loja Própria ou Mercado Livre assim que os links estiverem ativos. Nenhum dado de cartão é coletado neste site.</span>
+        <span className="eyebrow"><Icon name="bag" size={14} /> Loja Operador</span>
+        <h1>Essenciais de bordo.</h1>
+        <p>Quatro peças para mala de mão e documentos. O pagamento abre em checkout externo, sem cartão neste site.</p>
       </div>
 
       <div className="store-grid" data-testid="store-grid">
@@ -169,43 +153,29 @@ export default function StorePanel({ setState, onGoPlans, affiliate = null }: Pr
                   )}
                 </header>
                 <p className="store-sub">{product.subtitle}</p>
-                <ul className="store-specs">
-                  {product.specs.map((spec) => (
-                    <li key={spec}><Icon name="check" size={15} /><span>{spec}</span></li>
-                  ))}
-                </ul>
 
                 <div className="store-actions">
-                  <div className="store-channels">
-                    {ownUrl ? (
-                      <a className="btn btn-primary btn-sm" href={ownUrl} target="_blank" rel="noopener noreferrer">
-                        Loja Própria <Icon name="arrowUpRight" size={15} />
-                      </a>
-                    ) : (
-                      <button type="button" className="btn btn-secondary btn-sm store-btn-disabled" disabled aria-disabled="true">
-                        Loja Própria · indisponível
-                      </button>
-                    )}
-
-                    {mlUrl ? (
-                      <a className="btn btn-secondary btn-sm" href={mlUrl} target="_blank" rel="noopener noreferrer">
-                        Mercado Livre <Icon name="arrowUpRight" size={15} />
-                      </a>
-                    ) : (
-                      <button type="button" className="btn btn-secondary btn-sm store-btn-disabled" disabled aria-disabled="true">
-                        Mercado Livre · indisponível
-                      </button>
-                    )}
-                  </div>
-
-                  {!hasAnyLink && (
+                  {hasAnyLink ? (
+                    <div className="store-channels">
+                      {ownUrl && (
+                        <a className="btn btn-primary btn-sm" href={ownUrl} target="_blank" rel="noopener noreferrer">
+                          Comprar <Icon name="arrowUpRight" size={15} />
+                        </a>
+                      )}
+                      {mlUrl && (
+                        <a className="btn btn-secondary btn-sm" href={mlUrl} target="_blank" rel="noopener noreferrer">
+                          Mercado Livre <Icon name="arrowUpRight" size={15} />
+                        </a>
+                      )}
+                    </div>
+                  ) : (
                     <button
                       type="button"
                       className="btn btn-primary btn-block"
                       onClick={() => openWaitlist(product)}
                       data-testid={'store-cta-' + product.id}
                     >
-                      Entrar na lista de espera / Concierge <Icon name="arrowRight" size={16} />
+                      Quero este item <Icon name="arrowRight" size={16} />
                     </button>
                   )}
                 </div>
@@ -215,43 +185,11 @@ export default function StorePanel({ setState, onGoPlans, affiliate = null }: Pr
         })}
       </div>
 
-      <div className="trust store-founder-banner">
-        <div className="founder-tag-visual">
-          <img
-            src={BASE + 'images/porta-tag-operador.webp'}
-            alt="Porta-tag personalizado Operador de Viagens preso à alça de uma mala preta"
-            width={1280}
-            height={720}
-            loading="lazy"
-            decoding="async"
-          />
-        </div>
-        <div>
-          <span className="eyebrow">Edição Fundador</span>
-          <h2>Quer rastreador de bagagem + 1 ano de Operador Pro?</h2>
-          <p>O lote Pro Anual Fundador + Rastreador inclui Apple AirTag ou Moto Tag 2 (Android) + porta-tag personalizado da marca, limitado a 10 vagas sob demanda.</p>
-          <div style={{ marginTop: 14 }}>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={onGoPlans}>
-              Ver Pro Fundador em #planos <Icon name="arrowRight" size={15} />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <aside className="store-qr-note" data-testid="store-qr-note">
-        <img
-          src={BASE + 'images/cartao-qr-frente-verso.webp'}
-          alt="Cartão Operador de Viagens, frente e verso, com QR Code para ativar o guia do viajante e ganhar o Checklist Erro Zero"
-          width={2600}
-          height={1060}
-          loading="lazy"
-          decoding="async"
-        />
-        <div>
-          <span className="eyebrow">Na embalagem</span>
-          <p>Cada pedido pode acompanhar o cartão Operador de Viagens com QR Code: aponte a câmera e ative o guia do viajante com o Checklist Erro Zero.</p>
-        </div>
-      </aside>
+      <p className="store-footnote">
+        O rastreador de bagagem está no Pro Fundador.
+        <button type="button" className="link-subtle" onClick={onGoPlans}>Ver Planos</button>
+        Pedidos da loja podem levar o cartão com o Checklist Erro Zero.
+      </p>
 
       {modalProduct && (
         <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setModalProduct(null); }}>
