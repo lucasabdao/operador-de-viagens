@@ -6,7 +6,8 @@ export type IconName =
   | 'passport' | 'card' | 'baby' | 'users' | 'swap' | 'arrowUpRight'
   | 'sun' | 'moon' | 'trash' | 'copy' | 'printer' | 'chevronUp' | 'chevronDown'
   | 'chevronLeft' | 'chevronRight' | 'plus' | 'bell' | 'message' | 'concierge'
-  | 'cloud' | 'coin' | 'lock' | 'arrowRight' | 'tag' | 'route' | 'share' | 'zap';
+  | 'cloud' | 'coin' | 'lock' | 'arrowRight' | 'tag' | 'route' | 'share' | 'zap'
+  | 'bag' | 'package' | 'layers' | 'droplet' | 'radar' | 'award' | 'ticket';
 
 const PATHS: Record<IconName, ReactNode> = {
   plane: <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />,
@@ -50,6 +51,13 @@ const PATHS: Record<IconName, ReactNode> = {
   route: <><circle cx="6" cy="18" r="2.5" /><circle cx="18" cy="6" r="2.5" /><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5" /></>,
   share: <><path d="M12 3v12" /><path d="m8 7 4-4 4 4" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></>,
   zap: <path d="M13 2 4 14h7l-1 8 9-12h-7z" />,
+  bag: <><path d="M6 8h12l-1 12a2 2 0 0 1-2 1.8H9a2 2 0 0 1-2-1.8L6 8z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></>,
+  package: <><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3z" /><path d="m4 7.5 8 4.5 8-4.5" /><path d="M12 12v9" /></>,
+  layers: <><path d="m12 3 9 4.5-9 4.5-9-4.5L12 3z" /><path d="m3 12 9 4.5 9-4.5" /><path d="m3 16.5 9 4.5 9-4.5" /></>,
+  droplet: <path d="M12 3.5C12 3.5 6 10.2 6 14.5a6 6 0 0 0 12 0C18 10.2 12 3.5 12 3.5z" />,
+  radar: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.5" /><path d="M12 12 18.4 5.6" /></>,
+  award: <><circle cx="12" cy="9" r="5.5" /><path d="M9 13.8 7.5 21l4.5-2.3L16.5 21 15 13.8" /></>,
+  ticket: <><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7z" /><path d="M10 5v14" strokeDasharray="2 3" /></>,
 };
 
 interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {

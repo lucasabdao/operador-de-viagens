@@ -96,10 +96,34 @@ await check('index.html com Open Graph, Twitter card e viewport com zoom', () =>
   assert.doesNotMatch(html, /user-scalable=no|maximum-scale=1/);
 });
 
-await check('#planos sem jargão (Prévia, Em breve, A definir, localStorage, Stripe)', () => {
+await check('#planos sem jargão (Prévia, Em breve, A definir, localStorage, Stripe) e sem preço antigo 497', () => {
   const src = fs.readFileSync(path.join(ROOT, 'src/components/PlansPanel.tsx'), 'utf8');
   const visible = src.replace(/\/\*[\s\S]*?\*\//g, '');
-  for (const bad of ['Prévia', 'Em breve', 'A definir', 'localStorage', 'Stripe']) assert.ok(!visible.includes(bad), 'encontrado: ' + bad);
+  for (const bad of ['Prévia', 'Em breve', 'A definir', 'localStorage', 'Stripe', '497']) assert.ok(!visible.includes(bad), 'encontrado: ' + bad);
+});
+
+await check('compliance OAB: zero termos proibidos em src/ e dist/', () => {
+  const files = [...walk(path.join(ROOT, 'src')), ...walk(DIST).filter((f) => /\.(html|js)$/.test(f))];
+  const forbidden = [/assessoria jur[íi]dica/i, /indeniza[çc][ãa]o garantida/i, /receba at[ée]\s*r\$/i, /comiss[ãa]o/i];
+  const hits = [];
+  for (const f of files) {
+    const t = fs.readFileSync(f, 'utf8');
+    for (const rx of forbidden) if (rx.test(t)) hits.push(path.relative(ROOT, f) + ' ~ ' + rx);
+  }
+  assert.equal(hits.length, 0, hits.join('\n'));
+});
+
+await check('README.md e ROADMAP.md documentam regra sem escrow, Asaas, Mercado Pago e R$ 499', () => {
+  for (const docName of ['README.md', 'ROADMAP.md']) {
+    const t = fs.readFileSync(path.join(ROOT, docName), 'utf8');
+    assert.match(t, /não há escrow nem retenção intermediária/i, docName + ' sem regra de escrow');
+    assert.match(t, /Asaas/i, docName + ' sem Asaas');
+    assert.match(t, /3,99% \+ R\$ 0,49/i, docName + ' sem taxa Asaas 7-12x');
+    assert.match(t, /Mercado Pago/i, docName + ' sem Mercado Pago');
+    assert.match(t, /499,00/, docName + ' sem R$ 499,00');
+    assert.match(t, /41,58/, docName + ' sem 12x de R$ 41,58');
+    assert.doesNotMatch(t, /497/, docName + ' ainda contém 497');
+  }
 });
 
 await check('varredura de segredos: nenhuma chave/token no repositório', () => {
@@ -179,6 +203,7 @@ const TABS = [
   ['comparar', 'Comparador de opções'],
   ['orcamento', 'Simulador de orçamento'],
   ['roteiro', 'Roteiro & Checklist Erro Zero'],
+  ['loja', 'Essenciais de bordo'],
   ['planos', 'Viaje com a tranquilidade'],
 ];
 
@@ -230,39 +255,117 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     assert.match(await page.getByTestId('save-badge').innerText(), /−\d+%/);
   });
 
-  await check(vp.name + ': botões de pagamento abrem modal Concierge quando não há link', async () => {
-    for (const m of ['card', 'crypto', 'xmoney']) {
-      await page.getByTestId('pay-' + m).click();
-      const modal = page.getByTestId('concierge-modal');
-      await modal.waitFor();
-      const txt = await modal.innerText();
-      assert.match(txt, /Acesso antecipado/i);
-      assert.doesNotMatch(txt, /localStorage|Stripe|Prévia/);
-      await page.keyboard.press('Escape');
-      await modal.waitFor({ state: 'detached' });
+  await check(vp.name + ': #planos exibe 3 planos (Gratuito, Pro R$ 239 à vista, Fundador R$ 499 / 12x R$ 41,58), OAB-safe e travas de segurança', async () => {
+    await page.evaluate(() => { window.location.hash = 'planos'; });
+    await page.getByTestId('plan-free').waitFor();
+    await page.getByTestId('plan-pro').waitFor();
+    await page.getByTestId('plan-founder').waitFor();
+
+    const bodyTxt = await page.locator('.plans-page').innerText();
+    assert.match(bodyTxt, /239,00 à vista/);
+    assert.match(bodyTxt, /499,00/);
+    assert.match(bodyTxt, /12x de R\$\s*41,58 sem juros/);
+    assert.match(bodyTxt, /100 vagas sob demanda/i);
+    assert.match(bodyTxt, /Apple AirTag/);
+    assert.match(bodyTxt, /Moto Tag 2/);
+    assert.match(bodyTxt, /8º dia corrido/);
+    assert.match(bodyTxt, /frete pago pelo cliente/i);
+    assert.match(bodyTxt, /1 kit por CPF/i);
+
+    // 4 travas de segurança de pagamento
+    const cardInputs = await page.locator('input[autocomplete*="cc-"], input[name*="card" i], input[name*="cvv" i], input[placeholder*="cartão" i]').count();
+    assert.equal(cardInputs, 0, 'nenhum input de cartão permitido');
+    for (const m of ['asaas', 'mercadopago', 'crypto', 'xmoney']) {
+      assert.equal(await page.getByTestId('pay-' + m).isDisabled(), true, 'pay-' + m + ' deve estar desabilitado');
+      assert.equal(await page.getByTestId('founder-pay-' + m).isDisabled(), true, 'founder-pay-' + m + ' deve estar desabilitado');
     }
+    assert.match(await page.getByTestId('online-payment-inactive').innerText(), /Pagamento online ainda não está ativo/i);
+    assert.match(await page.getByTestId('checkout-confirmation-notice').innerText(), /Nenhuma cobrança ocorre sem confirmação explícita do valor no checkout/i);
+
+    // OAB-safe nos 4 locais + ausência de termos proibidos
+    assert.match(bodyTxt, /Apoio em problemas com o voo/);
+    assert.match(await page.getByTestId('oab-disclaimer').innerText(), /Não é escritório de advocacia/);
+    assert.doesNotMatch(bodyTxt, /Assessoria Jurídica|comissão|497/i);
+
+    // CTA separado de acesso antecipado (Pro e Fundador)
     await page.getByTestId('pro-cta').click();
-    await page.getByTestId('concierge-modal').waitFor();
+    const modal = page.getByTestId('concierge-modal');
+    await modal.waitFor();
+    const txt = await modal.innerText();
+    assert.match(txt, /Acesso antecipado/i);
+    assert.doesNotMatch(txt, /localStorage|Stripe|Prévia/);
     await page.getByTestId('lead-copy').click();
     await page.getByRole('alert').filter({ hasText: 'Informe seu nome' }).waitFor();
     await page.locator('#wn').fill('Lucas');
     await page.locator('#we').fill('lucas@exemplo.com');
     await page.keyboard.press('Escape');
+    await modal.waitFor({ state: 'detached' });
+
+    await page.getByTestId('founder-cta').click();
+    await modal.waitFor();
+    assert.match(await modal.innerText(), /499,00/);
+    await page.keyboard.press('Escape');
+    await modal.waitFor({ state: 'detached' });
+  });
+
+  await check(vp.name + ': #planos reconhece UTM e cupom (?utm_source=embalagem&cupom=VIAJANTE)', async () => {
+    await page.goto(ORIGIN + '?utm_source=embalagem&cupom=VIAJANTE#planos', { waitUntil: 'networkidle' });
+    const pill = page.getByTestId('promo-pill');
+    await pill.waitFor();
+    const pTxt = await pill.innerText();
+    assert.match(pTxt, /VIAJANTE/);
+    assert.match(pTxt, /embalagem/);
+    await page.goto(ORIGIN + '#planos', { waitUntil: 'networkidle' });
+  });
+
+  await check(vp.name + ': #loja exibe 4 SKUs Onda 1 com preços exatos e abre Concierge', async () => {
+    await page.evaluate(() => { window.location.hash = 'loja'; });
+    await page.getByTestId('store-grid').waitFor();
+    const sTxt = await page.getByTestId('store-grid').innerText();
+    for (const expected of ['Tech Pouch organizador de cabos', '59,90', 'Kit organizador de mala (6 peças)', '69,90', 'Kit necessaire impermeável (3 peças)', '64,90', 'Porta-passaporte PU minimalista', '89,90']) {
+      assert.ok(sTxt.includes(expected), 'faltando em #loja: ' + expected);
+    }
+    const cardInputs = await page.locator('input[autocomplete*="cc-"], input[name*="card" i], input[name*="cvv" i]').count();
+    assert.equal(cardInputs, 0);
+    await page.getByTestId('store-cta-tech-pouch').click();
+    const sModal = page.getByTestId('store-modal');
+    await sModal.waitFor();
+    assert.match(await sModal.innerText(), /Tech Pouch/);
+    await page.keyboard.press('Escape');
+    await sModal.waitFor({ state: 'detached' });
   });
 
   await check(vp.name + ': FAQ expande', async () => {
+    await page.evaluate(() => { window.location.hash = 'planos'; });
     const d = page.locator('.faq-item').first();
     await d.locator('summary').click();
     assert.ok(await d.evaluate((el) => el.open));
   });
 
   if (vp.name === 'mobile') {
-    await shot(page, 'planos-mobile.png');
-    await page.evaluate(() => { window.location.hash = 'buscar'; });
-    await page.waitForTimeout(300);
-    await shot(page, 'home-mobile.png');
+    await page.evaluate(() => { window.location.hash = 'planos'; });
+    await page.waitForTimeout(250);
+    await shot(page, 'planos-mobile-dark.png', true);
+    await page.evaluate(() => { window.location.hash = 'loja'; });
+    await page.waitForTimeout(250);
+    await shot(page, 'loja-mobile-dark.png', true);
+    await page.getByTestId('theme-toggle').click();
+    await page.waitForTimeout(250);
+    await shot(page, 'loja-mobile-light.png', true);
+    await page.getByTestId('theme-toggle').click();
+    await page.waitForTimeout(200);
   } else {
-    await shot(page, 'planos-desktop.png');
+    await page.evaluate(() => { window.location.hash = 'planos'; });
+    await page.waitForTimeout(250);
+    await shot(page, 'planos-desktop-dark.png', true);
+    await page.evaluate(() => { window.location.hash = 'loja'; });
+    await page.waitForTimeout(250);
+    await shot(page, 'loja-desktop-dark.png', true);
+    await page.getByTestId('theme-toggle').click();
+    await page.waitForTimeout(250);
+    await shot(page, 'loja-desktop-light.png', true);
+    await page.getByTestId('theme-toggle').click();
+    await page.waitForTimeout(200);
   }
 
   await check(vp.name + ': comparador mostra selos e busca gera links', async () => {

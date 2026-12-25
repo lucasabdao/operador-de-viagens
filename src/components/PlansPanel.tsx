@@ -1,25 +1,32 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AppState } from '../types';
-import { Icon, AppleLogo, XLogo, type IconName } from './icons';
+import { Icon, XLogo, type IconName } from './icons';
 import {
   annualMonthlyEquivalent,
   annualSavingsPercent,
   buildLeadMessage,
   checkoutUrlFor,
   formatPrice,
+  founderCheckoutUrlFor,
+  founderInstallmentValue,
+  hasActiveCheckout,
   isValidEmail,
   mailtoLeadUrl,
   paymentsConfig,
   whatsappLeadUrl,
   type BillingCycle,
   type PaymentMethodId,
+  type PlanTier,
   type PriceCurrency,
+  type PromoContext,
+  type TrackerChoice,
 } from '../config/payments';
 
 interface Props {
   state: AppState;
   setState: React.Dispatch<React.SetStateAction<AppState>>;
   onStart: () => void;
+  promo: PromoContext;
 }
 
 const FREE_FEATURES = [
@@ -38,30 +45,54 @@ const PRO_FEATURES: { icon: IconName; title: string; text: string }[] = [
   { icon: 'cloud', title: 'Viagens salvas na nuvem', text: 'Viagens e cotações ilimitadas, sincronizadas entre celular e computador.' },
   { icon: 'concierge', title: 'Concierge de emissão Erro Zero', text: 'Um especialista confere nomes, datas, bagagem e regras antes de emitir.' },
   { icon: 'share', title: 'Roteiro compartilhável', text: 'Link somente leitura para a família e exportação avançada em PDF.' },
+  {
+    icon: 'shield',
+    title: 'Apoio em problemas com o voo',
+    text: 'Se o seu voo atrasar, for cancelado, tiver embarque negado ou a bagagem for extraviada, ajudamos você a organizar os documentos e entender os próximos passos. Se quiser, você pode pedir o contato de um parceiro independente, que atende sem custo inicial. O Operador de Viagens não presta serviços jurídicos.',
+  },
+];
+
+const FOUNDER_HIGHLIGHTS: { icon: IconName; title: string; text: string }[] = [
+  {
+    icon: 'radar',
+    title: 'Apple AirTag ou Moto Tag 2 (Android)',
+    text: 'Você escolhe o rastreador compatível com o seu aparelho + porta-tag personalizado da marca Operador de Viagens.',
+  },
+  {
+    icon: 'award',
+    title: 'Lote limitado a 100 vagas sob demanda',
+    text: 'Edição de fundadores com acompanhamento prioritário e limite de 1 kit por CPF/assinatura.',
+  },
+  {
+    icon: 'clock',
+    title: 'Envio a partir do 8º dia corrido',
+    text: 'Despacho após o prazo legal de 7 dias do CDC, com frete pago pelo cliente na confirmação do endereço.',
+  },
 ];
 
 type Cell = boolean | string;
-const MATRIX: { label: string; free: Cell; pro: Cell }[] = [
-  { label: 'Buscador multi-fonte (voos, hotéis e carros)', free: true, pro: true },
-  { label: 'Alertas Erro Zero', free: true, pro: true },
-  { label: 'Comparador de cotações', free: 'Até 4', pro: 'Ilimitado' },
-  { label: 'Simulador de orçamento BRL/USD', free: true, pro: true },
-  { label: 'Roteiro e checklist Erro Zero', free: true, pro: true },
-  { label: 'Viagens salvas', free: 'Neste aparelho', pro: 'Na nuvem, ilimitadas' },
-  { label: 'Busca ao vivo dentro do app', free: false, pro: true },
-  { label: 'Câmbio automático', free: false, pro: true },
-  { label: 'Alertas de queda de preço por e-mail e WhatsApp', free: false, pro: true },
-  { label: 'Concierge de emissão com conferência Erro Zero', free: false, pro: true },
-  { label: 'Link compartilhável do roteiro e PDF avançado', free: false, pro: true },
+const MATRIX: { label: string; free: Cell; pro: Cell; founder: Cell }[] = [
+  { label: 'Buscador multi-fonte (voos, hotéis e carros)', free: true, pro: true, founder: true },
+  { label: 'Alertas Erro Zero', free: true, pro: true, founder: true },
+  { label: 'Comparador de cotações', free: 'Até 4', pro: 'Ilimitado', founder: 'Ilimitado' },
+  { label: 'Simulador de orçamento BRL/USD', free: true, pro: true, founder: true },
+  { label: 'Roteiro e checklist Erro Zero', free: true, pro: true, founder: true },
+  { label: 'Viagens salvas', free: 'Neste aparelho', pro: 'Na nuvem', founder: 'Na nuvem' },
+  { label: 'Busca ao vivo e câmbio automático', free: false, pro: true, founder: true },
+  { label: 'Alertas de queda de preço (e-mail e WhatsApp)', free: false, pro: true, founder: true },
+  { label: 'Concierge de emissão Erro Zero', free: false, pro: true, founder: true },
+  { label: 'Apoio em problemas com o voo e indicação de parceiro independente', free: false, pro: 'Incluído', founder: 'Incluído' },
+  { label: 'Kit rastreador (Apple AirTag ou Moto Tag 2 + porta-tag)', free: false, pro: 'Sem brinde', founder: '1 kit/CPF' },
 ];
 
 const FAQ: { q: string; a: string }[] = [
   { q: 'O plano gratuito deixa de funcionar?', a: 'Não. Buscador, alertas Erro Zero, comparador, orçamento e roteiro continuam gratuitos. O Pro adiciona automação, nuvem e atendimento especializado.' },
-  { q: 'Como funciona o acesso antecipado?', a: 'Escolha o plano e a forma de pagamento. Se o checkout ainda não estiver liberado para você, abrimos o atendimento Concierge: você envia seu pedido e nossa equipe confirma valor, forma de pagamento e ativação antes de qualquer cobrança.' },
-  { q: 'Quais formas de pagamento vocês aceitam?', a: 'Cartão de crédito e débito, Apple Pay, cripto (USDC, BTC, ETH e SOL) e Pay with 𝕏 pelo X Money. Você escolhe a que preferir na hora de assinar.' },
+  { q: 'Como funciona o apoio em problemas com o voo?', a: 'Se você tiver atraso, cancelamento, embarque negado ou problema com a bagagem, o Concierge ajuda a reunir bilhete, cartões de embarque, comunicações da companhia e comprovantes de gastos. Se você quiser, indicamos um parceiro independente que avalia o seu caso. O contato é sempre iniciado por você, e qualquer contratação é feita diretamente entre você e o parceiro, nas condições que ele informar por escrito. O Operador de Viagens não cobra nada por essa indicação, não recebe qualquer repasse ou remuneração do parceiro e não interfere no atendimento. Ter direito a compensação depende de cada caso e das regras aplicáveis, e nenhum resultado é garantido.' },
+  { q: 'Como funciona o envio do rastreador no plano Pro Fundador?', a: 'O plano Pro Anual Fundador + Rastreador (R$ 499,00/ano ou em até 12x de R$ 41,58 sem juros) é limitado a 100 vagas sob demanda, com limite de 1 kit por CPF/assinatura. Você escolhe entre Apple AirTag ou Moto Tag 2 (Android) acompanhado de porta-tag personalizado da marca. O frete é pago pelo cliente e o envio acontece a partir do 8º dia corrido após a confirmação da assinatura, respeitando o prazo legal de 7 dias do CDC.' },
+  { q: 'Como funciona o acesso antecipado e o checkout?', a: 'Enquanto o pagamento online não estiver ativo, os botões de cobrança direta ficam desabilitados e nenhum dado de cartão é coletado neste site. Você pode solicitar acesso antecipado pelo Concierge: nossa equipe confirma valor, forma de pagamento e ativação antes de qualquer cobrança.' },
+  { q: 'Quais formas de pagamento vocês aceitam?', a: 'No Brasil, checkout hospedado via Asaas e Mercado Pago (Pix, boleto e cartão — com até 12x sem juros no Lote Fundador), além de opções previstas em cripto (USDC, BTC, ETH e SOL) e Pay with 𝕏 pelo X Money. Nenhuma cobrança ocorre sem confirmação explícita do valor no checkout.' },
   { q: 'Posso cancelar quando quiser?', a: 'Sim. A assinatura pode ser cancelada a qualquer momento e continua ativa até o fim do período já pago.' },
-  { q: 'O Pro compra a passagem por mim?', a: 'O app continua abrindo as buscas nas plataformas externas. No Concierge, um especialista acompanha a emissão com você e confere cada detalhe pela metodologia Erro Zero antes da compra.' },
-  { q: 'Meus dados de viagem ficam seguros?', a: 'Hoje suas buscas, cotações e roteiros ficam salvos apenas no seu navegador. No Pro, a sincronização na nuvem usa acesso protegido por login.' },
+  { q: 'Meus dados de viagem ficam seguros?', a: 'Hoje suas buscas, cotações e roteiros ficam salvos apenas no seu navegador. No Pro, a sincronização na nuvem usa acesso protegido por login e os dados só são compartilhados com um parceiro independente mediante o seu consentimento específico.' },
 ];
 
 function CellView({ value }: { value: Cell }) {
@@ -73,13 +104,15 @@ function CellView({ value }: { value: Cell }) {
 function MethodIcon({ id }: { id: PaymentMethodId }) {
   if (id === 'xmoney') return <XLogo size={15} />;
   if (id === 'crypto') return <Icon name="coin" size={18} />;
+  if (id === 'mercadopago') return <Icon name="wallet" size={18} />;
   return <Icon name="card" size={18} />;
 }
 
-export default function PlansPanel({ setState, onStart }: Props) {
+export default function PlansPanel({ setState, onStart, promo }: Props) {
   const [cycle, setCycle] = useState<BillingCycle>('annual');
   const [currency, setCurrency] = useState<PriceCurrency>(paymentsConfig.defaultCurrency);
-  const [modal, setModal] = useState<{ method: PaymentMethodId | null } | null>(null);
+  const [tracker, setTracker] = useState<TrackerChoice>('airtag');
+  const [modal, setModal] = useState<{ tier: PlanTier; method: PaymentMethodId | null } | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
@@ -90,6 +123,10 @@ export default function PlansPanel({ setState, onStart }: Props) {
   const prices = paymentsConfig.pricing[currency];
   const savings = annualSavingsPercent(prices);
   const proPrice = cycle === 'monthly' ? prices.monthly : annualMonthlyEquivalent(prices);
+  const founderPrice = paymentsConfig.founder.pricing[currency];
+  const founderInstallment = founderInstallmentValue('BRL');
+  const proCheckoutActive = hasActiveCheckout('pro', cycle);
+  const founderCheckoutActive = hasActiveCheckout('founder', 'annual');
 
   useEffect(() => {
     if (!modal) return;
@@ -104,29 +141,58 @@ export default function PlansPanel({ setState, onStart }: Props) {
     };
   }, [modal]);
 
-  function choose(method: PaymentMethodId | null) {
-    if (method) {
-      const url = checkoutUrlFor(method, cycle);
-      if (url) {
-        window.open(url, '_blank', 'noopener,noreferrer');
-        return;
-      }
-    }
-    setError('');
-    setCopied(false);
-    setModal({ method });
+  function openCheckout(tier: PlanTier, method: PaymentMethodId) {
+    const url = tier === 'founder' ? founderCheckoutUrlFor(method) : checkoutUrlFor(method, cycle);
+    if (!url) return;
+    window.open(url, '_blank', 'noopener,noreferrer');
   }
 
-  const lead = { name, email, whatsapp, cycle, currency, method: modal?.method ?? null };
+  function openConcierge(tier: PlanTier) {
+    setError('');
+    setCopied(false);
+    setModal({ tier, method: null });
+  }
+
+  const activeTier: PlanTier = modal?.tier ?? 'pro';
+  const lead = {
+    name,
+    email,
+    whatsapp,
+    tier: activeTier,
+    cycle: activeTier === 'founder' ? 'annual' as BillingCycle : cycle,
+    currency,
+    method: modal?.method ?? null,
+    tracker,
+    promo,
+  };
   const message = buildLeadMessage(lead);
   const waUrl = whatsappLeadUrl(message);
-  const mailUrl = mailtoLeadUrl(message);
+  const mailUrl = mailtoLeadUrl(
+    message,
+    paymentsConfig.contact.email,
+    activeTier === 'founder'
+      ? 'Acesso antecipado — Operador de Viagens Pro Fundador + Rastreador'
+      : 'Acesso antecipado — Operador de Viagens Pro'
+  );
 
   function validateLead(): boolean {
     if (!name.trim()) { setError('Informe seu nome.'); return false; }
     if (!isValidEmail(email)) { setError('Informe um e-mail válido.'); return false; }
     setError('');
-    setState((s) => ({ ...s, waitlist: [...(Array.isArray(s.waitlist) ? s.waitlist : []), { name: name.trim(), email: email.trim(), whatsapp: whatsapp.trim(), plan: 'pro', createdAt: new Date().toISOString() }] }));
+    setState((s) => ({
+      ...s,
+      waitlist: [
+        ...(Array.isArray(s.waitlist) ? s.waitlist : []),
+        {
+          name: name.trim(),
+          email: email.trim(),
+          whatsapp: whatsapp.trim(),
+          plan: activeTier,
+          item: activeTier === 'founder' ? tracker : undefined,
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    }));
     return true;
   }
 
@@ -149,6 +215,17 @@ export default function PlansPanel({ setState, onStart }: Props) {
         <span className="eyebrow"><Icon name="sparkles" size={14} /> Operador de Viagens Pro</span>
         <h1>Viaje com a tranquilidade<br className="br-desk" /> de quem confere tudo.</h1>
         <p>O Pro vigia os preços por você, guarda suas viagens na nuvem e coloca um especialista ao seu lado na hora de emitir. Menos dúvida, menos erro, mais viagem.</p>
+
+        {(promo.coupon || promo.utmSource) && (
+          <div className="promo-pill" role="status" data-testid="promo-pill">
+            <Icon name="ticket" size={15} />
+            <span>
+              {promo.coupon && <>Cupom <strong>{promo.coupon}</strong> reconhecido</>}
+              {promo.coupon && promo.utmSource && ' · '}
+              {promo.utmSource && <>origem: {promo.utmSource}</>}
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="billing-controls">
@@ -165,7 +242,13 @@ export default function PlansPanel({ setState, onStart }: Props) {
         </div>
       </div>
 
-      <div className="plans">
+      <div className="checkout-banner" role="note" data-testid="checkout-confirmation-notice">
+        <Icon name="lock" size={15} />
+        <span>Nenhuma cobrança ocorre sem confirmação explícita do valor no checkout. Nenhum dado de cartão é coletado neste site.</span>
+      </div>
+
+      <div className="plans plans-3">
+        {/* 1. GRATUITO */}
         <article className="plan" data-testid="plan-free">
           <header className="plan-head">
             <h2>Gratuito</h2>
@@ -178,36 +261,59 @@ export default function PlansPanel({ setState, onStart }: Props) {
           </ul>
         </article>
 
+        {/* 2. PRO (SEM BRINDE FÍSICO) */}
         <article className="plan plan-pro" data-testid="plan-pro">
           <span className="plan-badge"><Icon name="sparkles" size={13} /> Mais escolhido</span>
           <header className="plan-head">
             <h2>Pro</h2>
-            <p className="plan-sub">Para quem quer o melhor preço e zero surpresa na emissão.</p>
+            <p className="plan-sub">Assinatura digital completa — sem brinde físico.</p>
           </header>
           <div className="plan-price" data-testid="pro-price">
             <strong>{formatPrice(proPrice, currency)}</strong><span>/mês</span>
           </div>
           <p className="plan-billing-note">
             {cycle === 'annual'
-              ? <>Cobrado anualmente: {formatPrice(prices.annual, currency)}/ano{savings > 0 && <> · economia de {savings}%</>}</>
-              : <>Cobrado mensalmente · no anual sai por {formatPrice(annualMonthlyEquivalent(prices), currency)}/mês</>}
+              ? <>{currency === 'BRL' ? <>{formatPrice(prices.annual, currency)} à vista</> : <>{formatPrice(prices.annual, currency)}/ano</>}{savings > 0 && <> · economia de {savings}%</>} · sem brinde físico</>
+              : <>Cobrado mensalmente · no anual sai por {formatPrice(prices.annual, currency)}{currency === 'BRL' ? ' à vista' : '/ano'} · sem brinde físico</>}
           </p>
 
-          <div className="pay-methods" aria-label="Formas de pagamento">
-            {paymentsConfig.methods.map((m) => (
-              <button key={m.id} type="button" className={'pay-btn pay-' + m.id} onClick={() => choose(m.id)} data-testid={'pay-' + m.id}>
-                <span className="pay-btn-main">
-                  {m.id === 'card' ? <><Icon name="card" size={18} /><AppleLogo size={17} /></> : <MethodIcon id={m.id} />}
-                  <span>{m.id === 'xmoney' ? <>Pay with <XLogo size={13} /></> : m.label}</span>
-                </span>
-                <small>{m.detail}</small>
-              </button>
-            ))}
+          <div className="pay-block">
+            {!proCheckoutActive && (
+              <p className="pay-inactive-notice" data-testid="online-payment-inactive">
+                <Icon name="info" size={14} /> Pagamento online ainda não está ativo
+              </p>
+            )}
+            <div className="pay-methods" aria-label="Formas de pagamento do plano Pro">
+              {paymentsConfig.methods.map((m) => {
+                const url = checkoutUrlFor(m.id, cycle);
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className={'pay-btn pay-' + m.id}
+                    disabled={!url}
+                    aria-disabled={!url}
+                    onClick={() => openCheckout('pro', m.id)}
+                    data-testid={'pay-' + m.id}
+                    title={!url ? 'Pagamento online ainda não está ativo' : m.label}
+                  >
+                    <span className="pay-btn-main">
+                      <MethodIcon id={m.id} />
+                      <span>{m.id === 'xmoney' ? <>Pay with <XLogo size={13} /></> : m.label}</span>
+                    </span>
+                    <small>{url ? m.detail : 'Indisponível'}</small>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <button type="button" className="btn btn-primary btn-block btn-lg" onClick={() => choose(null)} data-testid="pro-cta">
-            Quero o Pro {cycleWord} <Icon name="arrowRight" size={18} />
-          </button>
-          <p className="plan-secure"><Icon name="lock" size={14} /> Pagamento seguro. Você confirma o valor antes de qualquer cobrança.</p>
+
+          <div className="concierge-sep">
+            <button type="button" className="btn btn-primary btn-block btn-lg" onClick={() => openConcierge('pro')} data-testid="pro-cta">
+              Solicitar acesso antecipado ({cycleWord}) <Icon name="arrowRight" size={18} />
+            </button>
+            <p className="plan-secure"><Icon name="lock" size={14} /> Nenhuma cobrança ocorre sem confirmação explícita do valor no checkout.</p>
+          </div>
 
           <ul className="feature-list feature-list-pro">
             <li className="feature-lead"><Icon name="check" size={17} /><span>Tudo do plano Gratuito, e mais:</span></li>
@@ -216,29 +322,93 @@ export default function PlansPanel({ setState, onStart }: Props) {
             ))}
           </ul>
         </article>
+
+        {/* 3. PRO ANUAL FUNDADOR + RASTREADOR */}
+        <article className="plan plan-founder" data-testid="plan-founder">
+          <span className="plan-badge plan-badge-founder"><Icon name="award" size={13} /> Fundador · 100 vagas</span>
+          <header className="plan-head">
+            <h2>Pro Fundador + Rastreador</h2>
+            <p className="plan-sub">Lote limitado a 100 vagas sob demanda com rastreador de bagagem.</p>
+          </header>
+          <div className="plan-price" data-testid="founder-price">
+            <strong>{formatPrice(founderPrice, currency)}</strong><span>/ano</span>
+          </div>
+          <p className="plan-billing-note" data-testid="founder-installments">
+            {currency === 'BRL'
+              ? <>Em até {paymentsConfig.founder.installments}x de {formatPrice(founderInstallment, 'BRL')} sem juros · 1 kit por CPF/assinatura</>
+              : <>Cobrança anual · lote de {paymentsConfig.founder.maxSpots} vagas sob demanda · 1 kit por CPF/assinatura</>}
+          </p>
+
+          <div className="pay-block">
+            {!founderCheckoutActive && (
+              <p className="pay-inactive-notice" data-testid="founder-payment-inactive">
+                <Icon name="info" size={14} /> Pagamento online ainda não está ativo
+              </p>
+            )}
+            <div className="pay-methods" aria-label="Formas de pagamento do plano Pro Fundador">
+              {paymentsConfig.founder.methods.map((m) => {
+                const url = founderCheckoutUrlFor(m.id);
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className={'pay-btn pay-' + m.id}
+                    disabled={!url}
+                    aria-disabled={!url}
+                    onClick={() => openCheckout('founder', m.id)}
+                    data-testid={'founder-pay-' + m.id}
+                    title={!url ? 'Pagamento online ainda não está ativo' : m.label}
+                  >
+                    <span className="pay-btn-main">
+                      <MethodIcon id={m.id} />
+                      <span>{m.id === 'xmoney' ? <>Pay with <XLogo size={13} /></> : m.label}</span>
+                    </span>
+                    <small>{url ? m.detail : 'Indisponível'}</small>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="concierge-sep">
+            <button type="button" className="btn btn-primary btn-block btn-lg" onClick={() => openConcierge('founder')} data-testid="founder-cta">
+              Solicitar acesso antecipado · Fundador <Icon name="arrowRight" size={18} />
+            </button>
+            <p className="plan-secure"><Icon name="lock" size={14} /> Frete pago pelo cliente · envio a partir do 8º dia corrido (pós-CDC).</p>
+          </div>
+
+          <ul className="feature-list feature-list-pro">
+            <li className="feature-lead"><Icon name="check" size={17} /><span>Tudo do plano Pro Anual (incluindo Apoio em problemas com o voo), e mais:</span></li>
+            {FOUNDER_HIGHLIGHTS.map((f) => (
+              <li key={f.title}><Icon name={f.icon} size={17} /><span><strong>{f.title}</strong><small>{f.text}</small></span></li>
+            ))}
+          </ul>
+        </article>
       </div>
 
-      <div className="pay-strip" aria-label="Formas de pagamento aceitas">
-        <span className="pay-strip-label">Pague do seu jeito</span>
-        <span className="pay-chip"><Icon name="card" size={16} /> Cartão</span>
-        <span className="pay-chip"><AppleLogo size={15} /> Apple Pay</span>
+      <div className="pay-strip" aria-label="Gateways de pagamento previstos">
+        <span className="pay-strip-label">Checkout hospedado externo</span>
+        <span className="pay-chip"><Icon name="card" size={16} /> Asaas</span>
+        <span className="pay-chip"><Icon name="wallet" size={16} /> Mercado Pago</span>
         <span className="pay-chip"><Icon name="coin" size={16} /> USDC · BTC · ETH · SOL</span>
         <span className="pay-chip"><XLogo size={13} /> Pay</span>
       </div>
 
       <div className="card matrix-card">
         <div className="card-title"><h2>Compare os planos</h2></div>
-        <div className="matrix" role="table" aria-label="Comparação entre os planos Gratuito e Pro">
+        <div className="matrix matrix-4" role="table" aria-label="Comparação entre os planos Gratuito, Pro e Fundador">
           <div className="matrix-row matrix-head" role="row">
             <span role="columnheader">Recurso</span>
             <span role="columnheader">Gratuito</span>
             <span role="columnheader" className="mx-pro">Pro</span>
+            <span role="columnheader" className="mx-pro">Fundador</span>
           </div>
           {MATRIX.map((row) => (
             <div className="matrix-row" role="row" key={row.label}>
               <span role="cell">{row.label}</span>
               <span role="cell"><CellView value={row.free} /></span>
               <span role="cell" className="mx-pro"><CellView value={row.pro} /></span>
+              <span role="cell" className="mx-pro"><CellView value={row.founder} /></span>
             </div>
           ))}
         </div>
@@ -248,12 +418,12 @@ export default function PlansPanel({ setState, onStart }: Props) {
         <div className="trust-icon"><Icon name="shield" size={26} /></div>
         <div>
           <span className="eyebrow">Metodologia Erro Zero</span>
-          <h2>Cada detalhe conferido antes de pagar.</h2>
-          <p>Nomes iguais ao documento, datas e fusos, bagagem, regras da tarifa, vistos e pagamento: o checklist que evita prejuízo está no coração do Operador de Viagens — e no Pro, um especialista revisa com você.</p>
+          <h2>Conferido antes de emitir. Sem surpresa no embarque.</h2>
+          <p>Cada etapa do Operador de Viagens nasce do mesmo checklist usado em emissões reais: nomes iguais ao passaporte, vistos e conexões, regras de bagagem, cartão de terceiros e confirmação final do valor total antes de pagar.</p>
           <ul className="trust-points">
-            <li><Icon name="check" size={16} /> Conferência antes da emissão</li>
-            <li><Icon name="check" size={16} /> Confirmação do bilhete emitido</li>
-            <li><Icon name="check" size={16} /> Check-in acompanhado</li>
+            <li><Icon name="check" size={15} /> Nenhuma cobrança sem confirmação explícita</li>
+            <li><Icon name="check" size={15} /> Zero coleta de dados de cartão neste site</li>
+            <li><Icon name="check" size={15} /> Cancelamento simples a qualquer momento</li>
           </ul>
         </div>
       </div>
@@ -262,24 +432,60 @@ export default function PlansPanel({ setState, onStart }: Props) {
         <div className="card-title"><h2>Perguntas frequentes</h2></div>
         {FAQ.map((item) => (
           <details key={item.q} className="faq-item">
-            <summary>{item.q}<Icon name="chevronDown" size={18} /></summary>
+            <summary><span>{item.q}</span><Icon name="chevronDown" size={18} /></summary>
             <p>{item.a}</p>
           </details>
         ))}
       </div>
 
+      <aside className="oab-footer" aria-label="Aviso legal" data-testid="oab-disclaimer">
+        <p>
+          <strong>Aviso legal:</strong> O Operador de Viagens é uma plataforma de planejamento e apoio em viagens. Não é escritório de advocacia, não presta serviços jurídicos e não substitui a orientação de um advogado. O apoio em problemas com o voo é informativo e organizacional. Eventual análise ou atuação jurídica é realizada exclusivamente por parceiros independentes, sob responsabilidade deles e mediante contratação direta com o cliente. Não garantimos indenização, compensação ou qualquer resultado. Seus dados só são compartilhados com um parceiro mediante o seu consentimento específico.
+        </p>
+      </aside>
+
       {modal && (
-        <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setModal(null); }}>
+        <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setModal(null); }}>
           <div className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" ref={dialogRef} data-testid="concierge-modal">
-            <button type="button" className="icon-round modal-close" onClick={() => setModal(null)} aria-label="Fechar"><Icon name="x" size={18} /></button>
+            <button type="button" className="icon-round modal-close" onClick={() => setModal(null)} aria-label="Fechar">
+              <Icon name="x" size={18} />
+            </button>
             <span className="eyebrow"><Icon name="concierge" size={14} /> Acesso antecipado · Concierge</span>
-            <h2 id="modal-title">Garanta seu Pro {cycleWord}</h2>
+            <h2 id="modal-title">
+              {activeTier === 'founder' ? 'Reservar vaga Pro Fundador' : 'Ative seu Operador Pro'}
+            </h2>
             <p className="modal-lead">
-              {modal.method
-                ? <>Você escolheu pagar com <strong>{paymentsConfig.methods.find((m) => m.id === modal.method)?.label}</strong>. </>
-                : null}
-              Deixe seu contato e nossa equipe confirma com você o valor de <strong>{formatPrice(cycle === 'monthly' ? prices.monthly : prices.annual, currency)}</strong> ({cycleWord}) e ativa seu acesso.
+              {activeTier === 'founder' ? (
+                <>
+                  <strong>Pro Anual Fundador + Rastreador</strong> — <strong>{formatPrice(founderPrice, currency)}/ano</strong>
+                  {currency === 'BRL' && <> (em até 12x de {formatPrice(founderInstallment, 'BRL')} sem juros)</>}.
+                  {' '}Lote limitado a 100 vagas sob demanda, frete pago pelo cliente, envio a partir do 8º dia corrido (pós-CDC) e limite de 1 kit por CPF/assinatura.
+                </>
+              ) : (
+                <>
+                  Plano <strong>Pro {cycleWord}</strong> —{' '}
+                  <strong>{formatPrice(cycle === 'monthly' ? prices.monthly : prices.annual, currency)}{cycle === 'monthly' ? '/mês' : (currency === 'BRL' ? ' à vista' : '/ano')}</strong>
+                  {' '}(sem brinde físico). O pagamento online ainda não está ativo: nossa equipe confirma tudo com você antes de qualquer cobrança.
+                </>
+              )}
             </p>
+
+            {promo.coupon && (
+              <div className="promo-pill promo-pill-inline">
+                <Icon name="ticket" size={14} /> Cupom <strong>{promo.coupon}</strong> incluído no pedido
+              </div>
+            )}
+
+            {activeTier === 'founder' && (
+              <div className="field">
+                <label htmlFor="wt">Rastreador preferido (+ porta-tag personalizado)</label>
+                <select id="wt" value={tracker} onChange={(e) => setTracker(e.target.value as TrackerChoice)}>
+                  {paymentsConfig.founder.trackers.map((t) => (
+                    <option key={t.id} value={t.id}>{t.label}</option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             <div className="grid-2">
               <div className="field">
@@ -319,7 +525,7 @@ export default function PlansPanel({ setState, onStart }: Props) {
               <summary>Ver mensagem do pedido</summary>
               <pre>{message}</pre>
             </details>
-            <p className="muted small">Sem cobrança agora. Nada é pago sem a sua confirmação.</p>
+            <p className="muted small">Nenhuma cobrança ocorre sem confirmação explícita do valor no checkout. Nenhum dado de cartão é solicitado aqui.</p>
           </div>
         </div>
       )}
