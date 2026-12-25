@@ -6,12 +6,13 @@ Guia prático para evoluir este MVP estático (GitHub Pages) para um produto Saa
 
 ## Estado Atual (v0 — MVP de Validação)
 - **Live:** `https://lucasabdao.github.io/operador-de-viagens/`
-- **Stack:** Vite + React + TypeScript + Tailwind CSS (hospedado gratuitamente no GitHub Pages).
+- **Stack:** Vite + React + TypeScript com CSS próprio (design system Apple + Tesla, tema escuro padrão e modo claro), hospedado gratuitamente no GitHub Pages.
 - **O que já entrega:**
   - Buscador multi-fonte (Voos, Hotéis, Carros) com 139 aeroportos e deep links preenchidos (incluindo `tfs` protobuf no Google Flights).
   - Motor automático de alertas **Erro Zero** (visto EUA mesmo em trânsito, eTA/visto Canadá, cartão de terceiros, bebês de colo, self-transfer).
   - Comparador de até 4 cotações + simulador de orçamento total do grupo e por pessoa (BRL/USD).
   - Roteiro dia a dia + checklist Erro Zero de 11 itens salvo em `localStorage`, exportação para WhatsApp e impressão/PDF.
+  - Página **Planos** (#planos) redesenhada: alternância mensal/anual, Gratuito x Pro, comparativo de recursos, FAQ e botões de pagamento (Cartão / Apple Pay, Cripto e Pay with 𝕏). Preços e links ficam em src/config/payments.ts; enquanto um link não estiver configurado, o botão abre o fluxo "Acesso antecipado / Concierge".
 
 ---
 
@@ -58,17 +59,24 @@ Quando validar a demanda, migrar de site estático para web app com backend, log
 
 ---
 
-## Fase 4 — Modelo de Monetização (Stripe)
-- **Plano Gratuito:** buscador multi-fonte com deep links, alertas Erro Zero, 1 viagem salva, checklist e resumo WhatsApp.
-- **Plano Pro (Assinatura Mensal/Anual):**
-  - Viagens e cotações ilimitadas salvas na nuvem.
-  - Busca ao vivo dentro do app + câmbio automático.
+## Fase 4 — Modelo de Monetização
+- **Plano Gratuito:** buscador multi-fonte com deep links, alertas Erro Zero, comparador de até 4 cotações, simulador de orçamento, roteiro e checklist salvos no aparelho, resumo WhatsApp e PDF.
+- **Plano Pro (Assinatura Mensal/Anual)** — mesmo escopo exibido na página #planos:
+  - Tudo do plano Gratuito.
   - Alertas automáticos de queda de preço (e-mail/WhatsApp).
-  - Links compartilháveis de roteiro e exportação avançada em PDF.
-- **Checklist mínimo Stripe:**
+  - Busca ao vivo dentro do app + câmbio automático.
+  - Viagens e cotações ilimitadas salvas na nuvem.
+  - Concierge de emissão com conferência Erro Zero.
+  - Link compartilhável do roteiro e exportação avançada em PDF.
+- **Formas de pagamento previstas:**
+  - **Cartão / Apple Pay:** Stripe Payment Links (mensal e anual) — funcionam direto no site estático.
+  - **Cripto (USDC, BTC, ETH, SOL):** link de checkout em cripto (ex.: Stripe stablecoins ou MoonPay Commerce).
+  - **Pay with 𝕏 (X Money):** exige conta de empresa verificada e uma função serverless para criar a sessão e receber o webhook.
+- **Onde configurar:** src/config/payments.ts — preços em BRL/USD (mensal/anual), links de cada forma de pagamento por ciclo e contato do Concierge (WhatsApp/e-mail). Links vazios levam ao fluxo de acesso antecipado.
+- **Checklist mínimo Stripe (quando houver backend):**
   - Criar produto + preço mensal/anual no Stripe (Modo Teste primeiro).
-  - Implementar `/api/stripe/checkout`, `/api/stripe/portal` e `/api/stripe/webhook`.
-  - Atualizar `profiles.plan` exclusivamente via webhook verificado (`checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`).
+  - Implementar /api/stripe/checkout, /api/stripe/portal e /api/stripe/webhook.
+  - Atualizar profiles.plan exclusivamente via webhook verificado (checkout.session.completed, customer.subscription.updated, customer.subscription.deleted).
 
 ---
 
