@@ -3,7 +3,7 @@
  * Verificação automatizada — Operador de Viagens
  *  - Unidade: links de busca, alertas Erro Zero, datas salvas no passado, comparador, orçamento, pagamentos.
  *  - Estático: build sem emojis na interface, meta OG/Twitter, favicon, sem jargão em #planos, sem segredos.
- *  - Navegador (Playwright + Chrome): 5 abas em 390x844 e 1440x900, #planos (toggle, botões, modal),
+ *  - Navegador (Playwright + Chrome): 7 abas em 390x844 e 1440x900, #planos (toggle, botões, modal),
  *    tema claro/escuro, limpar com confirmação, datas antigas, zero erros de console, zero falhas de rede,
  *    zero overflow horizontal.
  *
@@ -203,6 +203,7 @@ const TABS = [
   ['comparar', 'Comparador de opções'],
   ['orcamento', 'Simulador de orçamento'],
   ['roteiro', 'Roteiro & Checklist Erro Zero'],
+  ['parceiros', 'Parceiros recomendados'],
   ['loja', 'Essenciais de bordo'],
   ['planos', 'Viaje com a tranquilidade'],
 ];
@@ -337,6 +338,9 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
 
   await check(vp.name + ': Parceiro Recomendado Premium Lifestyle (Miami & Orlando) com cupom OPERADOR, WhatsApp e transparência Erro Zero', async () => {
     await page.evaluate(() => { window.location.hash = 'buscar'; });
+    await page.getByRole('heading', { level: 1, name: /Busque em várias fontes/ }).waitFor();
+    assert.equal(await page.getByTestId('partner-section').count(), 0, 'parceiro não deve aparecer no meio da busca');
+    await page.evaluate(() => { window.location.hash = 'parceiros'; });
     const section = page.getByTestId('partner-section');
     await section.waitFor();
     const card = page.getByTestId('partner-premium-lifestyle');
@@ -382,15 +386,12 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => null);
     if (clip !== null) assert.equal(clip, 'OPERADOR');
 
-    // fica abaixo dos cards de busca e não aparece na barra de abas
-    const order = await page.evaluate(() => {
-      const cards = [...document.querySelectorAll('main .card')];
-      const sec = document.querySelector('[data-testid="partner-section"]');
-      const last = cards[cards.length - 1];
-      return !!(last && sec && (last.compareDocumentPosition(sec) & Node.DOCUMENT_POSITION_FOLLOWING));
-    });
-    assert.ok(order, 'seção do parceiro não está abaixo dos cards de busca');
-    assert.equal(await page.locator('.topnav button, .bottomnav button').filter({ hasText: /Parceiro/ }).count(), 0);
+    // fica na aba própria e aparece na navegação
+    assert.equal(await page.evaluate(() => window.location.hash), '#parceiros');
+    const nav = vp.name === 'mobile' ? page.locator('.bottomnav') : page.locator('.topnav');
+    assert.ok(await nav.getByRole('button', { name: /Parceiros/ }).count() >= 1, 'aba Parceiros ausente na navegação');
+    await nav.getByRole('button', { name: /Parceiros/ }).click();
+    await page.getByRole('heading', { level: 1, name: /Parceiros recomendados/ }).waitFor();
     const o = await overflow(page);
     assert.ok(o.scroll <= 0, 'overflow ' + o.scroll);
     if (SCREENSHOT_DIR) {
@@ -411,6 +412,8 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     assert.equal(await page.locator('.store-card').count(), 4);
     assert.equal(await page.getByTestId('partner-section').count(), 0);
     await page.evaluate(() => { window.location.hash = 'buscar'; });
+    await page.getByRole('heading', { level: 1, name: /Busque em várias fontes/ }).waitFor();
+    assert.equal(await page.getByTestId('partner-section').count(), 0);
   });
 
   await check(vp.name + ': FAQ expande', async () => {
