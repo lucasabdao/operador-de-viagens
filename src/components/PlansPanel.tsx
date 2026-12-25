@@ -33,37 +33,36 @@ interface Props {
 }
 
 const FREE_FEATURES = [
-  'Buscador multi-fonte de voos, hotéis e carros',
-  'Alertas Erro Zero: vistos, conexões, cartão de terceiros e menores',
-  'Comparador de até 4 cotações lado a lado',
-  'Simulador de orçamento do grupo e por pessoa',
-  'Roteiro dia a dia com checklist Erro Zero',
-  'Resumo pronto para WhatsApp e PDF',
+  'Busca multi-fonte',
+  'Alertas Erro Zero',
+  'Comparador',
+  'Orçamento',
+  'Roteiro',
 ];
 
 const APOIO_TEXT =
   'Se o seu voo atrasar, for cancelado, tiver embarque negado ou a bagagem for extraviada, ajudamos você a organizar provas e documentos conforme a Resolução ANAC 400 e a entender os próximos passos. Quando você solicitar, disponibilizamos o contato de um parceiro independente com atendimento sem custo inicial. O Operador de Viagens não é escritório de advocacia e não presta serviços jurídicos. Nenhum resultado ou indenização é garantido.';
 
 const PRO_FEATURES: { icon: IconName; title: string; text: string }[] = [
-  { icon: 'bell', title: 'Alertas de queda de preço', text: 'Monitoramos a rota por você e avisamos quando o valor cair abaixo do seu alvo.' },
-  { icon: 'message', title: 'Avisos direto no WhatsApp', text: 'Receba o alerta onde você já conversa, sem precisar abrir o app.' },
-  { icon: 'zap', title: 'Busca ao vivo e câmbio automático', text: 'Resultados dentro do app e conversão BRL/USD atualizada todo dia.' },
-  { icon: 'cloud', title: 'Viagens salvas na nuvem', text: 'Viagens e cotações ilimitadas, sincronizadas entre celular e computador.' },
-  { icon: 'concierge', title: 'Concierge de emissão Erro Zero', text: 'Um especialista confere nomes, datas, bagagem e regras antes de emitir.' },
-  { icon: 'share', title: 'Roteiro compartilhável', text: 'Link somente leitura para a família e exportação avançada em PDF.' },
+  { icon: 'bell', title: 'Alertas de queda', text: 'Aviso quando o preço cair.' },
+  { icon: 'message', title: 'WhatsApp', text: 'Alerta no chat.' },
+  { icon: 'zap', title: 'Busca ao vivo', text: 'Câmbio do dia.' },
+  { icon: 'cloud', title: 'Nuvem', text: 'Celular e computador.' },
+  { icon: 'concierge', title: 'Concierge Erro Zero', text: 'Conferência antes de emitir.' },
+  { icon: 'share', title: 'Roteiro compartilhado', text: 'Link e PDF.' },
   { icon: 'shield', title: 'Apoio em problemas com o voo', text: APOIO_TEXT },
 ];
 
 const FOUNDER_HIGHLIGHTS: { icon: IconName; title: string; text: string }[] = [
   {
     icon: 'award',
-    title: 'Lote limitado a 100 vagas',
-    text: 'Founder é a condição dos 100 primeiros no Pro Anual à vista de R$ 239,00.',
+    title: '100 vagas',
+    text: 'Pro Anual à vista de R$ 239,00.',
   },
   {
     icon: 'radar',
-    title: '50% OFF exclusivo no Apple AirTag',
-    text: 'Só o lote Founder compra 1 unidade por R$ 149,50 (de R$ 299,00) ou o kit com 4 por R$ 499,50 (de R$ 999,00) na Loja.',
+    title: '50% OFF no Apple AirTag',
+    text: '1 un. R$ 149,50 · kit 4 R$ 499,50.',
   },
   {
     icon: 'shield',
@@ -88,14 +87,14 @@ const MATRIX: { label: string; free: Cell; pro: Cell; founder: Cell }[] = [
 ];
 
 const FAQ: { q: string; a: string }[] = [
-  { q: 'O plano gratuito deixa de funcionar?', a: 'Não. Buscador, alertas Erro Zero, comparador, orçamento e roteiro continuam gratuitos. O Pro adiciona automação, nuvem e atendimento especializado.' },
-  { q: 'Como funciona o apoio em problemas com o voo?', a: 'No Pro Anual e no Founder, se você tiver atraso, cancelamento, embarque negado ou problema com a bagagem, o Concierge ajuda a reunir bilhete, cartões de embarque, comunicações da companhia e comprovantes de gastos, organizando provas e documentos conforme a Resolução ANAC 400. Quando você solicitar, disponibilizamos o contato de um parceiro independente com atendimento sem custo inicial. O contato é sempre iniciado por você, e qualquer contratação é feita diretamente entre você e o parceiro, nas condições que ele informar por escrito. O Operador de Viagens não é escritório de advocacia, não presta serviços jurídicos, não cobra nada por essa indicação, não recebe qualquer repasse ou remuneração do parceiro e não interfere no atendimento. Ter direito a compensação depende de cada caso e das regras aplicáveis, e nenhum resultado ou indenização é garantido.' },
-  { q: 'Quem tem direito ao 50% OFF no Apple AirTag?', a: 'O desconto de 50% na Loja é exclusivo dos 100 primeiros do lote Founder, ou seja, dos 100 primeiros que fecharem o Pro Anual à vista de R$ 239,00 nessa condição. Com o benefício, 1 unidade cai de R$ 299,00 para R$ 149,50 e o kit com 4 cai de R$ 999,00 para R$ 499,50. Quem assina o Pro Mensal, o Pro Anual fora do lote Founder ou não assina o Pro paga o preço de tabela. O AirTag é comprado à parte na Loja; ele não vem embutido na anuidade.' },
-  { q: 'Como funciona o lote Founder?', a: 'Founder é a condição dos 100 primeiros no Pro Anual à vista de R$ 239,00. Em vez de 12 mensalidades (R$ 358,80), você paga R$ 239,00 à vista e economiza R$ 119,80 (33% OFF). Além de tudo do Pro Anual, incluindo o Apoio em problemas com o voo, o Founder é o único grupo com 50% OFF no Apple AirTag da Loja: economia de R$ 149,50 no unitário ou R$ 499,50 no kit com 4. Só o desconto do kit já supera mais de 2x o valor da anuidade. As vagas são limitadas a 100 e a confirmação da vaga acontece no atendimento do Concierge, antes de qualquer cobrança.' },
-  { q: 'Como funciona o acesso antecipado e o checkout?', a: 'Enquanto o pagamento online não estiver ativo, os botões de cobrança direta ficam desabilitados e nenhum dado de cartão é coletado neste site. Você pode solicitar acesso antecipado pelo Concierge: nossa equipe confirma valor, forma de pagamento e ativação antes de qualquer cobrança.' },
-  { q: 'Quais formas de pagamento vocês aceitam?', a: 'No Brasil, checkout hospedado via Asaas e Mercado Pago (Pix, boleto e cartão), além de opções previstas em cripto (USDC, BTC, ETH e SOL) e Pay with 𝕏 pelo X Money. Nenhuma cobrança ocorre sem confirmação explícita do valor no checkout.' },
-  { q: 'Posso cancelar quando quiser?', a: 'Sim. A assinatura pode ser cancelada a qualquer momento e continua ativa até o fim do período já pago.' },
-  { q: 'Meus dados de viagem ficam seguros?', a: 'Hoje suas buscas, cotações e roteiros ficam salvos apenas no seu navegador. No Pro, a sincronização na nuvem usa acesso protegido por login e os dados só são compartilhados com um parceiro independente mediante o seu consentimento específico.' },
+  { q: 'O gratuito continua?', a: 'Sim. Busca, alertas, comparador, orçamento e roteiro seguem grátis.' },
+  { q: 'Como funciona o apoio em problemas com o voo?', a: 'No Pro Anual e no Founder, o Concierge ajuda a reunir provas e documentos conforme a Resolução ANAC 400. Quando você solicitar, disponibilizamos o contato de um parceiro independente com atendimento sem custo inicial. O Operador de Viagens não é escritório de advocacia e não presta serviços jurídicos. Nenhum resultado ou indenização é garantido.' },
+  { q: 'Quem tem 50% OFF no Apple AirTag?', a: 'Os 100 primeiros Founder, no Pro Anual à vista de R$ 239,00. 1 unidade R$ 149,50. Kit com 4 R$ 499,50. Compra à parte na Loja.' },
+  { q: 'Como funciona o Founder?', a: '100 primeiros no Pro Anual à vista. Em vez de R$ 358,80, R$ 239,00 (33% OFF). Inclui Apoio em problemas com o voo e 50% OFF no Apple AirTag. Só o desconto do kit já supera mais de 2x o valor da anuidade.' },
+  { q: 'O checkout já está ativo?', a: 'Ainda não. Os botões de cobrança ficam desabilitados. Nenhum dado de cartão é coletado neste site.' },
+  { q: 'Quais formas de pagamento?', a: 'Asaas, Mercado Pago, cripto e Pay with 𝕏. Nenhuma cobrança sem confirmação explícita.' },
+  { q: 'Posso cancelar?', a: 'Sim. Vale até o fim do período pago.' },
+  { q: 'Onde ficam meus dados?', a: 'Neste navegador. No Pro, nuvem com login.' },
 ];
 
 function CellView({ value }: { value: Cell }) {
@@ -219,9 +218,7 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
   return (
     <section className="stack plans-page">
       <div className="plans-hero">
-        <span className="eyebrow"><Icon name="sparkles" size={14} /> Operador de Viagens Pro</span>
-        <h1>Viaje com a tranquilidade<br className="br-desk" /> de quem confere tudo.</h1>
-        <p>Pro vigia. Founder confere e destrava o AirTag.</p>
+        <h1>Planos.</h1>
 
         {(promo.coupon || promo.utmSource) && (
           <div className="promo-pill" role="status" data-testid="promo-pill">
@@ -258,7 +255,7 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
         <article className="plan" data-testid="plan-free">
           <header className="plan-head">
             <h2>Gratuito</h2>
-            <p className="plan-sub">Para planejar sua próxima viagem com erro zero.</p>
+            <p className="plan-sub">Comece agora.</p>
           </header>
           <div className="plan-price"><strong>{formatPrice(0, currency)}</strong><span>para sempre</span></div>
           <button type="button" className="btn btn-secondary btn-block" onClick={onStart}>Começar grátis</button>
@@ -271,7 +268,7 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
           <span className="plan-badge"><Icon name="sparkles" size={13} /> Mais escolhido</span>
           <header className="plan-head">
             <h2>Pro</h2>
-            <p className="plan-sub">Assinatura digital completa. No anual, inclui Apoio em problemas com o voo.</p>
+            <p className="plan-sub">Anual inclui Apoio em problemas com o voo.</p>
           </header>
           <div className="plan-price" data-testid="pro-price">
             <strong>{formatPrice(affiliate && cycle === 'annual' ? annualMonthlyEquivalent({ monthly: prices.monthly, annual: applyAffiliateDiscount(prices.annual, affiliate) }) : proPrice, currency)}</strong><span>/mês</span>
@@ -349,7 +346,7 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
           <span className="plan-badge plan-badge-founder"><Icon name="award" size={13} /> Founder · 100 vagas</span>
           <header className="plan-head">
             <h2>Founder</h2>
-            <p className="plan-sub">Os 100 primeiros no Pro Anual à vista de R$ 239,00.</p>
+            <p className="plan-sub">100 primeiros. Pro Anual à vista.</p>
           </header>
           <div className="price-anchor" data-testid="founder-anchor">
             <s className="price-was" data-testid="founder-anchor-was">{formatPrice(yearAnchor, currency)}</s>
@@ -466,8 +463,8 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
         <div className="trust-icon"><Icon name="shield" size={26} /></div>
         <div>
           <span className="eyebrow">Metodologia Erro Zero</span>
-          <h2>Conferido antes de emitir. Sem surpresa no embarque.</h2>
-          <p>Cada etapa do Operador de Viagens nasce do mesmo checklist usado em emissões reais: nomes iguais ao passaporte, vistos e conexões, regras de bagagem, cartão de terceiros e confirmação final do valor total antes de pagar.</p>
+          <h2>Conferido antes de emitir.</h2>
+          <p>Nomes, vistos, bagagem e valor total.</p>
           <ul className="trust-points">
             <li><Icon name="check" size={15} /> Nenhuma cobrança sem confirmação explícita</li>
             <li><Icon name="check" size={15} /> Zero coleta de dados de cartão neste site</li>

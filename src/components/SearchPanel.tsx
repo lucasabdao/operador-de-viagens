@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { AppState, Cabin, Currency, FlightForm, HotelForm, CarForm, SearchMode } from '../types';
 import AirportInput from './AirportInput';
 import PartnerSpotlight from './PartnerSpotlight';
@@ -8,15 +7,10 @@ import { buildFlightAlerts, flightFormReady } from '../lib/alerts';
 import { carLinks, flightLinks, hotelLinks, type LauncherLink } from '../lib/links';
 import { AIRPORT_BY_IATA } from '../data/airports';
 import { formatDateBR, nightsBetween, todayISO } from '../lib/format';
-import { luxuryMailtoUrl, luxuryWhatsAppUrl } from '../config/payments';
-
-type Profile = 'pro' | 'luxo' | 'free';
 
 interface Props {
   state: AppState;
   setState: React.Dispatch<React.SetStateAction<AppState>>;
-  onGoLuxo?: () => void;
-  onGoPlans?: () => void;
 }
 
 const ALERT_ICON: Record<string, 'alert' | 'passport' | 'info' | 'clock' | 'card' | 'baby' | 'users' | 'calendar'> = {
@@ -57,10 +51,7 @@ function LinkCards({ links }: { links: LauncherLink[] }) {
   );
 }
 
-export default function SearchPanel({ state, setState, onGoLuxo, onGoPlans }: Props) {
-  const [profile, setProfile] = useState<Profile>('pro');
-  const waUrl = luxuryWhatsAppUrl();
-  const mailUrl = luxuryMailtoUrl();
+export default function SearchPanel({ state, setState }: Props) {
   const f = state.flight;
   const h = state.hotel;
   const c = state.car;
@@ -81,83 +72,10 @@ export default function SearchPanel({ state, setState, onGoLuxo, onGoPlans }: Pr
   }
 
   return (
-    <section className="stack landing">
-      <figure className="home-hero-visual" data-testid="home-hero-visual">
-        <img
-          src={import.meta.env.BASE_URL + 'images/hero-viagem-premium.webp'}
-          alt="Janela de primeira classe ao pôr do sol, acima das nuvens"
-          width={1280}
-          height={720}
-          loading="eager"
-          decoding="async"
-          fetchPriority="high"
-        />
-        <figcaption className="home-hero-caption">
-          <h1>Viaje com tudo conferido.</h1>
-          <p>Do planejamento ao embarque.</p>
-          <a className="btn btn-primary" href="#perfis" data-testid="hero-cta">Ver vantagens</a>
-        </figcaption>
-      </figure>
-
-      <div className="profile-block" id="perfis">
-        <h2 className="profile-heading">Qual é o seu perfil?</h2>
-        <div className="profile-tabs" role="tablist" aria-label="Perfis de viagem" data-testid="profile-tabs">
-          <button type="button" role="tab" aria-selected={profile === 'pro'} className={profile === 'pro' ? 'active' : ''} onClick={() => setProfile('pro')} data-testid="profile-pro">Frequente / Família</button>
-          <button type="button" role="tab" aria-selected={profile === 'luxo'} className={profile === 'luxo' ? 'active' : ''} onClick={() => setProfile('luxo')} data-testid="profile-luxo">Primeira Classe</button>
-          <button type="button" role="tab" aria-selected={profile === 'free'} className={profile === 'free' ? 'active' : ''} onClick={() => setProfile('free')} data-testid="profile-free">Explorar grátis</button>
-        </div>
-
-        {profile === 'pro' && (
-          <article className="profile-panel" data-testid="profile-panel-pro">
-            <h2>Pro Founder</h2>
-            <p>100 primeiros. Viagem conferida.</p>
-            <ul>
-              <li>Conferência Erro Zero</li>
-              <li>Alertas de queda</li>
-              <li>Apoio em problemas com o voo</li>
-              <li>AirTag 50% OFF</li>
-            </ul>
-            <p className="profile-price" data-testid="landing-founder-anchor">
-              <s>R$ 358,80</s> → <strong>R$ 239/ano</strong>
-              <small>33% OFF</small>
-            </p>
-            <button type="button" className="btn btn-primary btn-block" onClick={onGoPlans} data-testid="profile-cta-pro">Ver planos</button>
-          </article>
-        )}
-
-        {profile === 'luxo' && (
-          <article className="profile-panel" data-testid="profile-panel-luxo">
-            <h2>Linha Luxo</h2>
-            <p>Cabine premium com até 70% OFF.</p>
-            <ul>
-              <li>Tarifas privadas</li>
-              <li>Rotas internacionais</li>
-              <li>Conferência Erro Zero</li>
-            </ul>
-            {waUrl ? (
-              <a className="btn btn-primary btn-block" href={waUrl} target="_blank" rel="noopener noreferrer" data-testid="landing-luxury-cta">Cotar no WhatsApp</a>
-            ) : (
-              <a className="btn btn-primary btn-block" href={mailUrl ?? '#luxo'} data-testid="landing-luxury-cta">Falar com o operador</a>
-            )}
-            <button type="button" className="btn btn-secondary btn-block" onClick={onGoLuxo} data-testid="home-luxury-teaser">Ver Linha Luxo</button>
-          </article>
-        )}
-
-        {profile === 'free' && (
-          <article className="profile-panel" data-testid="profile-panel-free">
-            <h2>Explorar grátis</h2>
-            <p>Busque e compare sem compromisso.</p>
-            <ul>
-              <li>Busca multi-fonte</li>
-              <li>Alertas Erro Zero</li>
-              <li>Comparador lado a lado</li>
-            </ul>
-          </article>
-        )}
+    <section className="stack search-page">
+      <div className="page-lead">
+        <h1>Buscar voos</h1>
       </div>
-
-      {profile !== 'free' ? null : (
-      <>
       <Segmented<SearchMode>
         ariaLabel="Tipo de busca"
         value={state.searchMode}
@@ -346,8 +264,6 @@ export default function SearchPanel({ state, setState, onGoLuxo, onGoPlans }: Pr
       )}
 
       <PartnerSpotlight />
-      </>
-      )}
     </section>
   );
 }

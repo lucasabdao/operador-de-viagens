@@ -111,9 +111,8 @@ export default function StorePanel({ setState, onGoPlans, affiliate = null }: Pr
   return (
     <section className="stack store-page">
       <div className="plans-hero store-hero">
-        <span className="eyebrow"><Icon name="bag" size={14} /> Loja Operador</span>
-        <h1>Essenciais de bordo com<br className="br-desk" /> design minimalista.</h1>
-        <p>Organização e AirTag. Founder tem 50% OFF.</p>
+        <h1>Loja.</h1>
+        <p>AirTag. 50% OFF no Founder.</p>
       </div>
 
       <figure className="store-hero-visual">
@@ -129,15 +128,13 @@ export default function StorePanel({ setState, onGoPlans, affiliate = null }: Pr
 
       <div className="checkout-banner" role="note">
         <Icon name="lock" size={15} />
-        <span>Compras redirecionam para Loja Própria ou Mercado Livre assim que os links estiverem ativos. Nenhum dado de cartão é coletado neste site.</span>
+        <span>Nenhum dado de cartão é coletado neste site.</span>
       </div>
 
       <div className="store-founder-note" data-testid="store-founder-note" role="note">
         <Icon name="award" size={16} />
         <p>
-          <strong>Founder · 100 primeiros:</strong> quem fechar o Pro Anual à vista de R$ 239,00 no lote Founder tem 50% OFF no Apple AirTag.
-          1 unidade cai de R$ 299,00 para R$ 149,50. O kit com 4 cai de R$ 999,00 para R$ 499,50.
-          Fora desse lote, o AirTag permanece no preço de tabela.
+          <strong>100 primeiros:</strong> Pro Anual à vista de R$ 239,00. AirTag R$ 149,50 · kit R$ 499,50.
         </p>
       </div>
 
@@ -255,8 +252,8 @@ export default function StorePanel({ setState, onGoPlans, affiliate = null }: Pr
       <div className="trust store-founder-banner" data-testid="store-founder-banner">
         <div>
           <span className="eyebrow">Lote Founder · 100 vagas</span>
-          <h2>Pro Anual à vista de R$ 239,00 com 50% OFF no Apple AirTag</h2>
-          <p>O benefício é exclusivo dos 100 primeiros Founder. 1 unidade por R$ 149,50 (de R$ 299,00) ou kit com 4 por R$ 499,50 (de R$ 999,00). O AirTag é comprado à parte na Loja.</p>
+          <h2>50% OFF no Apple AirTag</h2>
+          <p>100 primeiros Founder. R$ 149,50 · kit R$ 499,50.</p>
           <div style={{ marginTop: 14 }}>
             <button type="button" className="btn btn-secondary btn-sm" onClick={onGoPlans}>
               Ver condição Founder em #planos <Icon name="arrowRight" size={15} />
@@ -276,7 +273,7 @@ export default function StorePanel({ setState, onGoPlans, affiliate = null }: Pr
         />
         <div>
           <span className="eyebrow">Na embalagem</span>
-          <p>Cada pedido pode acompanhar o cartão Operador de Viagens com QR Code: aponte a câmera e ative o guia do viajante com o Checklist Erro Zero.</p>
+          <p>Cartão com QR. Checklist Erro Zero.</p>
         </div>
       </aside>
 

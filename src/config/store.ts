@@ -37,7 +37,7 @@ export const storeConfig = {
       name: 'Tech Pouch organizador de cabos',
       category: 'Organização',
       priceBrl: 59.9,
-      subtitle: 'Cabos, carregadores, adaptadores e power bank organizados sem emaranhado.',
+      subtitle: 'Cabos e carregadores.',
       specs: [
         'Divisórias elásticas de acesso rápido',
         'Tecido estruturado resistente a respingos',
@@ -51,7 +51,7 @@ export const storeConfig = {
       name: 'Kit organizador de mala (6 peças)',
       category: 'Bagagem',
       priceBrl: 69.9,
-      subtitle: 'Cubos leves e respiráveis para separar roupas, calçados e itens essenciais.',
+      subtitle: 'Seis peças para a mala.',
       specs: [
         '6 peças em tamanhos complementares',
         'Tela superior para visualizar sem desfazer a mala',
@@ -65,7 +65,7 @@ export const storeConfig = {
       name: 'Kit necessaire impermeável (3 peças)',
       category: 'Higiene',
       priceBrl: 64.9,
-      subtitle: 'Proteção contra vazamentos para líquidos, higiene pessoal e itens de voo.',
+      subtitle: 'Três necessaires.',
       specs: [
         'Conjunto com 3 tamanhos (P, M e G)',
         'Acabamento impermeável e fácil de limpar',
@@ -79,7 +79,7 @@ export const storeConfig = {
       name: 'Porta-passaporte PU minimalista',
       category: 'Documentos',
       priceBrl: 89.9,
-      subtitle: 'Passaporte, cartões de embarque e chip internacional protegidos em um só lugar.',
+      subtitle: 'Passaporte e cartões.',
       specs: [
         'Acabamento PU fosco de toque suave',
         'Compartimentos dedicados para passaporte e cartões',
@@ -94,7 +94,7 @@ export const storeConfig = {
       category: 'Rastreamento',
       priceBrl: 299.0,
       founderDiscount: true,
-      subtitle: 'Rastreador Apple para mala, mochila ou chaveiro. Preço Founder exclusivo para os 100 primeiros.',
+      subtitle: 'Rastreador Apple.',
       specs: [
         '1 unidade Apple AirTag',
         'Preço de tabela: R$ 299,00',
@@ -109,7 +109,7 @@ export const storeConfig = {
       category: 'Rastreamento',
       priceBrl: 999.0,
       founderDiscount: true,
-      subtitle: 'Kit com 4 AirTags para família ou várias malas. Preço Founder exclusivo para os 100 primeiros.',
+      subtitle: 'Kit com 4 unidades.',
       specs: [
         'Kit com 4 unidades Apple AirTag',
         'Preço de tabela: R$ 999,00',

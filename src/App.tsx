@@ -12,6 +12,7 @@ import {
   type Attribution,
 } from './config/affiliates';
 import { Icon, type IconName } from './components/icons';
+import HomePanel from './components/HomePanel';
 import SearchPanel from './components/SearchPanel';
 import ComparePanel from './components/ComparePanel';
 import BudgetPanel from './components/BudgetPanel';
@@ -19,23 +20,33 @@ import ItineraryPanel from './components/ItineraryPanel';
 import StorePanel from './components/StorePanel';
 import PlansPanel from './components/PlansPanel';
 import LuxuryPanel from './components/LuxuryPanel';
+import ToolNav, { type ToolTab } from './components/ToolNav';
 import { paymentsConfig } from './config/payments';
 
-type Tab = 'buscar' | 'comparar' | 'orcamento' | 'roteiro' | 'loja' | 'planos' | 'luxo';
+type Tab = 'inicio' | 'buscar' | 'comparar' | 'orcamento' | 'roteiro' | 'loja' | 'planos' | 'luxo';
 type Theme = 'dark' | 'light';
 
-const TABS: { id: Tab; label: string; icon: IconName }[] = [
+const NAV: { id: Tab; label: string; icon: IconName }[] = [
+  { id: 'inicio', label: 'Início', icon: 'plane' },
   { id: 'buscar', label: 'Buscar', icon: 'search' },
-  { id: 'comparar', label: 'Comparar', icon: 'scale' },
-  { id: 'orcamento', label: 'Orçamento', icon: 'wallet' },
-  { id: 'roteiro', label: 'Roteiro', icon: 'calendar' },
+  { id: 'luxo', label: '1ª Classe', icon: 'sparkles' },
+  { id: 'planos', label: 'Planos', icon: 'award' },
   { id: 'loja', label: 'Loja', icon: 'bag' },
-  { id: 'planos', label: 'Planos', icon: 'sparkles' },
-  { id: 'luxo', label: 'Luxo', icon: 'plane' },
 ];
 
+const TOOL_TABS: ToolTab[] = ['buscar', 'comparar', 'orcamento', 'roteiro'];
+
 function isTab(id: string): id is Tab {
-  return TABS.some((t) => t.id === id);
+  return id === 'inicio' || id === 'buscar' || id === 'comparar' || id === 'orcamento' || id === 'roteiro' || id === 'loja' || id === 'planos' || id === 'luxo';
+}
+
+function isToolTab(id: Tab): id is ToolTab {
+  return TOOL_TABS.includes(id as ToolTab);
+}
+
+function navActive(tab: Tab, id: Tab): boolean {
+  if (id === 'buscar') return isToolTab(tab);
+  return tab === id;
 }
 
 export const DEFAULT_CHECKLIST: ChecklistItem[] = [
@@ -87,13 +98,17 @@ function initialTheme(): Theme {
   return 'dark';
 }
 
+function tabFromHash(tabId: string): Tab {
+  return isTab(tabId) ? tabId : 'inicio';
+}
+
 export default function App() {
   const [state, setState] = usePersistentState<AppState>(STORAGE_KEY, defaultState());
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [confirmReset, setConfirmReset] = useState(false);
 
   const initialRoute = parseRouteAndPromo(window.location.search, window.location.hash);
-  const [tab, setTab] = useState<Tab>(() => (isTab(initialRoute.tabId) ? initialRoute.tabId : 'buscar'));
+  const [tab, setTab] = useState<Tab>(() => tabFromHash(initialRoute.tabId));
   const [promo, setPromo] = useState<PromoContext>(() => initialRoute.promo);
   const [attribution, setAttribution] = useState<Attribution | null>(() => {
     try {
@@ -104,14 +119,12 @@ export default function App() {
   });
   const affiliate = affiliateFor(attribution);
 
-  // garante checklist completo mesmo se vier de versão antiga
   useEffect(() => {
     if (!Array.isArray(state.checklist) || state.checklist.length !== DEFAULT_CHECKLIST.length) {
       setState((s) => ({ ...s, checklist: mergeChecklist(s.checklist) }));
     }
   }, [state.checklist, setState]);
 
-  // datas salvas no passado voltam para hoje + 30 / hoje + 40
   useEffect(() => {
     setState((s) => normalizeStaleDates(s));
   }, [setState]);
@@ -131,7 +144,7 @@ export default function App() {
   useEffect(() => {
     const onHash = () => {
       const parsed = parseRouteAndPromo(window.location.search, window.location.hash);
-      if (isTab(parsed.tabId)) setTab(parsed.tabId);
+      setTab(tabFromHash(parsed.tabId));
       if (parsed.promo.coupon || parsed.promo.utmSource) setPromo(parsed.promo);
       try {
         setAttribution(resolveAttribution(window.location.search, window.location.hash, window.localStorage, window.sessionStorage));
@@ -168,22 +181,23 @@ export default function App() {
     setConfirmReset(false);
   }
 
+  const home = tab === 'inicio';
+
   return (
-    <div className="app">
+    <div className={'app' + (home ? ' app-home' : '')}>
       <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
       <header className="topbar">
         <div className="topbar-inner">
-          <button type="button" className="brand" onClick={() => go('buscar')} aria-label="Operador de Viagens — ir para Buscar">
+          <button type="button" className="brand" onClick={() => go('inicio')} aria-label="Operador de Viagens — ir para o início">
             <span className="logo" aria-hidden="true"><Icon name="plane" size={20} /></span>
             <span className="brand-text">
               <strong>Operador de Viagens</strong>
-              <small>Planeje com erro zero</small>
             </span>
           </button>
           <nav className="topnav" aria-label="Navegação principal">
-            {TABS.map((t) => (
-              <button key={t.id} type="button" className={tab === t.id ? 'active' : ''} onClick={() => go(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
-                <Icon name={t.icon} size={17} /> {t.label}
+            {NAV.map((t) => (
+              <button key={t.id} type="button" className={navActive(tab, t.id) ? 'active' : ''} onClick={() => go(t.id)} aria-current={navActive(tab, t.id) ? 'page' : undefined}>
+                {t.label}
               </button>
             ))}
           </nav>
@@ -200,7 +214,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="content" id="conteudo">
+      <main className={'content' + (home ? ' content-home' : '')} id="conteudo">
         {affiliate && (
           <div className="coupon-badge" role="status" data-testid="coupon-badge">
             <Icon name="ticket" size={15} />
@@ -210,7 +224,16 @@ export default function App() {
             </button>
           </div>
         )}
-        {tab === 'buscar' && <SearchPanel state={state} setState={setState} onGoLuxo={() => go('luxo')} onGoPlans={() => go('planos')} />}
+        {isToolTab(tab) && <ToolNav tab={tab} onGo={go} />}
+        {tab === 'inicio' && (
+          <HomePanel
+            onGoPlans={() => go('planos')}
+            onGoSearch={() => go('buscar')}
+            onGoLuxo={() => go('luxo')}
+            onGoStore={() => go('loja')}
+          />
+        )}
+        {tab === 'buscar' && <SearchPanel state={state} setState={setState} />}
         {tab === 'comparar' && <ComparePanel state={state} setState={setState} />}
         {tab === 'orcamento' && <BudgetPanel state={state} setState={setState} />}
         {tab === 'roteiro' && <ItineraryPanel state={state} setState={setState} />}
@@ -220,12 +243,8 @@ export default function App() {
       </main>
 
       <footer className="footer no-print">
-        <p>Preços e regras ficam nos sites de busca. Seus dados ficam neste navegador.</p>
         <p className="footer-contact" data-testid="footer-contact">
-          Contato oficial:{' '}
           <a href={'mailto:' + paymentsConfig.contact.email}>{paymentsConfig.contact.email}</a>
-          {' · '}
-          <button type="button" className="link-subtle" onClick={() => go('luxo')}>Passagens de luxo</button>
         </p>
         <div className="footer-actions">
           {!confirmReset ? (
@@ -245,8 +264,8 @@ export default function App() {
       </footer>
 
       <nav className="bottomnav no-print" aria-label="Navegação principal (celular)">
-        {TABS.map((t) => (
-          <button key={t.id} type="button" className={tab === t.id ? 'active' : ''} onClick={() => go(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
+        {NAV.map((t) => (
+          <button key={t.id} type="button" className={navActive(tab, t.id) ? 'active' : ''} onClick={() => go(t.id)} aria-current={navActive(tab, t.id) ? 'page' : undefined}>
             <Icon name={t.icon} size={19} />
             <small>{t.label}</small>
           </button>

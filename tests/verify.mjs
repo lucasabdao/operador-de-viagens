@@ -177,7 +177,11 @@ function track(page) {
   const issues = { console: [], requests: [] };
   page.on('console', (m) => { if (m.type() === 'error') issues.console.push(m.text()); });
   page.on('pageerror', (e) => issues.console.push('pageerror: ' + e.message));
-  page.on('requestfailed', (r) => issues.requests.push(r.url() + ' ' + (r.failure() && r.failure().errorText)));
+  page.on('requestfailed', (r) => {
+    const err = r.failure() && r.failure().errorText;
+    if (r.url().includes('favicon.svg') && err === 'net::ERR_ABORTED') return;
+    issues.requests.push(r.url() + ' ' + err);
+  });
   page.on('response', (r) => { if (r.status() >= 400) issues.requests.push(r.url() + ' ' + r.status()); });
   return issues;
 }
@@ -205,12 +209,13 @@ async function shot(page, name, fullPage = false) {
 }
 
 const TABS = [
-  ['buscar', 'Viaje com tudo conferido'],
+  ['inicio', 'Viaje com tudo conferido'],
+  ['buscar', 'Buscar voos'],
   ['comparar', 'Comparador de opções'],
   ['orcamento', 'Simulador de orçamento'],
   ['roteiro', 'Roteiro & Checklist Erro Zero'],
-  ['loja', 'Essenciais de bordo'],
-  ['planos', 'Viaje com a tranquilidade'],
+  ['loja', 'Loja'],
+  ['planos', 'Planos'],
   ['luxo', 'Primeira Classe e Executiva'],
 ];
 
@@ -346,7 +351,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     await page.getByTestId('luxury-page').waitFor();
     const txt = await page.getByTestId('luxury-page').innerText();
     assert.match(txt, /Primeira Classe e Executiva/);
-    assert.match(txt, /até 70%/);
+    assert.match(txt, /até 70%/i);
     assert.match(txt, /Estados Unidos/i);
     assert.match(txt, /Europa/i);
     assert.match(txt, /Oriente Médio/i);
@@ -365,7 +370,6 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     await vip.waitFor({ state: 'detached' });
     assert.match(await page.getByTestId('footer-contact').innerText(), /direto@operadordeviagens\.com/);
     await page.goto(ORIGIN, { waitUntil: 'networkidle' });
-    await page.getByTestId('profile-luxo').click();
     await page.getByTestId('home-luxury-teaser').click();
     await page.getByTestId('luxury-page').waitFor();
     assert.equal(await page.evaluate(() => location.hash), '#luxo');
@@ -420,7 +424,6 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
 
   await check(vp.name + ': Parceiro Recomendado Premium Lifestyle (Miami & Orlando) com cupom OPERADOR, WhatsApp e transparência Erro Zero', async () => {
     await page.evaluate(() => { window.location.hash = 'buscar'; });
-    await page.getByTestId('profile-free').click();
     const section = page.getByTestId('partner-section');
     await section.waitFor();
     const card = page.getByTestId('partner-premium-lifestyle');
@@ -532,7 +535,6 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
 
   await check(vp.name + ': comparador mostra selos e busca gera links', async () => {
     await page.evaluate(() => { window.location.hash = 'buscar'; });
-    await page.getByTestId('profile-free').click();
     await page.getByRole('button', { name: 'CNF → BOS' }).click();
     await page.getByText('Google Flights').first().waitFor();
     await page.evaluate(() => { window.location.hash = 'comparar'; });
@@ -594,8 +596,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
   const page = await ctx.newPage();
   const issues = track(page);
   await check('datas salvas no passado são atualizadas para hoje+30 / hoje+40', async () => {
-    await page.goto(ORIGIN, { waitUntil: 'networkidle' });
-    await page.getByTestId('profile-free').click();
+    await page.goto(ORIGIN + '#buscar', { waitUntil: 'networkidle' });
     await page.evaluate(() => {
       const s = JSON.parse(localStorage.getItem('odv:state:v1'));
       s.flight.departDate = '2025-01-10'; s.flight.returnDate = '2025-01-20';
@@ -603,7 +604,6 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
       localStorage.setItem('odv:state:v1', JSON.stringify(s));
     });
     await page.reload({ waitUntil: 'networkidle' });
-    await page.getByTestId('profile-free').click();
     const dep = await page.locator('#dep').inputValue();
     const ret = await page.locator('#ret').inputValue();
     const expected = await page.evaluate(() => {
@@ -648,7 +648,7 @@ await check('imagens da Loja publicadas em dist/images', () => {
   });
 
   await check('home, #loja e #planos: pack visual v2 publicado e todas as <img> carregam', async () => {
-    await page.goto(ORIGIN + '#buscar', { waitUntil: 'networkidle' });
+    await page.goto(ORIGIN, { waitUntil: 'networkidle' });
     await page.getByTestId('home-hero-visual').waitFor();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(400);

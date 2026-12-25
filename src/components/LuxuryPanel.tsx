@@ -42,16 +42,13 @@ export default function LuxuryPanel() {
   return (
     <section className="stack luxury-page" data-testid="luxury-page">
       <div className="plans-hero luxury-hero">
-        <span className="eyebrow"><Icon name="plane" size={14} /> Passagens de luxo</span>
-        <h1>Primeira Classe e Executiva<br className="br-desk" /> com até 70% de desconto.</h1>
-        <p>Cabine premium. Conferência Erro Zero.</p>
+        <h1>Primeira Classe e Executiva. Até 70% OFF.</h1>
+        <p>Cabines premium. Conferência Erro Zero.</p>
       </div>
 
       <div className="luxury-cta-block" data-testid="luxury-cta-block">
         <div>
-          <span className="eyebrow">Atendimento direto</span>
           <h2>Cote com o operador.</h2>
-          <p>Rota, datas e cabine.</p>
         </div>
         <div className="luxury-cta-actions">
           {waUrl ? (
@@ -71,7 +68,7 @@ export default function LuxuryPanel() {
               onClick={onPrimaryClick}
               data-testid="luxury-whatsapp"
             >
-              <Icon name="message" size={18} /> Falar com o operador
+              <Icon name="message" size={18} /> Cotar no WhatsApp
             </a>
           )}
           {mailUrl && (
@@ -96,7 +93,6 @@ export default function LuxuryPanel() {
         <div>
           <span className="eyebrow">Conferência Erro Zero</span>
           <h2>Conferido antes de emitir.</h2>
-          <p>Nome, regra, conexão e visto.</p>
         </div>
       </div>
 
