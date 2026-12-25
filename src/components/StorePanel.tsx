@@ -19,10 +19,10 @@ import { applyAffiliateDiscount, type Affiliate } from '../config/affiliates';
 
 const BASE = import.meta.env.BASE_URL;
 const SKU_IMAGES: Record<string, { src: string; alt: string }> = {
-  'tech-pouch': { src: 'images/sku-tech-pouch.webp', alt: 'Tech Pouch preto aberto com três cabos organizados sobre fundo escuro' },
-  'kit-mala-6': { src: 'images/sku-kit-organizador-6p.webp', alt: 'Kit organizador com 6 packing cubes pretos foscos sobre fundo escuro' },
-  'kit-necessaire-3': { src: 'images/sku-kit-necessaire-3p.webp', alt: 'Kit necessaire com 3 nécessaires pretas de tamanhos diferentes sobre fundo escuro' },
-  'porta-passaporte': { src: 'images/sku-porta-passaporte.webp', alt: 'Porta-passaporte minimalista em PU preto fosco sobre fundo escuro' },
+  'tech-pouch': { src: 'images/sku-tech-pouch.webp', alt: 'Tech Pouch preto fosco aberto com cabos USB-C trançados e carregador, em foto de estúdio' },
+  'kit-mala-6': { src: 'images/sku-kit-organizador-6p.webp', alt: 'Kit organizador com 6 packing cubes pretos foscos empilhados, em foto de estúdio' },
+  'kit-necessaire-3': { src: 'images/sku-kit-necessaire-3p.webp', alt: 'Kit necessaire com 3 nécessaires, uma preta fosca e duas translúcidas, em foto de estúdio' },
+  'porta-passaporte': { src: 'images/sku-porta-passaporte.webp', alt: 'Porta-passaporte slim em PU preto fosco com cartão no bolso frontal, em foto de estúdio' },
 };
 
 interface Props {
@@ -143,8 +143,8 @@ export default function StorePanel({ setState, onGoPlans, affiliate = null }: Pr
                     className="store-photo"
                     src={BASE + SKU_IMAGES[product.id].src}
                     alt={SKU_IMAGES[product.id].alt}
-                    width={660}
-                    height={347}
+                    width={1152}
+                    height={864}
                     loading="lazy"
                     decoding="async"
                   />
@@ -237,6 +237,21 @@ export default function StorePanel({ setState, onGoPlans, affiliate = null }: Pr
           </div>
         </div>
       </div>
+
+      <aside className="store-qr-note" data-testid="store-qr-note">
+        <img
+          src={BASE + 'images/cartao-qr-frente-verso.webp'}
+          alt="Cartão Operador de Viagens, frente e verso, com QR Code para ativar o guia do viajante e ganhar o Checklist Erro Zero"
+          width={2600}
+          height={1060}
+          loading="lazy"
+          decoding="async"
+        />
+        <div>
+          <span className="eyebrow">Na embalagem</span>
+          <p>Cada pedido pode acompanhar o cartão Operador de Viagens com QR Code: aponte a câmera e ative o guia do viajante com o Checklist Erro Zero.</p>
+        </div>
+      </aside>
 
       {modalProduct && (
         <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setModalProduct(null); }}>

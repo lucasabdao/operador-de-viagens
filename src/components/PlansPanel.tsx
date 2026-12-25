@@ -339,8 +339,8 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
           <span className="plan-badge plan-badge-founder"><Icon name="award" size={13} /> Fundador · 100 vagas</span>
           <figure className="founder-tag-visual founder-tag-visual-plan">
             <img
-              src={BASE + 'images/porta-tag-operador.webp'}
-              alt="Porta-tag personalizado Operador de Viagens do kit rastreador do Lote Fundador"
+              src={BASE + 'images/founder-kit-mala-rastreador.webp'}
+              alt="Mala de bordo preta com porta-tag de couro e rastreador circular do kit do Lote Fundador, em sala VIP de aeroporto"
               width={1280}
               height={720}
               loading="lazy"
