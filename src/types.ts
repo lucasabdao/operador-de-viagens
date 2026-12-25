@@ -97,7 +97,8 @@ export interface WaitlistEntry {
   name: string;
   email: string;
   whatsapp: string;
-  plan: 'pro';
+  plan: 'pro' | 'founder' | 'store';
+  item?: string;
   createdAt: string;
 }
 

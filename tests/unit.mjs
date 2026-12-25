@@ -21,6 +21,7 @@ export default async function runUnitTests(load) {
   const compare = await load('/src/components/ComparePanel.tsx');
   const budget = await load('/src/components/BudgetPanel.tsx');
   const pay = await load('/src/config/payments.ts');
+  const store = await load('/src/config/store.ts');
   const fmt = await load('/src/lib/format.ts');
 
   const flight = (over = {}) => ({
@@ -174,8 +175,67 @@ export default async function runUnitTests(load) {
     assert.equal(pay.safeCheckoutUrl('http://example.com'), null);
     assert.equal(pay.safeCheckoutUrl('https://buy.stripe.com/test_123'), 'https://buy.stripe.com/test_123');
   });
-  await test('sem links configurados → checkout retorna null (abre Concierge)', () => {
-    for (const m of ['card', 'crypto', 'xmoney']) for (const c of ['monthly', 'annual']) assert.equal(pay.checkoutUrlFor(m, c), null);
+  await test('gateways Brasil Asaas e Mercado Pago configurados (Stripe fora) e sem links → null', () => {
+    assert.deepEqual([...pay.paymentsConfig.gateways.brazil], ['asaas', 'mercadopago']);
+    assert.equal(pay.paymentsConfig.gateways.stripeConnected, false);
+    for (const m of ['asaas', 'mercadopago', 'crypto', 'xmoney']) {
+      for (const c of ['monthly', 'annual']) assert.equal(pay.checkoutUrlFor(m, c), null);
+      assert.equal(pay.founderCheckoutUrlFor(m), null);
+    }
+    assert.equal(pay.hasActiveCheckout('pro', 'monthly'), false);
+    assert.equal(pay.hasActiveCheckout('pro', 'annual'), false);
+    assert.equal(pay.hasActiveCheckout('founder', 'annual'), false);
+  });
+  await test('Lote Fundador: R$ 499/ano em 12x de R$ 41,58, 100 vagas, 8º dia, 1 kit/CPF', () => {
+    assert.equal(pay.paymentsConfig.founder.pricing.BRL, 499);
+    assert.equal(pay.paymentsConfig.founder.pricing.USD, 99);
+    assert.equal(pay.paymentsConfig.founder.maxSpots, 100);
+    assert.equal(pay.paymentsConfig.founder.dispatchAfterDays, 8);
+    assert.equal(pay.paymentsConfig.founder.limitPerCpf, 1);
+    assert.equal(pay.paymentsConfig.founder.shippingPaidByCustomer, true);
+    assert.equal(pay.founderInstallmentValue('BRL'), 41.58);
+    const fMsg = pay.buildLeadMessage({
+      name: 'Lucas', email: 'lucas@exemplo.com', whatsapp: '', tier: 'founder', cycle: 'annual', currency: 'BRL', method: null, tracker: 'mototag2',
+      promo: { utmSource: 'embalagem', coupon: 'VIAJANTE' },
+    });
+    assert.match(fMsg, /499,00/);
+    assert.match(fMsg, /12x de R\$\s*41,58 sem juros/);
+    assert.match(fMsg, /Moto Tag 2/);
+    assert.match(fMsg, /Cupom informado: VIAJANTE/);
+  });
+  await test('parseRouteAndPromo lê UTM e cupom antes ou depois do hash #planos', () => {
+    const a = pay.parseRouteAndPromo('?utm_source=embalagem&cupom=VIAJANTE', '#planos');
+    assert.equal(a.tabId, 'planos');
+    assert.equal(a.promo.utmSource, 'embalagem');
+    assert.equal(a.promo.coupon, 'VIAJANTE');
+    const b = pay.parseRouteAndPromo('', '#planos?utm_source=embalagem&cupom=viajante');
+    assert.equal(b.tabId, 'planos');
+    assert.equal(b.promo.utmSource, 'embalagem');
+    assert.equal(b.promo.coupon, 'VIAJANTE');
+    const c = pay.parseRouteAndPromo('', '#loja');
+    assert.equal(c.tabId, 'loja');
+  });
+  await test('Loja (#loja): 4 SKUs Onda 1 sem ANATEL com preços exatos e links https', () => {
+    assert.equal(store.storeConfig.products.length, 4);
+    assert.deepEqual(
+      store.storeConfig.products.map((p) => [p.id, p.priceBrl]),
+      [
+        ['tech-pouch', 59.9],
+        ['kit-mala-6', 69.9],
+        ['kit-necessaire-3', 64.9],
+        ['porta-passaporte', 89.9],
+      ]
+    );
+    for (const p of store.storeConfig.products) {
+      assert.equal(store.storeLinkFor(p, 'ownStore'), null);
+      assert.equal(store.storeLinkFor(p, 'mercadoLivre'), null);
+    }
+    const sMsg = store.buildStoreLeadMessage({
+      product: store.storeConfig.products[0], preferredChannel: 'mercadoLivre', name: 'Ana', email: 'ana@exemplo.com', whatsapp: '',
+    });
+    assert.match(sMsg, /Tech Pouch/);
+    assert.match(sMsg, /59,90/);
+    assert.match(sMsg, /Mercado Livre/);
   });
   await test('economia anual calculada', () => {
     assert.equal(pay.annualSavingsPercent({ monthly: 10, annual: 100 }), 17);

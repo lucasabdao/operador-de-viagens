@@ -3,14 +3,16 @@ import type { AppState, ChecklistItem } from './types';
 import { usePersistentState } from './lib/storage';
 import { addDaysISO, todayISO } from './lib/format';
 import { normalizeStaleDates } from './lib/dates';
+import { parseRouteAndPromo, type PromoContext } from './config/payments';
 import { Icon, type IconName } from './components/icons';
 import SearchPanel from './components/SearchPanel';
 import ComparePanel from './components/ComparePanel';
 import BudgetPanel from './components/BudgetPanel';
 import ItineraryPanel from './components/ItineraryPanel';
+import StorePanel from './components/StorePanel';
 import PlansPanel from './components/PlansPanel';
 
-type Tab = 'buscar' | 'comparar' | 'orcamento' | 'roteiro' | 'planos';
+type Tab = 'buscar' | 'comparar' | 'orcamento' | 'roteiro' | 'loja' | 'planos';
 type Theme = 'dark' | 'light';
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
@@ -18,8 +20,13 @@ const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'comparar', label: 'Comparar', icon: 'scale' },
   { id: 'orcamento', label: 'Orçamento', icon: 'wallet' },
   { id: 'roteiro', label: 'Roteiro', icon: 'calendar' },
+  { id: 'loja', label: 'Loja', icon: 'bag' },
   { id: 'planos', label: 'Planos', icon: 'sparkles' },
 ];
+
+function isTab(id: string): id is Tab {
+  return TABS.some((t) => t.id === id);
+}
 
 export const DEFAULT_CHECKLIST: ChecklistItem[] = [
   { id: 'names', phase: 'pre', label: 'Nomes iguais ao passaporte/documento', hint: 'Confira nome e sobrenome de todos os passageiros, letra por letra.', done: false },
@@ -74,10 +81,10 @@ export default function App() {
   const [state, setState] = usePersistentState<AppState>(STORAGE_KEY, defaultState());
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [confirmReset, setConfirmReset] = useState(false);
-  const [tab, setTab] = useState<Tab>(() => {
-    const h = window.location.hash.replace('#', '') as Tab;
-    return TABS.some((t) => t.id === h) ? h : 'buscar';
-  });
+
+  const initialRoute = parseRouteAndPromo(window.location.search, window.location.hash);
+  const [tab, setTab] = useState<Tab>(() => (isTab(initialRoute.tabId) ? initialRoute.tabId : 'buscar'));
+  const [promo, setPromo] = useState<PromoContext>(() => initialRoute.promo);
 
   // garante checklist completo mesmo se vier de versão antiga
   useEffect(() => {
@@ -105,8 +112,9 @@ export default function App() {
 
   useEffect(() => {
     const onHash = () => {
-      const h = window.location.hash.replace('#', '') as Tab;
-      if (TABS.some((t) => t.id === h)) setTab(h);
+      const parsed = parseRouteAndPromo(window.location.search, window.location.hash);
+      if (isTab(parsed.tabId)) setTab(parsed.tabId);
+      if (parsed.promo.coupon || parsed.promo.utmSource) setPromo(parsed.promo);
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
@@ -160,7 +168,8 @@ export default function App() {
         {tab === 'comparar' && <ComparePanel state={state} setState={setState} />}
         {tab === 'orcamento' && <BudgetPanel state={state} setState={setState} />}
         {tab === 'roteiro' && <ItineraryPanel state={state} setState={setState} />}
-        {tab === 'planos' && <PlansPanel state={state} setState={setState} onStart={() => go('buscar')} />}
+        {tab === 'loja' && <StorePanel state={state} setState={setState} onGoPlans={() => go('planos')} />}
+        {tab === 'planos' && <PlansPanel state={state} setState={setState} onStart={() => go('buscar')} promo={promo} />}
       </main>
 
       <footer className="footer no-print">
@@ -185,7 +194,7 @@ export default function App() {
       <nav className="bottomnav no-print" aria-label="Navegação principal (celular)">
         {TABS.map((t) => (
           <button key={t.id} type="button" className={tab === t.id ? 'active' : ''} onClick={() => go(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
-            <Icon name={t.icon} size={21} />
+            <Icon name={t.icon} size={19} />
             <small>{t.label}</small>
           </button>
         ))}

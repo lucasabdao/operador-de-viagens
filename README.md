@@ -1,6 +1,6 @@
 # Operador de Viagens
 
-App web independente (funciona direto no navegador, sem cadastro) para planejar viagens com **erro zero**: buscar voos, hotéis e carros em várias fontes, receber alertas automáticos, comparar cotações, simular o orçamento total e montar o roteiro dia a dia.
+App web independente (funciona direto no navegador, sem cadastro) para planejar viagens com **erro zero**: buscar voos, hotéis e carros em várias fontes, receber alertas automáticos, comparar cotações, simular o orçamento total, montar o roteiro dia a dia e explorar os essenciais de bordo da loja.
 
 **Acesse:** https://lucasabdao.github.io/operador-de-viagens/
 
@@ -16,10 +16,26 @@ App web independente (funciona direto no navegador, sem cadastro) para planejar 
 - **Simulador de orçamento**: passagens, malas extras, hotel, carro, alimentação e seguro; conversão BRL/USD com câmbio editável; total do grupo, custo por pessoa e barra contra o orçamento alvo.
 - **Roteiro dia a dia** editável e **Checklist Erro Zero** (pré e pós-emissão) com barra de progresso.
 - **Copiar resumo para WhatsApp** e **Imprimir / Salvar PDF**.
-- **Planos**: página #planos com alternância mensal/anual, planos Gratuito e Pro, comparativo de recursos, bloco Metodologia Erro Zero, FAQ e botões de pagamento (Cartão / Apple Pay via Stripe, Cripto e Pay with 𝕏). Preços, links de checkout e contato do Concierge são configurados em src/config/payments.ts.
-- **Design**: tema escuro padrão (Apple + Tesla) com modo claro, ícones SVG, navegação inferior flutuante no celular e datas salvas no passado atualizadas automaticamente.
+- **Loja (`#loja`)**: curadoria minimalista com os 4 SKUs da Onda 1 (sem itens sujeitos à homologação ANATEL): Tech Pouch organizador de cabos (R$ 59,90), Kit organizador de mala 6 peças (R$ 69,90), Kit necessaire impermeável 3 peças (R$ 64,90) e Porta-passaporte PU minimalista (R$ 89,90), com links configuráveis para Loja Própria e Mercado Livre em `src/config/store.ts`.
+- **Planos (`#planos`)**:
+  - **Gratuito** (R$ 0,00)
+  - **Pro** — Mensal (**R$ 29,90/mês**) ou Anual (**R$ 239,00 à vista**), sem brinde físico
+  - **Pro Anual Fundador + Rastreador** — **R$ 499,00/ano** (**em até 12x de R$ 41,58 sem juros**), lote limitado a 100 vagas sob demanda, escolha entre Apple AirTag ou Moto Tag 2 (Android) + porta-tag personalizado da marca, frete pago pelo cliente, envio a partir do 8º dia corrido (após prazo legal de 7 dias do CDC), limite de 1 kit por CPF/assinatura.
+  - Posicionamento **OAB-safe** ("Apoio em problemas com o voo" informativo e organizacional, com parceiro independente contratado diretamente pelo cliente, sem prestação de serviços jurídicos pelo Operador).
+  - Suporte a parâmetros UTM e cupom em `#planos` (ex.: `?utm_source=embalagem&cupom=VIAJANTE`).
+- **Design**: tema escuro padrão (Apple + Tesla) com modo claro, ícones SVG, navegação inferior flutuante no celular (6 abas) e datas salvas no passado atualizadas automaticamente.
 
-Os dados ficam salvos somente no navegador. O app não exibe preços próprios: os valores aparecem nos sites de busca abertos pelos links.
+## Pagamentos, Gateways e Segurança
+
+- **Gateways Brasil configurados em `src/config/payments.ts`:**
+  - **Asaas:** taxa para parcelamento em 7–12x de **3,99% + R$ 0,49**, com recebimento mês a mês e opção de antecipação.
+  - **Mercado Pago:** link de pagamento em até **12x sem juros**, com recebimento **D0 / D14 / D30** conforme simulação no app.
+  - **Stripe:** mantido fora / não conectado por enquanto (será avaliado posteriormente).
+- **Sem escrow / liquidação direta:** **não há escrow nem retenção intermediária: o pagamento vai direto para a conta do gateway conectado no momento da compra.**
+- **Zero coleta de cartão:** nenhum dado de cartão (número, validade ou CVV) é coletado neste app — o pagamento ocorre exclusivamente via redirecionamento `https://` para checkout hospedado externo.
+- **Trava de checkout inativo:** enquanto os links dos gateways estiverem vazios (`''`), os botões de pagamento online permanecem explicitamente desabilitados com o aviso *"Pagamento online ainda não está ativo"*, mantendo o botão *"Solicitar acesso antecipado"* separado. Nenhuma cobrança ocorre sem confirmação explícita do valor no checkout.
+
+Os dados de viagem ficam salvos somente no navegador. O app não exibe preços próprios de passagens: os valores aparecem nos sites de busca abertos pelos links.
 
 ## Desenvolvimento
 
