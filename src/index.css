@@ -744,3 +744,47 @@ input[type='date']::-webkit-calendar-picker-indicator, input[type='time']::-webk
 @media (max-width: 420px) {
   .partner-coupon-btn { margin-left: 0; width: 100%; }
 }
+
+/* ---------- Fotos da Loja e do Lote Fundador ---------- */
+.store-hero-visual {
+  margin: 0; border-radius: 28px; overflow: hidden;
+  border: 1px solid var(--hairline); background: #1c1c1f;
+  box-shadow: var(--shadow);
+}
+.store-hero-visual img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.store-media-photo { padding: 0; background: #232326; }
+.store-media-photo .store-cat { z-index: 1; background: rgba(10, 10, 13, 0.62); color: #e8e8ea; border-color: rgba(255, 255, 255, 0.14); backdrop-filter: blur(8px); }
+.store-photo { display: block; width: 100%; height: auto; aspect-ratio: 19 / 10; object-fit: cover; background: #232326; }
+.founder-tag-visual {
+  margin: 0; border-radius: 18px; overflow: hidden;
+  border: 1px solid var(--hairline); background: #111114;
+}
+.founder-tag-visual img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.store-founder-banner .founder-tag-visual { width: 100%; }
+@media (min-width: 760px) {
+  .store-founder-banner { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: center; }
+}
+.founder-tag-visual-plan { margin: 4px 0 2px; }
+
+/* ---------- Cupom de parceiro ---------- */
+.coupon-badge {
+  display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+  margin: 0 auto 14px; padding: 8px 14px; border-radius: 999px; width: fit-content; max-width: 100%;
+  background: var(--ok-bg); color: var(--ok);
+  border: 1px solid color-mix(in srgb, var(--ok) 35%, transparent);
+  font-size: 13px; font-weight: 500;
+}
+.coupon-badge-clear {
+  border: 0; background: transparent; color: inherit; font: inherit; font-size: 12px;
+  text-decoration: underline; cursor: pointer; padding: 0 2px; opacity: 0.85;
+}
+.coupon-price-note { margin: -4px 0 0; font-size: 14px; color: var(--text-2); }
+.coupon-price-note strong { color: var(--text); font-weight: 600; }
+.price-was { color: var(--muted); font-weight: 400; margin-right: 4px; }
+.store-price-coupon { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; line-height: 1.15; }
+.store-price-coupon .price-was { font-size: 13px; margin-right: 0; }
+.coupon-off { font-size: 11px; font-weight: 600; color: var(--ok); white-space: nowrap; }
+.coupon-priority-note {
+  margin: 0; display: flex; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 500; color: var(--text);
+}

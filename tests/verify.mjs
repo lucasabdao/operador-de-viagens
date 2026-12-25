@@ -530,6 +530,66 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
   await ctx.close();
 }
 
+
+await check('imagens da Loja e do porta-tag publicadas em dist/images', () => {
+  for (const f of ['loja-hero.webp', 'porta-tag-operador.webp', 'sku-tech-pouch.webp', 'sku-kit-organizador-6p.webp', 'sku-kit-necessaire-3p.webp', 'sku-porta-passaporte.webp']) {
+    const file = path.join(DIST, 'images', f);
+    assert.ok(fs.existsSync(file), 'faltando ' + f);
+    assert.ok(fs.statSync(file).size < 150 * 1024, f + ' acima de 150 KB');
+  }
+});
+
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await ctx.newPage();
+  const imgOk = async () => page.evaluate(() => Array.from(document.images).map((i) => ({ src: i.getAttribute('src'), ok: i.complete && i.naturalWidth > 0 })));
+  await check('#loja e #planos: todas as <img> carregam (complete && naturalWidth > 0) com BASE_URL', async () => {
+    await page.goto(ORIGIN + '#loja', { waitUntil: 'networkidle' });
+    await page.getByTestId('store-grid').waitFor();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(400);
+    let imgs = await imgOk();
+    assert.ok(imgs.length >= 6, 'esperava hero + 4 SKUs + porta-tag, veio ' + imgs.length);
+    assert.ok(imgs.every((i) => i.ok), JSON.stringify(imgs));
+    assert.ok(imgs.every((i) => i.src.startsWith('/operador-de-viagens/images/')), JSON.stringify(imgs));
+    await page.goto(ORIGIN + '#planos', { waitUntil: 'networkidle' });
+    await page.getByTestId('plan-founder').waitFor();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(400);
+    imgs = await imgOk();
+    assert.ok(imgs.some((i) => i.src.endsWith('porta-tag-operador.webp')), 'porta-tag ausente em #planos');
+    assert.ok(imgs.every((i) => i.ok), JSON.stringify(imgs));
+  });
+  await check('cupom VANESSA via #planos?ref=vanessaabdao&cupom=VANESSA: aba, selo, R$ 215,10, Fundador R$ 499 e persistência em #loja', async () => {
+    await page.goto(ORIGIN, { waitUntil: 'networkidle' });
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+    await page.goto(ORIGIN + '#planos?ref=vanessaabdao&cupom=VANESSA', { waitUntil: 'networkidle' });
+    await page.getByTestId('plan-pro').waitFor();
+    const badge = page.getByTestId('coupon-badge');
+    await badge.waitFor();
+    assert.match(await badge.innerText(), /Cupom VANESSA aplicado · Indicação @vanessaabdao/);
+    assert.match(await page.getByTestId('pro-annual-coupon-price').innerText(), /R\$\s*215,10/);
+    const founder = await page.getByTestId('founder-price').innerText();
+    assert.match(founder, /R\$\s*499,00/);
+    assert.match(await page.getByTestId('founder-coupon-priority').innerText(), /prioridade nas 100 vagas/);
+    await page.evaluate(() => { window.location.hash = 'loja'; });
+    await page.getByTestId('store-grid').waitFor();
+    await badge.waitFor();
+    assert.match(await page.getByTestId('store-price-tech-pouch').innerText(), /53,91/);
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.getByTestId('coupon-badge').waitFor();
+    await page.getByTestId('coupon-clear').click();
+    assert.equal(await page.getByTestId('coupon-badge').count(), 0);
+  });
+  await check('cupom desconhecido ou XSS na URL é ignorado', async () => {
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+    await page.goto(ORIGIN + '#planos?cupom=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E&ref=ninguem', { waitUntil: 'networkidle' });
+    await page.getByTestId('plan-pro').waitFor();
+    assert.equal(await page.getByTestId('coupon-badge').count(), 0);
+  });
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 

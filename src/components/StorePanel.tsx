@@ -15,14 +15,24 @@ import {
   type StoreChannel,
   type StoreProduct,
 } from '../config/store';
+import { applyAffiliateDiscount, type Affiliate } from '../config/affiliates';
+
+const BASE = import.meta.env.BASE_URL;
+const SKU_IMAGES: Record<string, { src: string; alt: string }> = {
+  'tech-pouch': { src: 'images/sku-tech-pouch.webp', alt: 'Tech Pouch preto aberto com três cabos organizados sobre fundo escuro' },
+  'kit-mala-6': { src: 'images/sku-kit-organizador-6p.webp', alt: 'Kit organizador com 6 packing cubes pretos foscos sobre fundo escuro' },
+  'kit-necessaire-3': { src: 'images/sku-kit-necessaire-3p.webp', alt: 'Kit necessaire com 3 nécessaires pretas de tamanhos diferentes sobre fundo escuro' },
+  'porta-passaporte': { src: 'images/sku-porta-passaporte.webp', alt: 'Porta-passaporte minimalista em PU preto fosco sobre fundo escuro' },
+};
 
 interface Props {
   state: AppState;
   setState: React.Dispatch<React.SetStateAction<AppState>>;
   onGoPlans: () => void;
+  affiliate?: Affiliate | null;
 }
 
-export default function StorePanel({ setState, onGoPlans }: Props) {
+export default function StorePanel({ setState, onGoPlans, affiliate = null }: Props) {
   const [modalProduct, setModalProduct] = useState<StoreProduct | null>(null);
   const [channel, setChannel] = useState<StoreChannel>('ownStore');
   const [name, setName] = useState('');
@@ -53,7 +63,7 @@ export default function StorePanel({ setState, onGoPlans }: Props) {
   }
 
   const message = modalProduct
-    ? buildStoreLeadMessage({ product: modalProduct, preferredChannel: channel, name, email, whatsapp })
+    ? buildStoreLeadMessage({ product: modalProduct, preferredChannel: channel, name, email, whatsapp, coupon: affiliate?.code ?? null, ref: affiliate?.ref ?? null })
     : '';
   const waUrl = modalProduct ? whatsappLeadUrl(message) : null;
   const mailUrl = modalProduct
@@ -102,6 +112,17 @@ export default function StorePanel({ setState, onGoPlans }: Props) {
         <p>Curadoria de organização para mala de mão e documentos — peças funcionais, sem excesso e prontas para viajar leve.</p>
       </div>
 
+      <figure className="store-hero-visual">
+        <img
+          src={BASE + 'images/loja-hero.webp'}
+          alt="Coleção minimalista da Loja Operador: tech pouch, kit organizador de 6 peças, kit necessaire de 3 peças e porta-passaporte em preto fosco"
+          width={1280}
+          height={720}
+          loading="eager"
+          decoding="async"
+        />
+      </figure>
+
       <div className="checkout-banner" role="note">
         <Icon name="lock" size={15} />
         <span>Compras redirecionam para Loja Própria ou Mercado Livre assim que os links estiverem ativos. Nenhum dado de cartão é coletado neste site.</span>
@@ -115,17 +136,37 @@ export default function StorePanel({ setState, onGoPlans }: Props) {
 
           return (
             <article key={product.id} className="store-card" data-testid={'store-sku-' + product.id}>
-              <div className="store-media" aria-hidden="true">
+              <div className="store-media store-media-photo">
                 <span className="store-cat">{product.category}</span>
-                <div className="store-icon-stage">
-                  <Icon name={product.icon} size={34} />
-                </div>
+                {SKU_IMAGES[product.id] ? (
+                  <img
+                    className="store-photo"
+                    src={BASE + SKU_IMAGES[product.id].src}
+                    alt={SKU_IMAGES[product.id].alt}
+                    width={660}
+                    height={347}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ) : (
+                  <div className="store-icon-stage" aria-hidden="true">
+                    <Icon name={product.icon} size={34} />
+                  </div>
+                )}
               </div>
 
               <div className="store-body">
                 <header className="store-head">
                   <h2>{product.name}</h2>
-                  <strong className="store-price">{formatPrice(product.priceBrl, 'BRL')}</strong>
+                  {affiliate ? (
+                    <strong className="store-price store-price-coupon" data-testid={'store-price-' + product.id}>
+                      <s className="price-was">{formatPrice(product.priceBrl, 'BRL')}</s>
+                      <span>{formatPrice(applyAffiliateDiscount(product.priceBrl, affiliate), 'BRL')}</span>
+                      <small className="coupon-off">−{affiliate.discountPercent}% cupom {affiliate.code}</small>
+                    </strong>
+                  ) : (
+                    <strong className="store-price" data-testid={'store-price-' + product.id}>{formatPrice(product.priceBrl, 'BRL')}</strong>
+                  )}
                 </header>
                 <p className="store-sub">{product.subtitle}</p>
                 <ul className="store-specs">
@@ -175,7 +216,16 @@ export default function StorePanel({ setState, onGoPlans }: Props) {
       </div>
 
       <div className="trust store-founder-banner">
-        <div className="trust-icon"><Icon name="radar" size={26} /></div>
+        <div className="founder-tag-visual">
+          <img
+            src={BASE + 'images/porta-tag-operador.webp'}
+            alt="Porta-tag personalizado Operador de Viagens preso à alça de uma mala preta"
+            width={1280}
+            height={720}
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
         <div>
           <span className="eyebrow">Edição Fundador</span>
           <h2>Quer rastreador de bagagem + 1 ano de Operador Pro?</h2>

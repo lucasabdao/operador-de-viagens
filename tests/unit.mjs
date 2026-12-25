@@ -284,5 +284,77 @@ export default async function runUnitTests(load) {
     assert.match(msg, /Nome: Ana/);
   });
 
+
+  const aff = await load('/src/config/affiliates.ts');
+  console.log('\n[unidade] Parceiros e cupons de afiliados');
+  await test('affiliates: VANESSA (piloto @vanessaabdao) e VIAJANTE (cartão QR) configurados', () => {
+    const v = aff.findByCode('vanessa');
+    assert.ok(v);
+    assert.equal(v.ref, 'vanessaabdao');
+    assert.equal(v.handle, '@vanessaabdao');
+    assert.equal(v.profileUrl, 'https://www.instagram.com/vanessaabdao');
+    assert.equal(v.officialLink, 'https://lucasabdao.github.io/operador-de-viagens/#planos?ref=vanessaabdao&cupom=VANESSA');
+    assert.equal(v.discountPercent, 10);
+    assert.ok(aff.findByCode('VIAJANTE'));
+    assert.equal(aff.couponBadgeText(v), 'Cupom VANESSA aplicado · Indicação @vanessaabdao');
+  });
+  await test('atribuição: lê ref e cupom antes do hash (?ref=...&cupom=...#planos), sem diferenciar maiúsculas', () => {
+    assert.deepEqual(aff.parseAttribution('?ref=vanessaabdao&cupom=VANESSA', '#planos'), { code: 'VANESSA', ref: 'vanessaabdao' });
+    assert.deepEqual(aff.parseAttribution('?REF=VanessaAbdao&cupom=vanessa', '#planos'), { code: 'VANESSA', ref: 'vanessaabdao' });
+    assert.deepEqual(aff.parseAttribution('?cupom=viajante', '#planos'), { code: 'VIAJANTE', ref: 'viajante' });
+    assert.equal(pay.parseRouteAndPromo('?ref=vanessaabdao&cupom=VANESSA', '#planos').tabId, 'planos');
+  });
+  await test('atribuição: lê ref e cupom depois do hash (#planos?ref=vanessaabdao&cupom=VANESSA) e mantém a aba', () => {
+    assert.deepEqual(aff.parseAttribution('', '#planos?ref=vanessaabdao&cupom=VANESSA'), { code: 'VANESSA', ref: 'vanessaabdao' });
+    assert.deepEqual(aff.parseAttribution('', '#loja?cupom=VaNeSsA'), { code: 'VANESSA', ref: 'vanessaabdao' });
+    assert.deepEqual(aff.parseAttribution('', '#planos?ref=VANESSAABDAO'), { code: 'VANESSA', ref: 'vanessaabdao' });
+    assert.equal(pay.parseRouteAndPromo('', '#planos?ref=vanessaabdao&cupom=VANESSA').tabId, 'planos');
+    assert.equal(pay.parseRouteAndPromo('', '#loja?ref=vanessaabdao&cupom=VANESSA').tabId, 'loja');
+  });
+  await test('atribuição: rejeita XSS e códigos desconhecidos', () => {
+    assert.equal(aff.parseAttribution('?cupom=%3Cscript%3Ealert(1)%3C%2Fscript%3E', '#planos'), null);
+    assert.equal(aff.parseAttribution('', '#planos?cupom=%22%3E%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E'), null);
+    assert.equal(aff.parseAttribution('?ref=javascript:alert(1)&cupom=HACKER', '#planos'), null);
+    assert.equal(aff.parseAttribution('?cupom=DESCONHECIDO', '#planos'), null);
+    assert.equal(aff.findByCode('<b>VANESSA</b>'), null); // marcação não vira cupom válido
+    assert.equal(aff.sanitizeAffiliateToken('<svg/onload=alert(1)>'), 'svgonloadalert1');
+  });
+  await test('atribuição: persiste em localStorage e sessionStorage e pode ser removida', () => {
+    const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
+    const local = mem();
+    const session = mem();
+    const a = aff.resolveAttribution('', '#planos?ref=vanessaabdao&cupom=VANESSA', local, session);
+    assert.deepEqual(a, { code: 'VANESSA', ref: 'vanessaabdao' });
+    assert.ok(local.getItem(aff.ATTRIBUTION_KEY));
+    assert.ok(session.getItem(aff.ATTRIBUTION_KEY));
+    // navegação para outra aba sem parâmetros mantém o cupom
+    assert.deepEqual(aff.resolveAttribution('', '#loja', local, session), { code: 'VANESSA', ref: 'vanessaabdao' });
+    // valor desconhecido na URL não sobrescreve a atribuição válida
+    assert.deepEqual(aff.resolveAttribution('?cupom=HACKER', '#planos', local, session), { code: 'VANESSA', ref: 'vanessaabdao' });
+    // armazenamento adulterado é ignorado
+    const bad = mem();
+    bad.setItem(aff.ATTRIBUTION_KEY, JSON.stringify({ code: '<img src=x onerror=alert(1)>' }));
+    assert.equal(aff.readStoredAttribution(bad, null), null);
+    aff.storeAttribution(null, local, session);
+    assert.equal(aff.resolveAttribution('', '#planos', local, session), null);
+  });
+  await test('preços com cupom: Pro Anual R$ 215,10 e Lote Fundador permanece R$ 499', () => {
+    const v = aff.findByCode('VANESSA');
+    assert.equal(aff.applyAffiliateDiscount(pay.paymentsConfig.pricing.BRL.annual, v), 215.1);
+    assert.equal(pay.formatPrice(aff.applyAffiliateDiscount(pay.paymentsConfig.pricing.BRL.annual, v), 'BRL').replace(/\u00a0/g, ' '), 'R$ 215,10');
+    assert.equal(pay.paymentsConfig.founder.pricing.BRL, 499);
+    assert.equal(pay.founderInstallmentValue('BRL'), 41.58);
+    const sku = Object.fromEntries(store.storeConfig.products.map((p) => [p.id, aff.applyAffiliateDiscount(p.priceBrl, v)]));
+    assert.deepEqual(sku, { 'tech-pouch': 53.91, 'kit-mala-6': 62.91, 'kit-necessaire-3': 58.41, 'porta-passaporte': 80.91 });
+    assert.equal(aff.applyAffiliateDiscount(239, null), 239);
+    const msg = pay.buildLeadMessage({ name: 'Ana', email: 'ana@exemplo.com', whatsapp: '', cycle: 'annual', currency: 'BRL', method: null, promo: { utmSource: null, coupon: 'VANESSA', ref: 'vanessaabdao' } });
+    assert.match(msg, /215,10/);
+    assert.match(msg, /Cupom informado: VANESSA/);
+    assert.match(msg, /vanessaabdao/);
+    const fmsg = pay.buildLeadMessage({ name: 'Ana', email: 'ana@exemplo.com', whatsapp: '', tier: 'founder', cycle: 'annual', currency: 'BRL', method: null, promo: { utmSource: null, coupon: 'VANESSA', ref: 'vanessaabdao' } });
+    assert.match(fmsg, /499,00/);
+    assert.doesNotMatch(fmsg, /449,10/);
+  });
+
   return { passed, failures };
 }
