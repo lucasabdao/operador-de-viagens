@@ -106,9 +106,14 @@ export const paymentsConfig = {
 
   contact: {
     whatsapp: '', // ← ex.: '15551234567' (somente números, com código do país)
-    email: '', // ← ex.: 'contato@seudominio.com'
+    email: 'direto@operadordeviagens.com',
   },
 };
+
+export const LUXURY_QUOTE_MESSAGE =
+  'Olá! Quero cotar passagem de Primeira Classe ou Executiva em rota internacional, com até 70% de desconto. Pode me enviar as opções com conferência Erro Zero?';
+
+export const LUXURY_QUOTE_SUBJECT = 'Cotação de Primeira Classe / Executiva';
 
 /** Aceita apenas links https:// válidos (evita javascript:, http inseguro etc.). */
 export function safeCheckoutUrl(url: string | undefined | null): string | null {
@@ -185,6 +190,14 @@ export function mailtoLeadUrl(message: string, email: string = paymentsConfig.co
   const e = (email || '').trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return null;
   return 'mailto:' + e + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(message);
+}
+
+export function luxuryWhatsAppUrl(raw: string = paymentsConfig.contact.whatsapp): string | null {
+  return whatsappLeadUrl(LUXURY_QUOTE_MESSAGE, raw);
+}
+
+export function luxuryMailtoUrl(email: string = paymentsConfig.contact.email): string | null {
+  return mailtoLeadUrl(LUXURY_QUOTE_MESSAGE, email, LUXURY_QUOTE_SUBJECT);
 }
 
 function sanitizeToken(raw: string | null): string | null {

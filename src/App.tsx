@@ -18,8 +18,10 @@ import BudgetPanel from './components/BudgetPanel';
 import ItineraryPanel from './components/ItineraryPanel';
 import StorePanel from './components/StorePanel';
 import PlansPanel from './components/PlansPanel';
+import LuxuryPanel from './components/LuxuryPanel';
+import { paymentsConfig } from './config/payments';
 
-type Tab = 'buscar' | 'comparar' | 'orcamento' | 'roteiro' | 'loja' | 'planos';
+type Tab = 'buscar' | 'comparar' | 'orcamento' | 'roteiro' | 'loja' | 'planos' | 'luxo';
 type Theme = 'dark' | 'light';
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
@@ -29,6 +31,7 @@ const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'roteiro', label: 'Roteiro', icon: 'calendar' },
   { id: 'loja', label: 'Loja', icon: 'bag' },
   { id: 'planos', label: 'Planos', icon: 'sparkles' },
+  { id: 'luxo', label: 'Luxo', icon: 'plane' },
 ];
 
 function isTab(id: string): id is Tab {
@@ -207,16 +210,23 @@ export default function App() {
             </button>
           </div>
         )}
-        {tab === 'buscar' && <SearchPanel state={state} setState={setState} />}
+        {tab === 'buscar' && <SearchPanel state={state} setState={setState} onGoLuxo={() => go('luxo')} onGoPlans={() => go('planos')} />}
         {tab === 'comparar' && <ComparePanel state={state} setState={setState} />}
         {tab === 'orcamento' && <BudgetPanel state={state} setState={setState} />}
         {tab === 'roteiro' && <ItineraryPanel state={state} setState={setState} />}
         {tab === 'loja' && <StorePanel state={state} setState={setState} onGoPlans={() => go('planos')} affiliate={affiliate} />}
         {tab === 'planos' && <PlansPanel state={state} setState={setState} onStart={() => go('buscar')} promo={promo} affiliate={affiliate} />}
+        {tab === 'luxo' && <LuxuryPanel />}
       </main>
 
       <footer className="footer no-print">
-        <p>Os links abrem buscas ao vivo em plataformas externas de busca. Preços, horários e regras devem ser conferidos diretamente em cada site antes de comprar. Seus dados ficam salvos apenas neste navegador.</p>
+        <p>Preços e regras ficam nos sites de busca. Seus dados ficam neste navegador.</p>
+        <p className="footer-contact" data-testid="footer-contact">
+          Contato oficial:{' '}
+          <a href={'mailto:' + paymentsConfig.contact.email}>{paymentsConfig.contact.email}</a>
+          {' · '}
+          <button type="button" className="link-subtle" onClick={() => go('luxo')}>Passagens de luxo</button>
+        </p>
         <div className="footer-actions">
           {!confirmReset ? (
             <button type="button" className="link-subtle" onClick={() => setConfirmReset(true)} data-testid="reset-open">

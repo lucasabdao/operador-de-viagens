@@ -2,7 +2,7 @@
 
 App web independente (funciona direto no navegador, sem cadastro) para planejar viagens com **erro zero**: buscar voos, hotéis e carros em várias fontes, receber alertas automáticos, comparar cotações, simular o orçamento total, montar o roteiro dia a dia e explorar os essenciais de bordo da loja.
 
-**Acesse:** https://lucasabdao.github.io/operador-de-viagens/
+**Acesse:** https://operadordeviagens.com
 
 ## Funcionalidades
 
@@ -23,7 +23,8 @@ App web independente (funciona direto no navegador, sem cadastro) para planejar 
   - **Founder** — os **100 primeiros** no **Pro Anual à vista de R$ 239,00** (ancoragem: ~~R$ 358,80~~ em 12 mensalidades, economia de R$ 119,80 / 33% OFF), com benefício exclusivo de 50% OFF no Apple AirTag da Loja (comprado à parte)
   - Posicionamento **OAB-safe** ("Apoio em problemas com o voo" no Pro Anual e no Founder: apoio informativo e organizacional, com organização de provas e documentos conforme a Resolução ANAC 400 e, quando o cliente solicitar, contato de parceiro independente com atendimento sem custo inicial, sem prestação de serviços jurídicos pelo Operador).
   - Suporte a parâmetros UTM e cupom em `#planos` (ex.: `?utm_source=embalagem&cupom=VIAJANTE`).
-- **Design**: tema escuro padrão (Apple + Tesla) com modo claro, ícones SVG, navegação inferior flutuante no celular (6 abas) e datas salvas no passado atualizadas automaticamente.
+- **Passagens de luxo (`#luxo`)**: Primeira Classe e Executiva com até 70% de desconto em rotas internacionais (EUA, Europa, Oriente Médio e Ásia), com conferência Erro Zero e CTA para o operador. Contato oficial: `direto@operadordeviagens.com`.
+- **Design**: tema escuro padrão (Apple + Tesla) com modo claro, ícones SVG, navegação inferior flutuante no celular e datas salvas no passado atualizadas automaticamente.
 
 ## Pagamentos, Gateways e Segurança
 

@@ -35,9 +35,9 @@ O **50% OFF no Apple AirTag** (1 unidade por **R$ 149,50** ou kit com 4 por **R$
 - Cupom: `VANESSA`
 - Indicação: `ref=vanessaabdao`
 - Instagram: https://www.instagram.com/vanessaabdao
-- Link oficial: https://lucasabdao.github.io/operador-de-viagens/#planos?ref=vanessaabdao&cupom=VANESSA
+- Link oficial: https://operadordeviagens.com/#planos?ref=vanessaabdao&cupom=VANESSA
 
 ## Cartão QR Code (encarte)
 
 - Cupom: `VIAJANTE`
-- Link: https://lucasabdao.github.io/operador-de-viagens/?utm_source=embalagem&cupom=VIAJANTE#planos
+- Link: https://operadordeviagens.com/?utm_source=embalagem&cupom=VIAJANTE#planos

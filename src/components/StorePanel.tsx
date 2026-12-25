@@ -113,7 +113,7 @@ export default function StorePanel({ setState, onGoPlans, affiliate = null }: Pr
       <div className="plans-hero store-hero">
         <span className="eyebrow"><Icon name="bag" size={14} /> Loja Operador</span>
         <h1>Essenciais de bordo com<br className="br-desk" /> design minimalista.</h1>
-        <p>Curadoria de organização para mala de mão e documentos, mais Apple AirTag. O 50% OFF no AirTag é exclusivo dos 100 primeiros Founder.</p>
+        <p>Organização e AirTag. Founder tem 50% OFF.</p>
       </div>
 
       <figure className="store-hero-visual">

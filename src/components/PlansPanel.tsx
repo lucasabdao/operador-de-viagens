@@ -221,7 +221,7 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
       <div className="plans-hero">
         <span className="eyebrow"><Icon name="sparkles" size={14} /> Operador de Viagens Pro</span>
         <h1>Viaje com a tranquilidade<br className="br-desk" /> de quem confere tudo.</h1>
-        <p>O Pro vigia os preços por você, guarda suas viagens na nuvem e coloca um especialista ao seu lado na hora de emitir. No Pro Anual, o Apoio em problemas com o voo ajuda a organizar provas e documentos. Os 100 primeiros Founder ainda têm 50% OFF no Apple AirTag da Loja.</p>
+        <p>Pro vigia. Founder confere e destrava o AirTag.</p>
 
         {(promo.coupon || promo.utmSource) && (
           <div className="promo-pill" role="status" data-testid="promo-pill">
@@ -551,7 +551,7 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
                 </a>
               )}
               {mailUrl && (
-                <a className="btn btn-secondary btn-block" href={mailUrl} onClick={(e) => { if (!validateLead()) e.preventDefault(); }}>
+                <a className="btn btn-secondary btn-block" href={mailUrl} onClick={(e) => { if (!validateLead()) e.preventDefault(); }} data-testid="lead-email">
                   Enviar por e-mail
                 </a>
               )}

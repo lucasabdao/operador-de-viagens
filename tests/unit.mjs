@@ -300,6 +300,13 @@ export default async function runUnitTests(load) {
     assert.match(pay.whatsappLeadUrl('Olá Pro', '+1 (555) 123-4567'), /^https:\/\/wa\.me\/15551234567\?text=Ol%C3%A1%20Pro$/);
     assert.equal(pay.mailtoLeadUrl('oi', 'invalido'), null);
     assert.match(pay.mailtoLeadUrl('oi', 'contato@exemplo.com'), /^mailto:contato@exemplo\.com\?subject=/);
+    assert.equal(pay.paymentsConfig.contact.email, 'direto@operadordeviagens.com');
+    assert.equal(pay.paymentsConfig.contact.whatsapp, '');
+    assert.equal(pay.luxuryWhatsAppUrl(), null);
+    assert.match(pay.luxuryMailtoUrl(), /^mailto:direto@operadordeviagens\.com\?subject=/);
+    assert.match(decodeURIComponent(pay.luxuryMailtoUrl()), /Primeira Classe/);
+    assert.match(decodeURIComponent(pay.luxuryMailtoUrl()), /70%/);
+    assert.match(pay.luxuryWhatsAppUrl('15551234567'), /^https:\/\/wa\.me\/15551234567\?text=/);
     const msg = pay.buildLeadMessage({ name: 'Ana', email: 'ana@exemplo.com', whatsapp: '', cycle: 'annual', currency: 'BRL', method: 'crypto' });
     assert.match(msg, /Pro anual/);
     assert.match(msg, /Cripto/);
@@ -315,7 +322,8 @@ export default async function runUnitTests(load) {
     assert.equal(v.ref, 'vanessaabdao');
     assert.equal(v.handle, '@vanessaabdao');
     assert.equal(v.profileUrl, 'https://www.instagram.com/vanessaabdao');
-    assert.equal(v.officialLink, 'https://lucasabdao.github.io/operador-de-viagens/#planos?ref=vanessaabdao&cupom=VANESSA');
+    assert.equal(v.officialLink, 'https://operadordeviagens.com/#planos?ref=vanessaabdao&cupom=VANESSA');
+    assert.equal(aff.findByCode('VIAJANTE').officialLink, 'https://operadordeviagens.com/?utm_source=embalagem&cupom=VIAJANTE#planos');
     assert.equal(v.discountPercent, 10);
     assert.ok(aff.findByCode('VIAJANTE'));
     assert.equal(aff.couponBadgeText(v), 'Cupom VANESSA aplicado · Indicação @vanessaabdao');

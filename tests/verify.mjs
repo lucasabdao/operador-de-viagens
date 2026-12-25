@@ -93,6 +93,8 @@ await check('sem Google Fonts (tipografia nativa SF / sistema)', () => {
 await check('index.html com Open Graph, Twitter card e viewport com zoom', () => {
   const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
   for (const k of ['og:title', 'og:description', 'og:url', 'og:image', 'twitter:card', 'twitter:title']) assert.ok(html.includes(k), 'faltando ' + k);
+  assert.match(html, /https:\/\/operadordeviagens\.com\//);
+  assert.doesNotMatch(html, /lucasabdao\.github\.io/);
   assert.doesNotMatch(html, /user-scalable=no|maximum-scale=1/);
 });
 
@@ -203,12 +205,13 @@ async function shot(page, name, fullPage = false) {
 }
 
 const TABS = [
-  ['buscar', 'Busque em várias fontes'],
+  ['buscar', 'Viaje com tudo conferido'],
   ['comparar', 'Comparador de opções'],
   ['orcamento', 'Simulador de orçamento'],
   ['roteiro', 'Roteiro & Checklist Erro Zero'],
   ['loja', 'Essenciais de bordo'],
   ['planos', 'Viaje com a tranquilidade'],
+  ['luxo', 'Primeira Classe e Executiva'],
 ];
 
 console.log('\n[3/3] Navegador (Playwright)');
@@ -241,6 +244,13 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
       assert.ok(await page.locator('.bottomnav').isVisible());
       const blur = await page.evaluate(() => getComputedStyle(document.querySelector('.bottomnav')).backdropFilter || getComputedStyle(document.querySelector('.bottomnav')).webkitBackdropFilter);
       assert.match(blur, /blur\(20px\)/);
+      const navBox = await page.locator('.bottomnav').evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const cs = getComputedStyle(el);
+        return { bottom: Math.round(window.innerHeight - r.bottom), left: Math.round(r.left), radius: cs.borderRadius };
+      });
+      assert.equal(navBox.bottom, 0, 'barra inferior deve encostar na base');
+      assert.equal(navBox.left, 0, 'barra inferior deve ir até a lateral');
     } else {
       assert.ok(await page.locator('.topnav').isVisible());
     }
@@ -314,7 +324,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     assert.match(txt, /Acesso antecipado/i);
     assert.match(txt, /100 primeiros Founder/);
     assert.doesNotMatch(txt, /localStorage|Stripe|Prévia/);
-    await page.getByTestId('lead-copy').click();
+    await page.getByTestId('lead-email').click();
     await page.getByRole('alert').filter({ hasText: 'Informe seu nome' }).waitFor();
     await page.locator('#wn').fill('Lucas');
     await page.locator('#we').fill('lucas@exemplo.com');
@@ -329,6 +339,36 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     assert.match(founderModal, /149,50/);
     await page.keyboard.press('Escape');
     await modal.waitFor({ state: 'detached' });
+  });
+
+  await check(vp.name + ': #luxo apresenta Primeira Classe/Executiva, CTA VIP sem WhatsApp e e-mail oficial', async () => {
+    await page.goto(ORIGIN + '#luxo', { waitUntil: 'networkidle' });
+    await page.getByTestId('luxury-page').waitFor();
+    const txt = await page.getByTestId('luxury-page').innerText();
+    assert.match(txt, /Primeira Classe e Executiva/);
+    assert.match(txt, /até 70%/);
+    assert.match(txt, /Estados Unidos/i);
+    assert.match(txt, /Europa/i);
+    assert.match(txt, /Oriente Médio/i);
+    assert.match(txt, /Ásia/i);
+    assert.match(txt, /Erro Zero/i);
+    assert.doesNotMatch(txt, /Prévia|Em breve|A definir|localStorage|Stripe/);
+    const cta = page.getByTestId('luxury-whatsapp');
+    assert.equal(await cta.getAttribute('href'), 'mailto:direto@operadordeviagens.com?subject=Cota%C3%A7%C3%A3o%20de%20Primeira%20Classe%20%2F%20Executiva&body=' + encodeURIComponent('Olá! Quero cotar passagem de Primeira Classe ou Executiva em rota internacional, com até 70% de desconto. Pode me enviar as opções com conferência Erro Zero?'));
+    await cta.click();
+    const vip = page.getByTestId('luxury-vip-modal');
+    await vip.waitFor();
+    const vipMail = await page.getByTestId('luxury-vip-email').getAttribute('href');
+    assert.match(vipMail, /^mailto:direto@operadordeviagens\.com\?/);
+    assert.match(decodeURIComponent(vipMail), /Primeira Classe/);
+    await page.keyboard.press('Escape');
+    await vip.waitFor({ state: 'detached' });
+    assert.match(await page.getByTestId('footer-contact').innerText(), /direto@operadordeviagens\.com/);
+    await page.goto(ORIGIN, { waitUntil: 'networkidle' });
+    await page.getByTestId('profile-luxo').click();
+    await page.getByTestId('home-luxury-teaser').click();
+    await page.getByTestId('luxury-page').waitFor();
+    assert.equal(await page.evaluate(() => location.hash), '#luxo');
   });
 
   await check(vp.name + ': #planos reconhece UTM e cupom (?utm_source=embalagem&cupom=VIAJANTE)', async () => {
@@ -380,6 +420,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
 
   await check(vp.name + ': Parceiro Recomendado Premium Lifestyle (Miami & Orlando) com cupom OPERADOR, WhatsApp e transparência Erro Zero', async () => {
     await page.evaluate(() => { window.location.hash = 'buscar'; });
+    await page.getByTestId('profile-free').click();
     const section = page.getByTestId('partner-section');
     await section.waitFor();
     const card = page.getByTestId('partner-premium-lifestyle');
@@ -491,6 +532,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
 
   await check(vp.name + ': comparador mostra selos e busca gera links', async () => {
     await page.evaluate(() => { window.location.hash = 'buscar'; });
+    await page.getByTestId('profile-free').click();
     await page.getByRole('button', { name: 'CNF → BOS' }).click();
     await page.getByText('Google Flights').first().waitFor();
     await page.evaluate(() => { window.location.hash = 'comparar'; });
@@ -553,6 +595,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
   const issues = track(page);
   await check('datas salvas no passado são atualizadas para hoje+30 / hoje+40', async () => {
     await page.goto(ORIGIN, { waitUntil: 'networkidle' });
+    await page.getByTestId('profile-free').click();
     await page.evaluate(() => {
       const s = JSON.parse(localStorage.getItem('odv:state:v1'));
       s.flight.departDate = '2025-01-10'; s.flight.returnDate = '2025-01-20';
@@ -560,6 +603,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
       localStorage.setItem('odv:state:v1', JSON.stringify(s));
     });
     await page.reload({ waitUntil: 'networkidle' });
+    await page.getByTestId('profile-free').click();
     const dep = await page.locator('#dep').inputValue();
     const ret = await page.locator('#ret').inputValue();
     const expected = await page.evaluate(() => {
