@@ -21,12 +21,16 @@ import {
   type PromoContext,
   type TrackerChoice,
 } from '../config/payments';
+import { applyAffiliateDiscount, type Affiliate } from '../config/affiliates';
+
+const BASE = import.meta.env.BASE_URL;
 
 interface Props {
   state: AppState;
   setState: React.Dispatch<React.SetStateAction<AppState>>;
   onStart: () => void;
   promo: PromoContext;
+  affiliate?: Affiliate | null;
 }
 
 const FREE_FEATURES = [
@@ -108,7 +112,7 @@ function MethodIcon({ id }: { id: PaymentMethodId }) {
   return <Icon name="card" size={18} />;
 }
 
-export default function PlansPanel({ setState, onStart, promo }: Props) {
+export default function PlansPanel({ setState, onStart, promo, affiliate = null }: Props) {
   const [cycle, setCycle] = useState<BillingCycle>('annual');
   const [currency, setCurrency] = useState<PriceCurrency>(paymentsConfig.defaultCurrency);
   const [tracker, setTracker] = useState<TrackerChoice>('airtag');
@@ -163,7 +167,7 @@ export default function PlansPanel({ setState, onStart, promo }: Props) {
     currency,
     method: modal?.method ?? null,
     tracker,
-    promo,
+    promo: affiliate ? { ...promo, coupon: affiliate.code, ref: affiliate.ref } : promo,
   };
   const message = buildLeadMessage(lead);
   const waUrl = whatsappLeadUrl(message);
@@ -269,8 +273,15 @@ export default function PlansPanel({ setState, onStart, promo }: Props) {
             <p className="plan-sub">Assinatura digital completa — sem brinde físico.</p>
           </header>
           <div className="plan-price" data-testid="pro-price">
-            <strong>{formatPrice(proPrice, currency)}</strong><span>/mês</span>
+            <strong>{formatPrice(affiliate && cycle === 'annual' ? annualMonthlyEquivalent({ monthly: prices.monthly, annual: applyAffiliateDiscount(prices.annual, affiliate) }) : proPrice, currency)}</strong><span>/mês</span>
           </div>
+          {affiliate && cycle === 'annual' && (
+            <p className="coupon-price-note" data-testid="pro-annual-coupon-price">
+              <s className="price-was">{formatPrice(prices.annual, currency)}</s>{' '}
+              <strong>{formatPrice(applyAffiliateDiscount(prices.annual, affiliate), currency)}</strong>
+              {currency === 'BRL' ? ' à vista' : '/ano'} · −{affiliate.discountPercent}% com cupom {affiliate.code}
+            </p>
+          )}
           <p className="plan-billing-note">
             {cycle === 'annual'
               ? <>{currency === 'BRL' ? <>{formatPrice(prices.annual, currency)} à vista</> : <>{formatPrice(prices.annual, currency)}/ano</>}{savings > 0 && <> · economia de {savings}%</>} · sem brinde físico</>
@@ -326,6 +337,16 @@ export default function PlansPanel({ setState, onStart, promo }: Props) {
         {/* 3. PRO ANUAL FUNDADOR + RASTREADOR */}
         <article className="plan plan-founder" data-testid="plan-founder">
           <span className="plan-badge plan-badge-founder"><Icon name="award" size={13} /> Fundador · 100 vagas</span>
+          <figure className="founder-tag-visual founder-tag-visual-plan">
+            <img
+              src={BASE + 'images/porta-tag-operador.webp'}
+              alt="Porta-tag personalizado Operador de Viagens do kit rastreador do Lote Fundador"
+              width={1280}
+              height={720}
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
           <header className="plan-head">
             <h2>Pro Fundador + Rastreador</h2>
             <p className="plan-sub">Lote limitado a 100 vagas sob demanda com rastreador de bagagem.</p>
@@ -333,6 +354,11 @@ export default function PlansPanel({ setState, onStart, promo }: Props) {
           <div className="plan-price" data-testid="founder-price">
             <strong>{formatPrice(founderPrice, currency)}</strong><span>/ano</span>
           </div>
+          {affiliate && (
+            <p className="coupon-priority-note" data-testid="founder-coupon-priority">
+              <Icon name="award" size={14} /> Cupom {affiliate.code}: prioridade nas {paymentsConfig.founder.maxSpots} vagas · valor integral mantido
+            </p>
+          )}
           <p className="plan-billing-note" data-testid="founder-installments">
             {currency === 'BRL'
               ? <>Em até {paymentsConfig.founder.installments}x de {formatPrice(founderInstallment, 'BRL')} sem juros · 1 kit por CPF/assinatura</>
@@ -464,7 +490,8 @@ export default function PlansPanel({ setState, onStart, promo }: Props) {
               ) : (
                 <>
                   Plano <strong>Pro {cycleWord}</strong> —{' '}
-                  <strong>{formatPrice(cycle === 'monthly' ? prices.monthly : prices.annual, currency)}{cycle === 'monthly' ? '/mês' : (currency === 'BRL' ? ' à vista' : '/ano')}</strong>
+                  <strong>{formatPrice(cycle === 'monthly' ? prices.monthly : applyAffiliateDiscount(prices.annual, affiliate), currency)}{cycle === 'monthly' ? '/mês' : (currency === 'BRL' ? ' à vista' : '/ano')}</strong>
+                  {affiliate && cycle === 'annual' && <> (cupom {affiliate.code}: −{affiliate.discountPercent}%, de {formatPrice(prices.annual, currency)})</>}
                   {' '}(sem brinde físico). O pagamento online ainda não está ativo: nossa equipe confirma tudo com você antes de qualquer cobrança.
                 </>
               )}

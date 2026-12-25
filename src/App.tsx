@@ -4,6 +4,13 @@ import { usePersistentState } from './lib/storage';
 import { addDaysISO, todayISO } from './lib/format';
 import { normalizeStaleDates } from './lib/dates';
 import { parseRouteAndPromo, type PromoContext } from './config/payments';
+import {
+  affiliateFor,
+  couponBadgeText,
+  resolveAttribution,
+  storeAttribution,
+  type Attribution,
+} from './config/affiliates';
 import { Icon, type IconName } from './components/icons';
 import SearchPanel from './components/SearchPanel';
 import ComparePanel from './components/ComparePanel';
@@ -85,6 +92,14 @@ export default function App() {
   const initialRoute = parseRouteAndPromo(window.location.search, window.location.hash);
   const [tab, setTab] = useState<Tab>(() => (isTab(initialRoute.tabId) ? initialRoute.tabId : 'buscar'));
   const [promo, setPromo] = useState<PromoContext>(() => initialRoute.promo);
+  const [attribution, setAttribution] = useState<Attribution | null>(() => {
+    try {
+      return resolveAttribution(window.location.search, window.location.hash, window.localStorage, window.sessionStorage);
+    } catch {
+      return resolveAttribution(window.location.search, window.location.hash);
+    }
+  });
+  const affiliate = affiliateFor(attribution);
 
   // garante checklist completo mesmo se vier de versão antiga
   useEffect(() => {
@@ -115,15 +130,34 @@ export default function App() {
       const parsed = parseRouteAndPromo(window.location.search, window.location.hash);
       if (isTab(parsed.tabId)) setTab(parsed.tabId);
       if (parsed.promo.coupon || parsed.promo.utmSource) setPromo(parsed.promo);
+      try {
+        setAttribution(resolveAttribution(window.location.search, window.location.hash, window.localStorage, window.sessionStorage));
+      } catch {
+        setAttribution(resolveAttribution(window.location.search, window.location.hash));
+      }
     };
+    window.addEventListener('popstate', onHash);
     window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    return () => {
+      window.removeEventListener('hashchange', onHash);
+      window.removeEventListener('popstate', onHash);
+    };
   }, []);
 
   function go(t: Tab) {
     setTab(t);
     history.replaceState(null, '', '#' + t);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function clearCoupon() {
+    try {
+      storeAttribution(null, window.localStorage, window.sessionStorage);
+    } catch {
+      /* armazenamento indisponível */
+    }
+    setAttribution(null);
+    setPromo((p) => ({ ...p, coupon: null }));
   }
 
   function resetAll() {
@@ -164,12 +198,21 @@ export default function App() {
       </header>
 
       <main className="content" id="conteudo">
+        {affiliate && (
+          <div className="coupon-badge" role="status" data-testid="coupon-badge">
+            <Icon name="ticket" size={15} />
+            <span>{couponBadgeText(affiliate)}</span>
+            <button type="button" className="coupon-badge-clear" onClick={clearCoupon} aria-label="Remover cupom" data-testid="coupon-clear">
+              Remover
+            </button>
+          </div>
+        )}
         {tab === 'buscar' && <SearchPanel state={state} setState={setState} />}
         {tab === 'comparar' && <ComparePanel state={state} setState={setState} />}
         {tab === 'orcamento' && <BudgetPanel state={state} setState={setState} />}
         {tab === 'roteiro' && <ItineraryPanel state={state} setState={setState} />}
-        {tab === 'loja' && <StorePanel state={state} setState={setState} onGoPlans={() => go('planos')} />}
-        {tab === 'planos' && <PlansPanel state={state} setState={setState} onStart={() => go('buscar')} promo={promo} />}
+        {tab === 'loja' && <StorePanel state={state} setState={setState} onGoPlans={() => go('planos')} affiliate={affiliate} />}
+        {tab === 'planos' && <PlansPanel state={state} setState={setState} onStart={() => go('buscar')} promo={promo} affiliate={affiliate} />}
       </main>
 
       <footer className="footer no-print">

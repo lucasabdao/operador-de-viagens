@@ -1,3 +1,4 @@
+import { applyAffiliateDiscount, findByCode } from './affiliates';
 /**
  * ============================================================================
  *  CONFIGURAÇÃO DE PREÇOS E PAGAMENTOS — edite somente este arquivo.
@@ -53,6 +54,8 @@ export interface FounderMethodConfig {
 export interface PromoContext {
   utmSource: string | null;
   coupon: string | null;
+  /** ref= validado na lista de parceiros (src/config/affiliates.ts). */
+  ref?: string | null;
 }
 
 export const paymentsConfig = {
@@ -274,7 +277,8 @@ export function buildLeadMessage(lead: LeadInfo, config = paymentsConfig): strin
     lines.push('Plano: Pro Anual Fundador + Rastreador (' + formatPrice(price, lead.currency) + '/ano' + instText + ' · lote de ' + config.founder.maxSpots + ' vagas sob demanda)');
     lines.push('Rastreador preferido: ' + trackerLabel + ' + porta-tag personalizado');
   } else {
-    const price = config.pricing[lead.currency][lead.cycle];
+    const basePrice = config.pricing[lead.currency][lead.cycle];
+    const price = lead.cycle === 'annual' && lead.promo?.coupon ? applyAffiliateDiscount(basePrice, findByCode(lead.promo.coupon)) : basePrice;
     const suffix = lead.cycle === 'monthly' ? '/mês' : (lead.currency === 'BRL' ? ' à vista' : '/ano');
     lines.push('Olá! Quero o acesso antecipado ao Operador de Viagens Pro.');
     lines.push('Plano: Pro ' + cycleLabel(lead.cycle) + ' (' + formatPrice(price, lead.currency) + suffix + ' · sem brinde físico)');
@@ -282,6 +286,7 @@ export function buildLeadMessage(lead: LeadInfo, config = paymentsConfig): strin
 
   if (method) lines.push('Forma de pagamento preferida: ' + method);
   if (lead.promo?.coupon) lines.push('Cupom informado: ' + lead.promo.coupon);
+  if (lead.promo?.ref) lines.push('Indicação (ref): ' + lead.promo.ref);
   if (lead.promo?.utmSource) lines.push('Origem: ' + lead.promo.utmSource);
   if (lead.name.trim()) lines.push('Nome: ' + lead.name.trim());
   if (lead.email.trim()) lines.push('E-mail: ' + lead.email.trim());

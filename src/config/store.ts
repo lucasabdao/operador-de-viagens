@@ -9,6 +9,7 @@
  */
 import type { IconName } from '../components/icons';
 import { formatPrice, safeCheckoutUrl } from './payments';
+import { applyAffiliateDiscount, findByCode } from './affiliates';
 
 export type StoreChannel = 'ownStore' | 'mercadoLivre';
 
@@ -98,15 +99,19 @@ export interface StoreLeadInfo {
   name: string;
   email: string;
   whatsapp: string;
+  coupon?: string | null;
+  ref?: string | null;
 }
 
 export function buildStoreLeadMessage(lead: StoreLeadInfo): string {
   const channelLabel = lead.preferredChannel === 'ownStore' ? 'Loja Própria' : 'Mercado Livre';
   const lines = [
     'Olá! Quero reservar / entrar na lista de espera de um item da Loja Operador.',
-    'Produto: ' + lead.product.name + ' (' + formatPrice(lead.product.priceBrl, 'BRL') + ')',
+    'Produto: ' + lead.product.name + ' (' + formatPrice(lead.coupon ? applyAffiliateDiscount(lead.product.priceBrl, findByCode(lead.coupon)) : lead.product.priceBrl, 'BRL') + (lead.coupon ? ' com cupom ' + lead.coupon : '') + ')',
     'Canal preferido: ' + channelLabel,
   ];
+  if (lead.coupon) lines.push('Cupom informado: ' + lead.coupon);
+  if (lead.ref) lines.push('Indicação (ref): ' + lead.ref);
   if (lead.name.trim()) lines.push('Nome: ' + lead.name.trim());
   if (lead.email.trim()) lines.push('E-mail: ' + lead.email.trim());
   if (lead.whatsapp.trim()) lines.push('WhatsApp: ' + lead.whatsapp.trim());
