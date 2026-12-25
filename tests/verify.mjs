@@ -325,6 +325,8 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     for (const expected of ['Tech Pouch organizador de cabos', '59,90', 'Kit organizador de mala (6 peças)', '69,90', 'Kit necessaire impermeável (3 peças)', '64,90', 'Porta-passaporte PU minimalista', '89,90']) {
       assert.ok(sTxt.includes(expected), 'faltando em #loja: ' + expected);
     }
+    assert.doesNotMatch(sTxt, /indisponível/i);
+    assert.match(sTxt, /Quero este item/);
     const cardInputs = await page.locator('input[autocomplete*="cc-"], input[name*="card" i], input[name*="cvv" i]').count();
     assert.equal(cardInputs, 0);
     await page.getByTestId('store-cta-tech-pouch').click();
@@ -549,7 +551,9 @@ await check('imagens da Loja e do porta-tag publicadas em dist/images', () => {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(400);
     let imgs = await imgOk();
-    assert.ok(imgs.length >= 6, 'esperava hero + 4 SKUs + porta-tag, veio ' + imgs.length);
+    assert.ok(imgs.length >= 4, 'esperava as 4 fotos dos SKUs, veio ' + imgs.length);
+    assert.equal(await page.locator('.store-btn-disabled').count(), 0, 'loja não deve mostrar botão indisponível');
+    assert.equal(await page.getByText('Loja Própria · indisponível').count(), 0);
     assert.ok(imgs.every((i) => i.ok), JSON.stringify(imgs));
     assert.ok(imgs.every((i) => i.src.startsWith('/operador-de-viagens/images/')), JSON.stringify(imgs));
     await page.goto(ORIGIN + '#planos', { waitUntil: 'networkidle' });
@@ -570,11 +574,12 @@ await check('imagens da Loja e do porta-tag publicadas em dist/images', () => {
     assert.ok(imgs.some((i) => i.src.endsWith('hero-viagem-premium.webp')), 'hero da home ausente');
     assert.ok(imgs.every((i) => i.ok), JSON.stringify(imgs));
     await page.goto(ORIGIN + '#loja', { waitUntil: 'networkidle' });
-    await page.getByTestId('store-qr-note').waitFor();
+    await page.getByTestId('store-grid').waitFor();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(400);
     imgs = await imgOk();
-    for (const f of ['loja-hero.webp', 'cartao-qr-frente-verso.webp', 'porta-tag-operador.webp', 'sku-tech-pouch.webp']) assert.ok(imgs.some((i) => i.src.endsWith(f)), f + ' ausente em #loja');
+    for (const f of ['sku-tech-pouch.webp', 'sku-kit-organizador-6p.webp', 'sku-kit-necessaire-3p.webp', 'sku-porta-passaporte.webp']) assert.ok(imgs.some((i) => i.src.endsWith(f)), f + ' ausente em #loja');
+    assert.equal(imgs.some((i) => i.src.endsWith('loja-hero.webp')), false, 'banner da coleção não deve repetir os produtos');
     assert.ok(imgs.every((i) => i.ok), JSON.stringify(imgs));
     await page.goto(ORIGIN + '#planos', { waitUntil: 'networkidle' });
     await page.getByTestId('plan-founder').waitFor();

@@ -16,7 +16,7 @@ App web independente (funciona direto no navegador, sem cadastro) para planejar 
 - **Simulador de orçamento**: passagens, malas extras, hotel, carro, alimentação e seguro; conversão BRL/USD com câmbio editável; total do grupo, custo por pessoa e barra contra o orçamento alvo.
 - **Roteiro dia a dia** editável e **Checklist Erro Zero** (pré e pós-emissão) com barra de progresso.
 - **Copiar resumo para WhatsApp** e **Imprimir / Salvar PDF**.
-- **Loja (`#loja`)**: curadoria minimalista com os 4 SKUs da Onda 1 (sem itens sujeitos à homologação ANATEL): Tech Pouch organizador de cabos (R$ 59,90), Kit organizador de mala 6 peças (R$ 69,90), Kit necessaire impermeável 3 peças (R$ 64,90) e Porta-passaporte PU minimalista (R$ 89,90), com links configuráveis para Loja Própria e Mercado Livre em `src/config/store.ts`.
+- **Loja (`#loja`)**: vitrine limpa com os 4 SKUs da Onda 1 (sem itens sujeitos à homologação ANATEL): Tech Pouch organizador de cabos (R$ 59,90), Kit organizador de mala 6 peças (R$ 69,90), Kit necessaire impermeável 3 peças (R$ 64,90) e Porta-passaporte PU minimalista (R$ 89,90). Cada card mostra foto, nome, preço e um único botão. Os links de Loja Própria e Mercado Livre ficam em `src/config/store.ts`; enquanto estiverem vazios, o botão abre a lista de espera.
 - **Planos (`#planos`)**:
   - **Gratuito** (R$ 0,00)
   - **Pro** — Mensal (**R$ 29,90/mês**) ou Anual (**R$ 239,00 à vista**), sem brinde físico
