@@ -237,6 +237,37 @@ export default async function runUnitTests(load) {
     assert.match(sMsg, /59,90/);
     assert.match(sMsg, /Mercado Livre/);
   });
+  await test('Parceiro Premium Lifestyle: fatos verificados, links https e cupom OPERADOR no WhatsApp', async () => {
+    const partners = await load('/src/config/partners.ts');
+    assert.equal(partners.recommendedPartners.length, 1);
+    const p = partners.recommendedPartners[0];
+    assert.equal(p.name, 'Premium Lifestyle');
+    assert.equal(p.handle, '@premiumlifestyle.us');
+    assert.equal(p.badge, 'Parceiro Recomendado · Miami & Orlando');
+    assert.equal(p.region, 'Miami, Fort Lauderdale, West Palm Beach e Orlando');
+    assert.equal(partners.partnerLink(p.website), 'https://www.premiumlifestyle.us/');
+    assert.equal(p.whatsappDisplay, '+1 (786) 940-9613');
+    const wa = partners.partnerLink(p.whatsappUrl);
+    assert.ok(wa && wa.startsWith('https://wa.me/17869409613?text='));
+    assert.equal(
+      decodeURIComponent(new URL(wa).searchParams.get('text')),
+      'Olá! Vim pelo Operador de Viagens (cupom OPERADOR) e gostaria de cotar em Miami/Orlando.'
+    );
+    assert.equal(p.coupon.code, 'OPERADOR');
+    assert.equal(p.coupon.note, 'Informe o cupom OPERADOR no WhatsApp para condição especial de parceiro confirmada na cotação.');
+    // Erro Zero: nenhum percentual ou valor de desconto inventado para o cupom
+    assert.doesNotMatch(p.coupon.note, /%|desconto de|R\$|US\$/i);
+    const all = [p.services.join(' '), p.highlights.join(' ')].join(' ');
+    for (const fact of ['Audi Q8', 'Porsche 911', 'Mercedes AMG SL55', 'Mustang V8', 'Lamborghini Urus', 'Villa Playita', 'português, inglês e espanhol', 'US$ 1.000–US$ 10.000', 'vidros, pneus, rodas, riscos e interior não cobertos', '6+ dias', 'US$ 100 off', 'Klarna, Zelle e Cash App']) {
+      assert.ok(all.includes(fact), 'fato verificado ausente: ' + fact);
+    }
+    assert.match(p.disclaimer, /parceiro independente indicado pelo Operador de Viagens/);
+    assert.match(p.disclaimer, /confirmados diretamente com a Premium Lifestyle/);
+    // somente https://
+    assert.equal(partners.partnerLink('http://www.premiumlifestyle.us/'), null);
+    assert.equal(partners.partnerLink('javascript:alert(1)'), null);
+    assert.equal(partners.partnerLink(''), null);
+  });
   await test('economia anual calculada', () => {
     assert.equal(pay.annualSavingsPercent({ monthly: 10, annual: 100 }), 17);
     assert.equal(pay.annualSavingsPercent({ monthly: 10, annual: 120 }), 0);

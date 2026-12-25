@@ -335,6 +335,84 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     await sModal.waitFor({ state: 'detached' });
   });
 
+  await check(vp.name + ': Parceiro Recomendado Premium Lifestyle (Miami & Orlando) com cupom OPERADOR, WhatsApp e transparência Erro Zero', async () => {
+    await page.evaluate(() => { window.location.hash = 'buscar'; });
+    const section = page.getByTestId('partner-section');
+    await section.waitFor();
+    const card = page.getByTestId('partner-premium-lifestyle');
+    await card.scrollIntoViewIfNeeded();
+    assert.ok(await card.isVisible());
+    const txt = await section.innerText();
+    const badgeTxt = await page.getByTestId('partner-badge').textContent();
+    assert.ok(badgeTxt.includes('Parceiro Recomendado · Miami & Orlando'), 'badge: ' + badgeTxt);
+    assert.match((await page.getByTestId('partner-badge').innerText()).toLowerCase(), /parceiro recomendado · miami & orlando/);
+    for (const expected of ['Parceiro Recomendado', 'Premium Lifestyle', '@premiumlifestyle.us', 'Miami, Fort Lauderdale, West Palm Beach e Orlando', 'Lamborghini Urus', 'Villa Playita', 'OPERADOR', 'Informe o cupom OPERADOR no WhatsApp para condição especial de parceiro confirmada na cotação.', '+1 (786) 940-9613']) {
+      assert.ok(txt.includes(expected), 'faltando no parceiro: ' + expected);
+    }
+    assert.equal((await page.getByTestId('partner-coupon-code').innerText()).trim(), 'OPERADOR');
+    assert.match(await page.getByTestId('partner-coupon-copy').innerText(), /Copiar cupom OPERADOR/);
+    // sem desconto inventado no bloco do cupom
+    assert.doesNotMatch(await page.getByTestId('partner-coupon').innerText(), /%|desconto/i);
+
+    const wa = page.getByTestId('partner-whatsapp');
+    const site = page.getByTestId('partner-website');
+    const waHref = await wa.getAttribute('href');
+    assert.ok(waHref.includes('wa.me/17869409613'), 'WhatsApp href: ' + waHref);
+    assert.equal(decodeURIComponent(new URL(waHref).searchParams.get('text')), 'Olá! Vim pelo Operador de Viagens (cupom OPERADOR) e gostaria de cotar em Miami/Orlando.');
+    assert.equal(await site.getAttribute('href'), 'https://www.premiumlifestyle.us/');
+    for (const a of [wa, site]) {
+      assert.equal(await a.getAttribute('target'), '_blank');
+      assert.equal(await a.getAttribute('rel'), 'noopener noreferrer');
+      assert.match(await a.getAttribute('href'), /^https:\/\//);
+    }
+    assert.match(await wa.innerText(), /Falar no WhatsApp/);
+    assert.match(await site.innerText(), /Visitar site/);
+    assert.ok(await site.evaluate((el) => el.href.includes('premiumlifestyle.us')));
+
+    const disc = page.getByTestId('partner-disclaimer');
+    assert.ok(await disc.isVisible());
+    const dTxt = await disc.innerText();
+    assert.match(dTxt, /parceiro independente indicado pelo Operador de Viagens/);
+    assert.match(dTxt, /confirmados diretamente com a Premium Lifestyle/);
+
+    // botão copiar cupom
+    await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(ORIGIN).origin }).catch(() => {});
+    await page.getByTestId('partner-coupon-copy').click();
+    await page.getByTestId('partner-coupon-copy').filter({ hasText: 'Copiado!' }).waitFor({ timeout: 3000 });
+    const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => null);
+    if (clip !== null) assert.equal(clip, 'OPERADOR');
+
+    // fica abaixo dos cards de busca e não aparece na barra de abas
+    const order = await page.evaluate(() => {
+      const cards = [...document.querySelectorAll('main .card')];
+      const sec = document.querySelector('[data-testid="partner-section"]');
+      const last = cards[cards.length - 1];
+      return !!(last && sec && (last.compareDocumentPosition(sec) & Node.DOCUMENT_POSITION_FOLLOWING));
+    });
+    assert.ok(order, 'seção do parceiro não está abaixo dos cards de busca');
+    assert.equal(await page.locator('.topnav button, .bottomnav button').filter({ hasText: /Parceiro/ }).count(), 0);
+    const o = await overflow(page);
+    assert.ok(o.scroll <= 0, 'overflow ' + o.scroll);
+    if (SCREENSHOT_DIR) {
+      await card.scrollIntoViewIfNeeded();
+      await shot(page, 'parceiro-' + vp.name + '-dark.png');
+      await page.getByTestId('theme-toggle').click();
+      await page.waitForTimeout(250);
+      await card.scrollIntoViewIfNeeded();
+      await shot(page, 'parceiro-' + vp.name + '-light.png');
+      await page.getByTestId('theme-toggle').click();
+      await page.waitForTimeout(200);
+    }
+  });
+
+  await check(vp.name + ': #loja continua limpa (sem card de parceiro) com 4 SKUs', async () => {
+    await page.evaluate(() => { window.location.hash = 'loja'; });
+    await page.getByTestId('store-grid').waitFor();
+    assert.equal(await page.locator('.store-card').count(), 4);
+    assert.equal(await page.getByTestId('partner-section').count(), 0);
+    await page.evaluate(() => { window.location.hash = 'buscar'; });
+  });
+
   await check(vp.name + ': FAQ expande', async () => {
     await page.evaluate(() => { window.location.hash = 'planos'; });
     const d = page.locator('.faq-item').first();
