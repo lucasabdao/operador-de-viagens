@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- *  PARCEIROS RECOMENDADOS — seção "Parceiro Recomendado" abaixo da busca.
+ *  PARCEIROS RECOMENDADOS — aba #parceiros.
  * ============================================================================
  *
  *  Use apenas fatos verificados no site do parceiro. Não invente preços,

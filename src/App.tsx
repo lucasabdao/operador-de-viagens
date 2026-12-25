@@ -18,8 +18,9 @@ import BudgetPanel from './components/BudgetPanel';
 import ItineraryPanel from './components/ItineraryPanel';
 import StorePanel from './components/StorePanel';
 import PlansPanel from './components/PlansPanel';
+import PartnerSpotlight from './components/PartnerSpotlight';
 
-type Tab = 'buscar' | 'comparar' | 'orcamento' | 'roteiro' | 'loja' | 'planos';
+type Tab = 'buscar' | 'comparar' | 'orcamento' | 'roteiro' | 'parceiros' | 'loja' | 'planos';
 type Theme = 'dark' | 'light';
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
@@ -27,6 +28,7 @@ const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'comparar', label: 'Comparar', icon: 'scale' },
   { id: 'orcamento', label: 'Orçamento', icon: 'wallet' },
   { id: 'roteiro', label: 'Roteiro', icon: 'calendar' },
+  { id: 'parceiros', label: 'Parceiros', icon: 'users' },
   { id: 'loja', label: 'Loja', icon: 'bag' },
   { id: 'planos', label: 'Planos', icon: 'sparkles' },
 ];
@@ -211,6 +213,7 @@ export default function App() {
         {tab === 'comparar' && <ComparePanel state={state} setState={setState} />}
         {tab === 'orcamento' && <BudgetPanel state={state} setState={setState} />}
         {tab === 'roteiro' && <ItineraryPanel state={state} setState={setState} />}
+        {tab === 'parceiros' && <PartnerSpotlight />}
         {tab === 'loja' && <StorePanel state={state} setState={setState} onGoPlans={() => go('planos')} affiliate={affiliate} />}
         {tab === 'planos' && <PlansPanel state={state} setState={setState} onStart={() => go('buscar')} promo={promo} affiliate={affiliate} />}
       </main>

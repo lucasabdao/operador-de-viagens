@@ -105,14 +105,20 @@ function PartnerCard({ partner }: { partner: RecommendedPartner }) {
 export default function PartnerSpotlight() {
   if (recommendedPartners.length === 0) return null;
   return (
-    <section className="partner-section" aria-labelledby="partner-section-title" data-testid="partner-section">
-      <div className="partner-section-head">
-        <h2 id="partner-section-title">Parceiro Recomendado</h2>
-        <p className="muted">Indicação para quem vai a Miami e Orlando.</p>
+    <section className="stack partners-page">
+      <div className="hero">
+        <h1>Parceiros recomendados</h1>
+        <p>Indicações independentes para a viagem. Valores, disponibilidade e condições são confirmados direto com cada parceiro.</p>
       </div>
-      {recommendedPartners.map((p) => (
-        <PartnerCard key={p.id} partner={p} />
-      ))}
+      <section className="partner-section" aria-labelledby="partner-section-title" data-testid="partner-section">
+        <div className="partner-section-head">
+          <h2 id="partner-section-title">Parceiro Recomendado</h2>
+          <p className="muted">Indicação para quem vai a Miami e Orlando.</p>
+        </div>
+        {recommendedPartners.map((p) => (
+          <PartnerCard key={p.id} partner={p} />
+        ))}
+      </section>
     </section>
   );
 }
