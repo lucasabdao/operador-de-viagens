@@ -8,9 +8,9 @@
  *  leem esta lista automaticamente.
  *
  *  Regras comerciais (definidas pelo Lucas):
- *   - Desconto para o cliente: 10% no Pro Anual e nos SKUs da #loja.
- *   - Lote Fundador (R$ 499/ano, com rastreador físico): SEM desconto —
- *     a margem do hardware é preservada; o cupom dá prioridade nas 10 vagas.
+ *   - Desconto para o cliente: 10% no Pro Anual e nos SKUs de organização da #loja.
+ *   - Apple AirTag: o cupom de 10% não se aplica. O 50% OFF é exclusivo
+ *     dos 100 primeiros do lote Founder (Pro Anual à vista de R$ 239,00).
  *   - Remuneração do parceiro: ver PARCERIAS.md.
  */
 
@@ -177,7 +177,7 @@ export function couponBadgeText(affiliate: Affiliate): string {
 /** Linhas de atribuição para mensagens de acesso antecipado / Concierge / WhatsApp. */
 export function attributionLines(affiliate: Affiliate | null): string[] {
   if (!affiliate) return [];
-  const lines = ['Cupom: ' + affiliate.code + ' (' + affiliate.discountPercent + '% no Pro Anual e na Loja; Lote Fundador mantém o valor com prioridade nas vagas)'];
+  const lines = ['Cupom: ' + affiliate.code + ' (' + affiliate.discountPercent + '% no Pro Anual e nos itens de organização da Loja; Apple AirTag fica de fora — 50% OFF exclusivo dos 100 primeiros Founder)'];
   lines.push('Indicação: ' + (affiliate.handle ?? affiliate.name) + ' (ref=' + affiliate.ref + ')');
   return lines;
 }

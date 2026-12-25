@@ -12,17 +12,19 @@ Guia prático para evoluir este MVP estático (GitHub Pages) para um produto Saa
   - Motor automático de alertas **Erro Zero** (visto EUA mesmo em trânsito, eTA/visto Canadá, cartão de terceiros, bebês de colo, self-transfer).
   - Comparador de até 4 cotações + simulador de orçamento total do grupo e por pessoa (BRL/USD).
   - Roteiro dia a dia + checklist Erro Zero de 11 itens salvo em `localStorage`, exportação para WhatsApp e impressão/PDF.
-  - **Página Planos (`#planos`) — 3 planos:**
+  - **Página Planos (`#planos`) — Gratuito, Pro e Founder:**
     - **Gratuito** (R$ 0,00)
-    - **Pro** — **R$ 29,90/mês** ou **R$ 239,00 à vista** no anual (sem brinde físico)
-    - **Pro Anual Fundador + Rastreador** — **R$ 499,00/ano** (**em até 12x de R$ 41,58 sem juros**), lote limitado a **10 vagas sob demanda**, escolha entre **Apple AirTag** ou **Moto Tag 2 (Android)** + porta-tag personalizado da marca, frete pago pelo cliente, envio a partir do **8º dia corrido** (após prazo legal de 7 dias do CDC), limite de **1 kit por CPF/assinatura**.
-  - **Posicionamento OAB-safe (`#planos`):** bloco **"Apoio em problemas com o voo"** no card Pro/Fundador, linha na tabela comparativa, item no FAQ e aviso legal no rodapé. O Operador presta apoio informativo e organizacional; eventual atuação jurídica ocorre exclusivamente com parceiro independente contratado diretamente pelo cliente, sem promessa de indenização e sem prestação de advocacia.
-  - **Seção Loja (`#loja`):** 4 SKUs aprovados na Onda 1 (sem itens sujeitos à homologação ANATEL) em `src/config/store.ts`:
+    - **Pro** — **R$ 29,90/mês** ou **R$ 239,00 à vista** no anual
+    - **Founder** — os **100 primeiros** no **Pro Anual à vista de R$ 239,00** (preço de ancoragem: 12x o mensal = R$ 358,80; economia de R$ 119,80 / 33% OFF). Benefício exclusivo: **50% OFF** no Apple AirTag da Loja (1 unidade de R$ 299,00 por **R$ 149,50**; kit com 4 de R$ 999,00 por **R$ 499,50**). Só o desconto do kit já supera mais de 2x o valor da anuidade. O AirTag é comprado à parte, sem brinde embutido na anuidade.
+  - **Posicionamento OAB-safe (`#planos`):** bloco **"Apoio em problemas com o voo"** no Pro Anual e no Founder, linha na tabela comparativa, item no FAQ e aviso legal no rodapé. O Operador ajuda a organizar provas e documentos conforme a Resolução ANAC 400; quando o cliente solicitar, disponibiliza o contato de um parceiro independente com atendimento sem custo inicial. Sem promessa de indenização e sem prestação de advocacia.
+  - **Seção Loja (`#loja`)** em `src/config/store.ts`:
     1. **Tech Pouch organizador de cabos** — R$ 59,90
     2. **Kit organizador de mala (6 peças)** — R$ 69,90
     3. **Kit necessaire impermeável (3 peças)** — R$ 64,90
     4. **Porta-passaporte PU minimalista** — R$ 89,90
-    Links configuráveis para **Loja Própria** e **Mercado Livre** (`https://`), com fallback limpo para lista de espera / Concierge enquanto vazios.
+    5. **Apple AirTag (1 unidade)** — R$ 299,00 (Founder: **R$ 149,50**)
+    6. **Apple AirTag (kit com 4 unidades)** — R$ 999,00 (Founder: **R$ 499,50**)
+    Links configuráveis para **Loja Própria** e **Mercado Livre** (`https://`), com fallback limpo para lista de espera / Concierge enquanto vazios. O 50% OFF no AirTag vale só para os 100 primeiros Founder.
   - **Rastreamento de embalagem/cupom:** suporte a parâmetros UTM e cupom em `#planos` (ex.: `?utm_source=embalagem&cupom=VIAJANTE`).
 
 ---
@@ -76,7 +78,7 @@ Antes de ativar backend, login, banco de dados ou cobrança automatizada em prod
 
 ## Fase 1 — Validação Real (Custo Zero)
 1. Enviar o link atual para viajantes reais testarem uma viagem completa e a navegação entre `#planos` e `#loja`.
-2. Validar interesse no Lote Fundador (R$ 499/ano em até 12x de R$ 41,58 sem juros) e nos 4 SKUs da Onda 1.
+2. Validar interesse no lote Founder (100 primeiros no Pro Anual à vista de R$ 239,00, com 50% OFF exclusivo no Apple AirTag) e nos SKUs da Loja.
 3. Ativar links de pagamento no **Asaas** e **Mercado Pago** assim que as contas estiverem liberadas.
 
 ---

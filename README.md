@@ -16,12 +16,12 @@ App web independente (funciona direto no navegador, sem cadastro) para planejar 
 - **Simulador de orçamento**: passagens, malas extras, hotel, carro, alimentação e seguro; conversão BRL/USD com câmbio editável; total do grupo, custo por pessoa e barra contra o orçamento alvo.
 - **Roteiro dia a dia** editável e **Checklist Erro Zero** (pré e pós-emissão) com barra de progresso.
 - **Copiar resumo para WhatsApp** e **Imprimir / Salvar PDF**.
-- **Loja (`#loja`)**: curadoria minimalista com os 4 SKUs da Onda 1 (sem itens sujeitos à homologação ANATEL): Tech Pouch organizador de cabos (R$ 59,90), Kit organizador de mala 6 peças (R$ 69,90), Kit necessaire impermeável 3 peças (R$ 64,90) e Porta-passaporte PU minimalista (R$ 89,90), com links configuráveis para Loja Própria e Mercado Livre em `src/config/store.ts`.
+- **Loja (`#loja`)**: Tech Pouch organizador de cabos (R$ 59,90), Kit organizador de mala 6 peças (R$ 69,90), Kit necessaire impermeável 3 peças (R$ 64,90), Porta-passaporte PU minimalista (R$ 89,90), Apple AirTag 1 unidade (R$ 299,00) e kit com 4 AirTags (R$ 999,00), com links configuráveis para Loja Própria e Mercado Livre em `src/config/store.ts`. O 50% OFF no AirTag (1 un. **R$ 149,50** · kit 4 un. **R$ 499,50**) é exclusivo dos **100 primeiros Founder**.
 - **Planos (`#planos`)**:
   - **Gratuito** (R$ 0,00)
-  - **Pro** — Mensal (**R$ 29,90/mês**) ou Anual (**R$ 239,00 à vista**), sem brinde físico
-  - **Pro Anual Fundador + Rastreador** — **R$ 499,00/ano** (**em até 12x de R$ 41,58 sem juros**), lote limitado a 10 vagas sob demanda, escolha entre Apple AirTag ou Moto Tag 2 (Android) + porta-tag personalizado da marca, frete pago pelo cliente, envio a partir do 8º dia corrido (após prazo legal de 7 dias do CDC), limite de 1 kit por CPF/assinatura.
-  - Posicionamento **OAB-safe** ("Apoio em problemas com o voo" informativo e organizacional, com parceiro independente contratado diretamente pelo cliente, sem prestação de serviços jurídicos pelo Operador).
+  - **Pro** — Mensal (**R$ 29,90/mês**) ou Anual (**R$ 239,00 à vista**)
+  - **Founder** — os **100 primeiros** no **Pro Anual à vista de R$ 239,00** (ancoragem: ~~R$ 358,80~~ em 12 mensalidades, economia de R$ 119,80 / 33% OFF), com benefício exclusivo de 50% OFF no Apple AirTag da Loja (comprado à parte)
+  - Posicionamento **OAB-safe** ("Apoio em problemas com o voo" no Pro Anual e no Founder: apoio informativo e organizacional, com organização de provas e documentos conforme a Resolução ANAC 400 e, quando o cliente solicitar, contato de parceiro independente com atendimento sem custo inicial, sem prestação de serviços jurídicos pelo Operador).
   - Suporte a parâmetros UTM e cupom em `#planos` (ex.: `?utm_source=embalagem&cupom=VIAJANTE`).
 - **Design**: tema escuro padrão (Apple + Tesla) com modo claro, ícones SVG, navegação inferior flutuante no celular (6 abas) e datas salvas no passado atualizadas automaticamente.
 

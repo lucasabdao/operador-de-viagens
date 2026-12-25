@@ -10,12 +10,14 @@ import {
 } from '../config/payments';
 import {
   buildStoreLeadMessage,
+  founderAirTagPrice,
   storeConfig,
+  storeDisplayPrice,
   storeLinkFor,
   type StoreChannel,
   type StoreProduct,
 } from '../config/store';
-import { applyAffiliateDiscount, type Affiliate } from '../config/affiliates';
+import { type Affiliate } from '../config/affiliates';
 
 const BASE = import.meta.env.BASE_URL;
 const SKU_IMAGES: Record<string, { src: string; alt: string }> = {
@@ -69,6 +71,8 @@ export default function StorePanel({ setState, onGoPlans, affiliate = null }: Pr
   const mailUrl = modalProduct
     ? mailtoLeadUrl(message, paymentsConfig.contact.email, 'Lista de espera — Loja Operador: ' + modalProduct.name)
     : null;
+  const modalFounderPrice = modalProduct ? founderAirTagPrice(modalProduct) : null;
+  const modalDisplayPrice = modalProduct ? storeDisplayPrice(modalProduct, affiliate?.code ?? null) : 0;
 
   function validateLead(): boolean {
     if (!name.trim()) { setError('Informe seu nome.'); return false; }
@@ -107,9 +111,9 @@ export default function StorePanel({ setState, onGoPlans, affiliate = null }: Pr
   return (
     <section className="stack store-page">
       <div className="plans-hero store-hero">
-        <span className="eyebrow"><Icon name="bag" size={14} /> Loja Operador · Onda 1</span>
+        <span className="eyebrow"><Icon name="bag" size={14} /> Loja Operador</span>
         <h1>Essenciais de bordo com<br className="br-desk" /> design minimalista.</h1>
-        <p>Curadoria de organização para mala de mão e documentos — peças funcionais, sem excesso e prontas para viajar leve.</p>
+        <p>Curadoria de organização para mala de mão e documentos, mais Apple AirTag. O 50% OFF no AirTag é exclusivo dos 100 primeiros Founder.</p>
       </div>
 
       <figure className="store-hero-visual">
@@ -128,11 +132,22 @@ export default function StorePanel({ setState, onGoPlans, affiliate = null }: Pr
         <span>Compras redirecionam para Loja Própria ou Mercado Livre assim que os links estiverem ativos. Nenhum dado de cartão é coletado neste site.</span>
       </div>
 
+      <div className="store-founder-note" data-testid="store-founder-note" role="note">
+        <Icon name="award" size={16} />
+        <p>
+          <strong>Founder · 100 primeiros:</strong> quem fechar o Pro Anual à vista de R$ 239,00 no lote Founder tem 50% OFF no Apple AirTag.
+          1 unidade cai de R$ 299,00 para R$ 149,50. O kit com 4 cai de R$ 999,00 para R$ 499,50.
+          Fora desse lote, o AirTag permanece no preço de tabela.
+        </p>
+      </div>
+
       <div className="store-grid" data-testid="store-grid">
         {storeConfig.products.map((product) => {
           const ownUrl = storeLinkFor(product, 'ownStore');
           const mlUrl = storeLinkFor(product, 'mercadoLivre');
           const hasAnyLink = !!ownUrl || !!mlUrl;
+          const founderPrice = founderAirTagPrice(product);
+          const couponPrice = !product.founderDiscount && affiliate ? storeDisplayPrice(product, affiliate.code) : null;
 
           return (
             <article key={product.id} className="store-card" data-testid={'store-sku-' + product.id}>
@@ -156,18 +171,29 @@ export default function StorePanel({ setState, onGoPlans, affiliate = null }: Pr
               </div>
 
               <div className="store-body">
-                <header className="store-head">
+                <header className={'store-head' + (founderPrice != null ? ' store-head-anchor' : '')}>
                   <h2>{product.name}</h2>
-                  {affiliate ? (
+                  {founderPrice != null ? (
+                    <strong className="store-price store-price-anchor" data-testid={'store-price-' + product.id}>
+                      <s className="price-was">{formatPrice(product.priceBrl, 'BRL')}</s>
+                      <span>{formatPrice(founderPrice, 'BRL')}</span>
+                      <small>no Pro Anual Founder</small>
+                    </strong>
+                  ) : couponPrice != null && affiliate ? (
                     <strong className="store-price store-price-coupon" data-testid={'store-price-' + product.id}>
                       <s className="price-was">{formatPrice(product.priceBrl, 'BRL')}</s>
-                      <span>{formatPrice(applyAffiliateDiscount(product.priceBrl, affiliate), 'BRL')}</span>
+                      <span>{formatPrice(couponPrice, 'BRL')}</span>
                       <small className="coupon-off">−{affiliate.discountPercent}% cupom {affiliate.code}</small>
                     </strong>
                   ) : (
                     <strong className="store-price" data-testid={'store-price-' + product.id}>{formatPrice(product.priceBrl, 'BRL')}</strong>
                   )}
                 </header>
+                {founderPrice != null && (
+                  <p className="store-scarcity" data-testid={'store-founder-price-' + product.id}>
+                    Exclusivo para os 100 primeiros Founder
+                  </p>
+                )}
                 <p className="store-sub">{product.subtitle}</p>
                 <ul className="store-specs">
                   {product.specs.map((spec) => (
@@ -198,10 +224,21 @@ export default function StorePanel({ setState, onGoPlans, affiliate = null }: Pr
                     )}
                   </div>
 
-                  {!hasAnyLink && (
+                  {founderPrice != null && (
                     <button
                       type="button"
                       className="btn btn-primary btn-block"
+                      onClick={onGoPlans}
+                      data-testid={'store-founder-cta-' + product.id}
+                    >
+                      Garantir a anuidade Founder <Icon name="arrowRight" size={16} />
+                    </button>
+                  )}
+
+                  {!hasAnyLink && (
+                    <button
+                      type="button"
+                      className={'btn btn-block ' + (founderPrice != null ? 'btn-secondary' : 'btn-primary')}
                       onClick={() => openWaitlist(product)}
                       data-testid={'store-cta-' + product.id}
                     >
@@ -215,24 +252,14 @@ export default function StorePanel({ setState, onGoPlans, affiliate = null }: Pr
         })}
       </div>
 
-      <div className="trust store-founder-banner">
-        <div className="founder-tag-visual">
-          <img
-            src={BASE + 'images/porta-tag-operador.webp'}
-            alt="Porta-tag personalizado Operador de Viagens preso à alça de uma mala preta"
-            width={1280}
-            height={720}
-            loading="lazy"
-            decoding="async"
-          />
-        </div>
+      <div className="trust store-founder-banner" data-testid="store-founder-banner">
         <div>
-          <span className="eyebrow">Edição Fundador</span>
-          <h2>Quer rastreador de bagagem + 1 ano de Operador Pro?</h2>
-          <p>O lote Pro Anual Fundador + Rastreador inclui Apple AirTag ou Moto Tag 2 (Android) + porta-tag personalizado da marca, limitado a 10 vagas sob demanda.</p>
+          <span className="eyebrow">Lote Founder · 100 vagas</span>
+          <h2>Pro Anual à vista de R$ 239,00 com 50% OFF no Apple AirTag</h2>
+          <p>O benefício é exclusivo dos 100 primeiros Founder. 1 unidade por R$ 149,50 (de R$ 299,00) ou kit com 4 por R$ 499,50 (de R$ 999,00). O AirTag é comprado à parte na Loja.</p>
           <div style={{ marginTop: 14 }}>
             <button type="button" className="btn btn-secondary btn-sm" onClick={onGoPlans}>
-              Ver Pro Fundador em #planos <Icon name="arrowRight" size={15} />
+              Ver condição Founder em #planos <Icon name="arrowRight" size={15} />
             </button>
           </div>
         </div>
@@ -262,7 +289,11 @@ export default function StorePanel({ setState, onGoPlans, affiliate = null }: Pr
             <span className="eyebrow"><Icon name="bag" size={14} /> Lista de espera · Concierge</span>
             <h2 id="store-modal-title">{modalProduct.name}</h2>
             <p className="modal-lead">
-              Valor de referência: <strong>{formatPrice(modalProduct.priceBrl, 'BRL')}</strong>. Deixe seu contato para avisarmos assim que o link da Loja Própria ou Mercado Livre abrir.
+              Valor de referência: <strong>{formatPrice(modalDisplayPrice, 'BRL')}</strong>
+              {modalFounderPrice != null && (
+                <> · Founder (100 primeiros no Pro Anual à vista de R$ 239,00): <strong>{formatPrice(modalFounderPrice, 'BRL')}</strong> com 50% OFF exclusivo</>
+              )}
+              . Deixe seu contato para avisarmos assim que o link da Loja Própria ou Mercado Livre abrir.
             </p>
 
             <div className="field">

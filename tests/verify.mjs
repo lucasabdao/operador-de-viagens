@@ -99,12 +99,12 @@ await check('index.html com Open Graph, Twitter card e viewport com zoom', () =>
 await check('#planos sem jargão (Prévia, Em breve, A definir, localStorage, Stripe) e sem preço antigo 497', () => {
   const src = fs.readFileSync(path.join(ROOT, 'src/components/PlansPanel.tsx'), 'utf8');
   const visible = src.replace(/\/\*[\s\S]*?\*\//g, '');
-  for (const bad of ['Prévia', 'Em breve', 'A definir', 'localStorage', 'Stripe', '497']) assert.ok(!visible.includes(bad), 'encontrado: ' + bad);
+  for (const bad of ['Prévia', 'Em breve', 'A definir', 'localStorage', 'Stripe', '497', '41,58', 'Moto Tag']) assert.ok(!visible.includes(bad), 'encontrado: ' + bad);
 });
 
 await check('compliance OAB: zero termos proibidos em src/ e dist/', () => {
   const files = [...walk(path.join(ROOT, 'src')), ...walk(DIST).filter((f) => /\.(html|js)$/.test(f))];
-  const forbidden = [/assessoria jur[íi]dica/i, /indeniza[çc][ãa]o garantida/i, /receba at[ée]\s*r\$/i, /comiss[ãa]o/i];
+  const forbidden = [/assessoria jur[íi]dica/i, /consultoria jur[íi]dica gratuita/i, /advogado do Operador/i, /indeniza[çc][ãa]o garantida/i, /receba at[ée]\s*r\$/i, /comiss[ãa]o/i];
   const hits = [];
   for (const f of files) {
     const t = fs.readFileSync(f, 'utf8');
@@ -113,16 +113,20 @@ await check('compliance OAB: zero termos proibidos em src/ e dist/', () => {
   assert.equal(hits.length, 0, hits.join('\n'));
 });
 
-await check('README.md e ROADMAP.md documentam regra sem escrow, Asaas, Mercado Pago e R$ 499', () => {
+await check('README.md e ROADMAP.md documentam regra sem escrow, Asaas, Mercado Pago, Founder 100 vagas e AirTag', () => {
   for (const docName of ['README.md', 'ROADMAP.md']) {
     const t = fs.readFileSync(path.join(ROOT, docName), 'utf8');
     assert.match(t, /não há escrow nem retenção intermediária/i, docName + ' sem regra de escrow');
     assert.match(t, /Asaas/i, docName + ' sem Asaas');
     assert.match(t, /3,99% \+ R\$ 0,49/i, docName + ' sem taxa Asaas 7-12x');
     assert.match(t, /Mercado Pago/i, docName + ' sem Mercado Pago');
-    assert.match(t, /499,00/, docName + ' sem R$ 499,00');
-    assert.match(t, /41,58/, docName + ' sem 12x de R$ 41,58');
+    assert.match(t, /239,00/, docName + ' sem R$ 239,00');
+    assert.match(t, /100/, docName + ' sem lote de 100 vagas');
+    assert.match(t, /149,50/, docName + ' sem AirTag Founder R$ 149,50');
+    assert.match(t, /499,50/, docName + ' sem kit AirTag Founder R$ 499,50');
     assert.doesNotMatch(t, /497/, docName + ' ainda contém 497');
+    assert.doesNotMatch(t, /41,58/, docName + ' ainda contém 41,58');
+    assert.doesNotMatch(t, /R\$ 499,00/, docName + ' ainda contém o plano antigo de R$ 499,00');
   }
 });
 
@@ -255,24 +259,28 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     assert.match(await page.getByTestId('save-badge').innerText(), /−\d+%/);
   });
 
-  await check(vp.name + ': #planos exibe 3 planos (Gratuito, Pro R$ 239 à vista, Fundador R$ 499 / 12x R$ 41,58), OAB-safe e travas de segurança', async () => {
+  await check(vp.name + ': #planos exibe Gratuito, Pro R$ 239 à vista e Founder 100 vagas com AirTag 50% OFF, OAB-safe e travas de segurança', async () => {
     await page.evaluate(() => { window.location.hash = 'planos'; });
     await page.getByTestId('plan-free').waitFor();
     await page.getByTestId('plan-pro').waitFor();
     await page.getByTestId('plan-founder').waitFor();
 
     const bodyTxt = await page.locator('.plans-page').innerText();
-    assert.match(bodyTxt, /239,00 à vista/);
-    assert.match(bodyTxt, /499,00/);
-    assert.match(bodyTxt, /12x de R\$\s*41,58 sem juros/);
-    assert.match(bodyTxt, /10 vagas sob demanda/i);
+    assert.match(bodyTxt, /239,00/);
+    assert.match(bodyTxt, /358,80/);
+    assert.match(bodyTxt, /119,80/);
+    assert.match(bodyTxt, /33% OFF/);
+    assert.match(bodyTxt, /100/);
     assert.match(bodyTxt, /Apple AirTag/);
-    assert.match(bodyTxt, /Moto Tag 2/);
-    assert.match(bodyTxt, /8º dia corrido/);
-    assert.match(bodyTxt, /frete pago pelo cliente/i);
-    assert.match(bodyTxt, /1 kit por CPF/i);
+    assert.match(bodyTxt, /149,50/);
+    assert.match(bodyTxt, /499,50/);
+    assert.match(bodyTxt, /50% OFF/);
+    assert.match(bodyTxt, /mais de 2x/);
+    assert.match(bodyTxt, /Resolução ANAC 400/);
+    assert.doesNotMatch(bodyTxt, /R\$\s*499,00/);
+    assert.doesNotMatch(bodyTxt, /41,58/);
+    assert.doesNotMatch(bodyTxt, /Moto Tag 2/);
 
-    // 4 travas de segurança de pagamento
     const cardInputs = await page.locator('input[autocomplete*="cc-"], input[name*="card" i], input[name*="cvv" i], input[placeholder*="cartão" i]').count();
     assert.equal(cardInputs, 0, 'nenhum input de cartão permitido');
     for (const m of ['asaas', 'mercadopago', 'crypto', 'xmoney']) {
@@ -282,17 +290,29 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     assert.match(await page.getByTestId('online-payment-inactive').innerText(), /Pagamento online ainda não está ativo/i);
     assert.match(await page.getByTestId('checkout-confirmation-notice').innerText(), /Nenhuma cobrança ocorre sem confirmação explícita do valor no checkout/i);
 
-    // OAB-safe nos 4 locais + ausência de termos proibidos
     assert.match(bodyTxt, /Apoio em problemas com o voo/);
+    assert.match(await page.getByTestId('pro-annual-apoio').innerText(), /Apoio em problemas com o voo/);
+    const anchor = await page.getByTestId('founder-anchor').innerText();
+    assert.match(anchor, /358,80/);
+    assert.match(anchor, /239,00/);
+    assert.match(await page.getByTestId('founder-anchor-save').innerText(), /119,80/);
+    assert.match(await page.getByTestId('founder-anchor-save').innerText(), /33% OFF/);
+    const impact = await page.getByTestId('founder-airtag-benefit').innerText();
+    assert.match(impact, /Apoio em problemas com o voo/);
+    assert.match(impact, /100 primeiros Founder/);
+    assert.match(impact, /149,50/);
+    assert.match(impact, /499,50/);
+    assert.match(impact, /mais de 2x/);
     assert.match(await page.getByTestId('oab-disclaimer').innerText(), /Não é escritório de advocacia/);
-    assert.doesNotMatch(bodyTxt, /Assessoria Jurídica|comissão|497/i);
+    assert.match(await page.getByTestId('oab-disclaimer').innerText(), /ANAC 400/);
+    assert.doesNotMatch(bodyTxt, /Assessoria Jurídica|Consultoria jurídica gratuita|advogado do Operador|comissão|497/i);
 
-    // CTA separado de acesso antecipado (Pro e Fundador)
     await page.getByTestId('pro-cta').click();
     const modal = page.getByTestId('concierge-modal');
     await modal.waitFor();
     const txt = await modal.innerText();
     assert.match(txt, /Acesso antecipado/i);
+    assert.match(txt, /100 primeiros Founder/);
     assert.doesNotMatch(txt, /localStorage|Stripe|Prévia/);
     await page.getByTestId('lead-copy').click();
     await page.getByRole('alert').filter({ hasText: 'Informe seu nome' }).waitFor();
@@ -303,7 +323,10 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
 
     await page.getByTestId('founder-cta').click();
     await modal.waitFor();
-    assert.match(await modal.innerText(), /499,00/);
+    const founderModal = await modal.innerText();
+    assert.match(founderModal, /239,00/);
+    assert.match(founderModal, /100 vagas/);
+    assert.match(founderModal, /149,50/);
     await page.keyboard.press('Escape');
     await modal.waitFor({ state: 'detached' });
   });
@@ -318,13 +341,33 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     await page.goto(ORIGIN + '#planos', { waitUntil: 'networkidle' });
   });
 
-  await check(vp.name + ': #loja exibe 4 SKUs Onda 1 com preços exatos e abre Concierge', async () => {
+  await check(vp.name + ': #loja exibe SKUs com preços exatos, AirTag Founder 50% OFF e abre Concierge', async () => {
     await page.evaluate(() => { window.location.hash = 'loja'; });
     await page.getByTestId('store-grid').waitFor();
     const sTxt = await page.getByTestId('store-grid').innerText();
-    for (const expected of ['Tech Pouch organizador de cabos', '59,90', 'Kit organizador de mala (6 peças)', '69,90', 'Kit necessaire impermeável (3 peças)', '64,90', 'Porta-passaporte PU minimalista', '89,90']) {
+    for (const expected of ['Tech Pouch organizador de cabos', '59,90', 'Kit organizador de mala (6 peças)', '69,90', 'Kit necessaire impermeável (3 peças)', '64,90', 'Porta-passaporte PU minimalista', '89,90', 'Apple AirTag (1 unidade)', '299,00', '149,50', 'Apple AirTag (kit com 4 unidades)', '999,00', '499,50']) {
       assert.ok(sTxt.includes(expected), 'faltando em #loja: ' + expected);
     }
+    const note = await page.getByTestId('store-founder-note').innerText();
+    assert.match(note, /100 primeiros/);
+    assert.match(note, /239,00/);
+    assert.match(note, /149,50/);
+    assert.match(note, /499,50/);
+    const onePrice = await page.getByTestId('store-price-airtag-1').innerText();
+    const kitPrice = await page.getByTestId('store-price-airtag-4').innerText();
+    assert.match(onePrice, /299,00/);
+    assert.match(onePrice, /149,50/);
+    assert.match(onePrice, /Pro Anual Founder/);
+    assert.match(kitPrice, /999,00/);
+    assert.match(kitPrice, /499,50/);
+    assert.match(kitPrice, /Pro Anual Founder/);
+    assert.match(await page.getByTestId('store-founder-price-airtag-1').innerText(), /Exclusivo para os 100 primeiros Founder/);
+    assert.match(await page.getByTestId('store-founder-price-airtag-4').innerText(), /Exclusivo para os 100 primeiros Founder/);
+    await page.getByTestId('store-founder-cta-airtag-1').click();
+    await page.getByTestId('plan-founder').waitFor();
+    await page.evaluate(() => { window.location.hash = 'loja'; });
+    await page.getByTestId('store-grid').waitFor();
+    assert.doesNotMatch(await page.locator('.store-page').innerText(), /R\$\s*499,00|Fundador \+ Rastreador|10 vagas/);
     const cardInputs = await page.locator('input[autocomplete*="cc-"], input[name*="card" i], input[name*="cvv" i]').count();
     assert.equal(cardInputs, 0);
     await page.getByTestId('store-cta-tech-pouch').click();
@@ -405,10 +448,10 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     }
   });
 
-  await check(vp.name + ': #loja continua limpa (sem card de parceiro) com 4 SKUs', async () => {
+  await check(vp.name + ': #loja continua limpa (sem card de parceiro) com 6 SKUs', async () => {
     await page.evaluate(() => { window.location.hash = 'loja'; });
     await page.getByTestId('store-grid').waitFor();
-    assert.equal(await page.locator('.store-card').count(), 4);
+    assert.equal(await page.locator('.store-card').count(), 6);
     assert.equal(await page.getByTestId('partner-section').count(), 0);
     await page.evaluate(() => { window.location.hash = 'buscar'; });
   });
@@ -531,8 +574,8 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
 }
 
 
-await check('imagens da Loja e do porta-tag publicadas em dist/images', () => {
-  for (const f of ['loja-hero.webp', 'porta-tag-operador.webp', 'sku-tech-pouch.webp', 'sku-kit-organizador-6p.webp', 'sku-kit-necessaire-3p.webp', 'sku-porta-passaporte.webp', 'hero-viagem-premium.webp', 'founder-kit-mala-rastreador.webp', 'cartao-qr-frente-verso.webp']) {
+await check('imagens da Loja publicadas em dist/images', () => {
+  for (const f of ['loja-hero.webp', 'sku-tech-pouch.webp', 'sku-kit-organizador-6p.webp', 'sku-kit-necessaire-3p.webp', 'sku-porta-passaporte.webp', 'hero-viagem-premium.webp', 'cartao-qr-frente-verso.webp']) {
     const file = path.join(DIST, 'images', f);
     assert.ok(fs.existsSync(file), 'faltando ' + f);
     assert.ok(fs.statSync(file).size < 150 * 1024, f + ' acima de 150 KB');
@@ -549,7 +592,7 @@ await check('imagens da Loja e do porta-tag publicadas em dist/images', () => {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(400);
     let imgs = await imgOk();
-    assert.ok(imgs.length >= 6, 'esperava hero + 4 SKUs + porta-tag, veio ' + imgs.length);
+    assert.ok(imgs.length >= 6, 'esperava hero + 4 SKUs + cartão QR, veio ' + imgs.length);
     assert.ok(imgs.every((i) => i.ok), JSON.stringify(imgs));
     assert.ok(imgs.every((i) => i.src.startsWith('/operador-de-viagens/images/')), JSON.stringify(imgs));
     await page.goto(ORIGIN + '#planos', { waitUntil: 'networkidle' });
@@ -557,7 +600,6 @@ await check('imagens da Loja e do porta-tag publicadas em dist/images', () => {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(400);
     imgs = await imgOk();
-    assert.ok(imgs.some((i) => i.src.endsWith('founder-kit-mala-rastreador.webp')), 'foto do kit fundador ausente em #planos');
     assert.ok(imgs.every((i) => i.ok), JSON.stringify(imgs));
   });
 
@@ -574,17 +616,16 @@ await check('imagens da Loja e do porta-tag publicadas em dist/images', () => {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(400);
     imgs = await imgOk();
-    for (const f of ['loja-hero.webp', 'cartao-qr-frente-verso.webp', 'porta-tag-operador.webp', 'sku-tech-pouch.webp']) assert.ok(imgs.some((i) => i.src.endsWith(f)), f + ' ausente em #loja');
+    for (const f of ['loja-hero.webp', 'cartao-qr-frente-verso.webp', 'sku-tech-pouch.webp']) assert.ok(imgs.some((i) => i.src.endsWith(f)), f + ' ausente em #loja');
     assert.ok(imgs.every((i) => i.ok), JSON.stringify(imgs));
     await page.goto(ORIGIN + '#planos', { waitUntil: 'networkidle' });
     await page.getByTestId('plan-founder').waitFor();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(400);
     imgs = await imgOk();
-    assert.ok(imgs.some((i) => i.src.endsWith('founder-kit-mala-rastreador.webp')), 'foto do kit fundador ausente em #planos');
     assert.ok(imgs.every((i) => i.ok), JSON.stringify(imgs));
   });
-  await check('cupom VANESSA via #planos?ref=vanessaabdao&cupom=VANESSA: aba, selo, R$ 215,10, Fundador R$ 499 e persistência em #loja', async () => {
+  await check('cupom VANESSA via #planos?ref=vanessaabdao&cupom=VANESSA: aba, selo, R$ 215,10, Founder 100 vagas e persistência em #loja', async () => {
     await page.goto(ORIGIN, { waitUntil: 'networkidle' });
     await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
     await page.goto(ORIGIN + '#planos?ref=vanessaabdao&cupom=VANESSA', { waitUntil: 'networkidle' });
@@ -594,12 +635,16 @@ await check('imagens da Loja e do porta-tag publicadas em dist/images', () => {
     assert.match(await badge.innerText(), /Cupom VANESSA aplicado · Indicação @vanessaabdao/);
     assert.match(await page.getByTestId('pro-annual-coupon-price').innerText(), /R\$\s*215,10/);
     const founder = await page.getByTestId('founder-price').innerText();
-    assert.match(founder, /R\$\s*499,00/);
-    assert.match(await page.getByTestId('founder-coupon-priority').innerText(), /prioridade nas 10 vagas/);
+    assert.match(founder, /R\$\s*239,00/);
+    assert.match(await page.getByTestId('founder-coupon-price').innerText(), /R\$\s*215,10/);
+    assert.match(await page.getByTestId('founder-spots').innerText(), /100 vagas/);
     await page.evaluate(() => { window.location.hash = 'loja'; });
     await page.getByTestId('store-grid').waitFor();
     await badge.waitFor();
     assert.match(await page.getByTestId('store-price-tech-pouch').innerText(), /53,91/);
+    assert.match(await page.getByTestId('store-price-airtag-1').innerText(), /149,50/);
+    assert.match(await page.getByTestId('store-price-airtag-1').innerText(), /299,00/);
+    assert.match(await page.getByTestId('store-founder-price-airtag-1').innerText(), /100 primeiros Founder/);
     await page.reload({ waitUntil: 'networkidle' });
     await page.getByTestId('coupon-badge').waitFor();
     await page.getByTestId('coupon-clear').click();

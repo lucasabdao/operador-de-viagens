@@ -13,20 +13,22 @@ Para incluir um novo parceiro, basta adicionar um item em `src/config/affiliates
 | Item | Sem cupom | Com cupom |
 | --- | --- | --- |
 | Pro Anual | R$ 239,00 | **R$ 215,10** (10% off) |
+| Founder (100 primeiros no Pro Anual à vista) | R$ 239,00 | **R$ 215,10** (10% off na anuidade) |
 | Loja (#loja) — Tech Pouch | R$ 59,90 | R$ 53,91 |
 | Loja (#loja) — Kit organizador 6 peças | R$ 69,90 | R$ 62,91 |
 | Loja (#loja) — Kit necessaire 3 peças | R$ 64,90 | R$ 58,41 |
 | Loja (#loja) — Porta-passaporte PU | R$ 89,90 | R$ 80,91 |
-| Lote Fundador (Pro Anual Fundador + Rastreador) | R$ 499,00/ano (até 12x de R$ 41,58) | **R$ 499,00 — sem desconto**, com **prioridade nas 10 vagas** |
+| Apple AirTag (1 unidade) | R$ 299,00 | R$ 299,00 (cupom de 10% não se aplica) |
+| Apple AirTag (kit com 4) | R$ 999,00 | R$ 999,00 (cupom de 10% não se aplica) |
 
-O Lote Fundador inclui hardware (rastreador + porta-tag). Por isso o cupom não reduz esse preço: a margem do hardware é preservada, e o benefício do cupom nesse lote é a prioridade nas 10 vagas.
+O **50% OFF no Apple AirTag** (1 unidade por **R$ 149,50** ou kit com 4 por **R$ 499,50**) é exclusivo dos **100 primeiros Founder**, isto é, dos 100 primeiros que fecharem o Pro Anual à vista de R$ 239,00 nessa condição. O AirTag é comprado à parte na Loja.
 
 ## Remuneração do parceiro
 
 - Percentual padrão definido pelo Lucas: **20%** sobre a venda atribuída ao cupom.
 - A remuneração é validada depois do prazo de arrependimento de 7 dias do CDC.
 - O pagamento acontece no fechamento mensal.
-- Base de cálculo: no **Pro Anual** (assinatura digital, sem brinde físico), a remuneração incide sobre a margem da assinatura. No **Lote Fundador**, o preço permanece integral (R$ 499) justamente para preservar a margem do hardware; a regra de margem do hardware vale para esse lote e não se confunde com a margem do Pro Anual puro. O percentual aplicado ao Lote Fundador, se houver, deve ser confirmado pelo Lucas antes do primeiro fechamento.
+- Base de cálculo: no **Pro Anual** e no **Founder**, a remuneração incide sobre a margem da assinatura. O Apple AirTag segue a regra comercial própria da Loja e o 50% OFF Founder; o percentual de parceiro sobre o AirTag, se houver, deve ser confirmado pelo Lucas antes do primeiro fechamento.
 
 ## Piloto #1 — @vanessaabdao
 
