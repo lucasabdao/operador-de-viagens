@@ -8,7 +8,7 @@ import { applyAffiliateDiscount, findByCode } from './affiliates';
  *     - Pro Mensal (sem brinde físico): R$ 29,90/mês | US$ 5,90/mês
  *     - Pro Anual (sem brinde físico): R$ 239,00 à vista | US$ 49,00/ano
  *     - Pro Anual Fundador + Rastreador: R$ 499,00/ano (em até 12x de R$ 41,58
- *       sem juros) | US$ 99,00/ano — lote limitado a 100 vagas sob demanda
+ *       sem juros) | US$ 99,00/ano — lote limitado a 10 vagas sob demanda
  *
  *  2. GATEWAYS BRASIL (checkout hospedado, sempre começando com https://):
  *     - Asaas         → link de pagamento (7–12x: 3,99% + R$ 0,49, mês a mês c/ opção de antecipação)
@@ -103,7 +103,7 @@ export const paymentsConfig = {
 
   /** Tier Pro Anual Fundador + Rastreador (lote limitado sob demanda). */
   founder: {
-    maxSpots: 100,
+    maxSpots: 10,
     dispatchAfterDays: 8,
     limitPerCpf: 1,
     shippingPaidByCustomer: true,

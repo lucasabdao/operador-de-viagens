@@ -229,7 +229,7 @@ export default function StorePanel({ setState, onGoPlans, affiliate = null }: Pr
         <div>
           <span className="eyebrow">Edição Fundador</span>
           <h2>Quer rastreador de bagagem + 1 ano de Operador Pro?</h2>
-          <p>O lote Pro Anual Fundador + Rastreador inclui Apple AirTag ou Moto Tag 2 (Android) + porta-tag personalizado da marca, limitado a 100 vagas sob demanda.</p>
+          <p>O lote Pro Anual Fundador + Rastreador inclui Apple AirTag ou Moto Tag 2 (Android) + porta-tag personalizado da marca, limitado a 10 vagas sob demanda.</p>
           <div style={{ marginTop: 14 }}>
             <button type="button" className="btn btn-secondary btn-sm" onClick={onGoPlans}>
               Ver Pro Fundador em #planos <Icon name="arrowRight" size={15} />

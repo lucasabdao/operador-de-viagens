@@ -20,7 +20,7 @@ App web independente (funciona direto no navegador, sem cadastro) para planejar 
 - **Planos (`#planos`)**:
   - **Gratuito** (R$ 0,00)
   - **Pro** — Mensal (**R$ 29,90/mês**) ou Anual (**R$ 239,00 à vista**), sem brinde físico
-  - **Pro Anual Fundador + Rastreador** — **R$ 499,00/ano** (**em até 12x de R$ 41,58 sem juros**), lote limitado a 100 vagas sob demanda, escolha entre Apple AirTag ou Moto Tag 2 (Android) + porta-tag personalizado da marca, frete pago pelo cliente, envio a partir do 8º dia corrido (após prazo legal de 7 dias do CDC), limite de 1 kit por CPF/assinatura.
+  - **Pro Anual Fundador + Rastreador** — **R$ 499,00/ano** (**em até 12x de R$ 41,58 sem juros**), lote limitado a 10 vagas sob demanda, escolha entre Apple AirTag ou Moto Tag 2 (Android) + porta-tag personalizado da marca, frete pago pelo cliente, envio a partir do 8º dia corrido (após prazo legal de 7 dias do CDC), limite de 1 kit por CPF/assinatura.
   - Posicionamento **OAB-safe** ("Apoio em problemas com o voo" informativo e organizacional, com parceiro independente contratado diretamente pelo cliente, sem prestação de serviços jurídicos pelo Operador).
   - Suporte a parâmetros UTM e cupom em `#planos` (ex.: `?utm_source=embalagem&cupom=VIAJANTE`).
 - **Design**: tema escuro padrão (Apple + Tesla) com modo claro, ícones SVG, navegação inferior flutuante no celular (6 abas) e datas salvas no passado atualizadas automaticamente.

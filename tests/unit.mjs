@@ -186,10 +186,10 @@ export default async function runUnitTests(load) {
     assert.equal(pay.hasActiveCheckout('pro', 'annual'), false);
     assert.equal(pay.hasActiveCheckout('founder', 'annual'), false);
   });
-  await test('Lote Fundador: R$ 499/ano em 12x de R$ 41,58, 100 vagas, 8º dia, 1 kit/CPF', () => {
+  await test('Lote Fundador: R$ 499/ano em 12x de R$ 41,58, 10 vagas, 8º dia, 1 kit/CPF', () => {
     assert.equal(pay.paymentsConfig.founder.pricing.BRL, 499);
     assert.equal(pay.paymentsConfig.founder.pricing.USD, 99);
-    assert.equal(pay.paymentsConfig.founder.maxSpots, 100);
+    assert.equal(pay.paymentsConfig.founder.maxSpots, 10);
     assert.equal(pay.paymentsConfig.founder.dispatchAfterDays, 8);
     assert.equal(pay.paymentsConfig.founder.limitPerCpf, 1);
     assert.equal(pay.paymentsConfig.founder.shippingPaidByCustomer, true);
