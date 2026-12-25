@@ -15,7 +15,7 @@ Guia prático para evoluir este MVP estático (GitHub Pages) para um produto Saa
   - **Página Planos (`#planos`) — 3 planos:**
     - **Gratuito** (R$ 0,00)
     - **Pro** — **R$ 29,90/mês** ou **R$ 239,00 à vista** no anual (sem brinde físico)
-    - **Pro Anual Fundador + Rastreador** — **R$ 499,00/ano** (**em até 12x de R$ 41,58 sem juros**), lote limitado a **10 vagas sob demanda**, escolha entre **Apple AirTag** ou **Moto Tag 2 (Android)** + porta-tag personalizado da marca, frete pago pelo cliente, envio a partir do **8º dia corrido** (após prazo legal de 7 dias do CDC), limite de **1 kit por CPF/assinatura**.
+    - **Pro Anual Fundador + Rastreador** — **R$ 499,00/ano** (**em até 12x de R$ 41,58 sem juros**), lote limitado a **100 vagas sob demanda**, escolha entre **Apple AirTag** ou **Moto Tag 2 (Android)** + porta-tag personalizado da marca, frete pago pelo cliente, envio a partir do **8º dia corrido** (após prazo legal de 7 dias do CDC), limite de **1 kit por CPF/assinatura**.
   - **Posicionamento OAB-safe (`#planos`):** bloco **"Apoio em problemas com o voo"** no card Pro/Fundador, linha na tabela comparativa, item no FAQ e aviso legal no rodapé. O Operador presta apoio informativo e organizacional; eventual atuação jurídica ocorre exclusivamente com parceiro independente contratado diretamente pelo cliente, sem promessa de indenização e sem prestação de advocacia.
   - **Seção Loja (`#loja`):** 4 SKUs aprovados na Onda 1 (sem itens sujeitos à homologação ANATEL) em `src/config/store.ts`:
     1. **Tech Pouch organizador de cabos** — R$ 59,90

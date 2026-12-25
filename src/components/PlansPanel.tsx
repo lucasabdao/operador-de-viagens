@@ -56,6 +56,8 @@ const PRO_FEATURES: { icon: IconName; title: string; text: string }[] = [
   },
 ];
 
+const FOUNDER_SPOTS = paymentsConfig.founder.maxSpots;
+
 const FOUNDER_HIGHLIGHTS: { icon: IconName; title: string; text: string }[] = [
   {
     icon: 'radar',
@@ -64,7 +66,7 @@ const FOUNDER_HIGHLIGHTS: { icon: IconName; title: string; text: string }[] = [
   },
   {
     icon: 'award',
-    title: 'Lote limitado a 10 vagas sob demanda',
+    title: 'Lote limitado a ' + FOUNDER_SPOTS + ' vagas sob demanda',
     text: 'Edição de fundadores com acompanhamento prioritário e limite de 1 kit por CPF/assinatura.',
   },
   {
@@ -92,7 +94,7 @@ const MATRIX: { label: string; free: Cell; pro: Cell; founder: Cell }[] = [
 const FAQ: { q: string; a: string }[] = [
   { q: 'O plano gratuito deixa de funcionar?', a: 'Não. Buscador, alertas Erro Zero, comparador, orçamento e roteiro continuam gratuitos. O Pro adiciona automação, nuvem e atendimento especializado.' },
   { q: 'Como funciona o apoio em problemas com o voo?', a: 'Se você tiver atraso, cancelamento, embarque negado ou problema com a bagagem, o Concierge ajuda a reunir bilhete, cartões de embarque, comunicações da companhia e comprovantes de gastos. Se você quiser, indicamos um parceiro independente que avalia o seu caso. O contato é sempre iniciado por você, e qualquer contratação é feita diretamente entre você e o parceiro, nas condições que ele informar por escrito. O Operador de Viagens não cobra nada por essa indicação, não recebe qualquer repasse ou remuneração do parceiro e não interfere no atendimento. Ter direito a compensação depende de cada caso e das regras aplicáveis, e nenhum resultado é garantido.' },
-  { q: 'Como funciona o envio do rastreador no plano Pro Fundador?', a: 'O plano Pro Anual Fundador + Rastreador (R$ 499,00/ano ou em até 12x de R$ 41,58 sem juros) é limitado a 10 vagas sob demanda, com limite de 1 kit por CPF/assinatura. Você escolhe entre Apple AirTag ou Moto Tag 2 (Android) acompanhado de porta-tag personalizado da marca. O frete é pago pelo cliente e o envio acontece a partir do 8º dia corrido após a confirmação da assinatura, respeitando o prazo legal de 7 dias do CDC.' },
+  { q: 'Como funciona o envio do rastreador no plano Pro Fundador?', a: 'O plano Pro Anual Fundador + Rastreador (R$ 499,00/ano ou em até 12x de R$ 41,58 sem juros) é limitado a ' + FOUNDER_SPOTS + ' vagas sob demanda, com limite de 1 kit por CPF/assinatura. Você escolhe entre Apple AirTag ou Moto Tag 2 (Android) acompanhado de porta-tag personalizado da marca. O frete é pago pelo cliente e o envio acontece a partir do 8º dia corrido após a confirmação da assinatura, respeitando o prazo legal de 7 dias do CDC.' },
   { q: 'Como funciona o acesso antecipado e o checkout?', a: 'Enquanto o pagamento online não estiver ativo, os botões de cobrança direta ficam desabilitados e nenhum dado de cartão é coletado neste site. Você pode solicitar acesso antecipado pelo Concierge: nossa equipe confirma valor, forma de pagamento e ativação antes de qualquer cobrança.' },
   { q: 'Quais formas de pagamento vocês aceitam?', a: 'No Brasil, checkout hospedado via Asaas e Mercado Pago (Pix, boleto e cartão — com até 12x sem juros no Lote Fundador), além de opções previstas em cripto (USDC, BTC, ETH e SOL) e Pay with 𝕏 pelo X Money. Nenhuma cobrança ocorre sem confirmação explícita do valor no checkout.' },
   { q: 'Posso cancelar quando quiser?', a: 'Sim. A assinatura pode ser cancelada a qualquer momento e continua ativa até o fim do período já pago.' },
@@ -336,7 +338,7 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
 
         {/* 3. PRO ANUAL FUNDADOR + RASTREADOR */}
         <article className="plan plan-founder" data-testid="plan-founder">
-          <span className="plan-badge plan-badge-founder"><Icon name="award" size={13} /> Fundador · 10 vagas</span>
+          <span className="plan-badge plan-badge-founder"><Icon name="award" size={13} /> Fundador · {FOUNDER_SPOTS} vagas</span>
           <figure className="founder-tag-visual founder-tag-visual-plan">
             <img
               src={BASE + 'images/founder-kit-mala-rastreador.webp'}
@@ -349,7 +351,7 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
           </figure>
           <header className="plan-head">
             <h2>Pro Fundador + Rastreador</h2>
-            <p className="plan-sub">Lote limitado a 10 vagas sob demanda com rastreador de bagagem.</p>
+            <p className="plan-sub">Lote limitado a {FOUNDER_SPOTS} vagas sob demanda com rastreador de bagagem.</p>
           </header>
           <div className="plan-price" data-testid="founder-price">
             <strong>{formatPrice(founderPrice, currency)}</strong><span>/ano</span>
@@ -485,7 +487,7 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
                 <>
                   <strong>Pro Anual Fundador + Rastreador</strong> — <strong>{formatPrice(founderPrice, currency)}/ano</strong>
                   {currency === 'BRL' && <> (em até 12x de {formatPrice(founderInstallment, 'BRL')} sem juros)</>}.
-                  {' '}Lote limitado a 10 vagas sob demanda, frete pago pelo cliente, envio a partir do 8º dia corrido (pós-CDC) e limite de 1 kit por CPF/assinatura.
+                  {' '}Lote limitado a {FOUNDER_SPOTS} vagas sob demanda, frete pago pelo cliente, envio a partir do 8º dia corrido (pós-CDC) e limite de 1 kit por CPF/assinatura.
                 </>
               ) : (
                 <>

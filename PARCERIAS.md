@@ -17,9 +17,9 @@ Para incluir um novo parceiro, basta adicionar um item em `src/config/affiliates
 | Loja (#loja) — Kit organizador 6 peças | R$ 69,90 | R$ 62,91 |
 | Loja (#loja) — Kit necessaire 3 peças | R$ 64,90 | R$ 58,41 |
 | Loja (#loja) — Porta-passaporte PU | R$ 89,90 | R$ 80,91 |
-| Lote Fundador (Pro Anual Fundador + Rastreador) | R$ 499,00/ano (até 12x de R$ 41,58) | **R$ 499,00 — sem desconto**, com **prioridade nas 10 vagas** |
+| Lote Fundador (Pro Anual Fundador + Rastreador) | R$ 499,00/ano (até 12x de R$ 41,58) | **R$ 499,00 — sem desconto**, com **prioridade nas 100 vagas** |
 
-O Lote Fundador inclui hardware (rastreador + porta-tag). Por isso o cupom não reduz esse preço: a margem do hardware é preservada, e o benefício do cupom nesse lote é a prioridade nas 10 vagas.
+O Lote Fundador inclui hardware (rastreador + porta-tag). Por isso o cupom não reduz esse preço: a margem do hardware é preservada, e o benefício do cupom nesse lote é a prioridade nas 100 vagas.
 
 ## Remuneração do parceiro
 
