@@ -972,5 +972,33 @@ export default async function runUnitTests(load) {
     });
   }
 
+
+  {
+    const chat = await load('/src/lib/operadorChat.ts');
+    const { readFileSync } = await import('node:fs');
+    await test('robô: conversa curta, com pergunta de acompanhamento e sem markdown', () => {
+      const p = chat.OPERADOR_SYSTEM_PROMPT;
+      assert.match(p, /2 a 4 frases/);
+      assert.match(p, /pergunta natural de acompanhamento/);
+      assert.match(p, /Não use markdown/);
+      assert.match(p, /Não use emojis/);
+      assert.match(p, /concierge/);
+    });
+    await test('robô: resposta limpa remove markdown, marcadores e emoji', () => {
+      const clean = chat.tidyReply('**Olá**\n## Destino\n- Lisboa ✈️');
+      assert.doesNotMatch(clean, /[*#]/);
+      assert.match(clean, /Olá/);
+      assert.match(clean, /Lisboa/);
+    });
+    await test('robô: widget não tem limite de 3 perguntas nem portão de membro', () => {
+      const widget = readFileSync(new URL('../src/components/OperadorChatWidget.tsx', import.meta.url), 'utf8');
+      assert.doesNotMatch(widget, /Já sou membro|perguntas grátis|FREE_LIMIT|odv-chat-paywall|verify_member/);
+      assert.match(widget, /operador-chat-voice/);
+      assert.match(widget, /operador-chat-listen/);
+      assert.match(widget, /operador-chat-mic/);
+      assert.match(widget, /PT/);
+    });
+  }
+
   return { passed, failures };
 }

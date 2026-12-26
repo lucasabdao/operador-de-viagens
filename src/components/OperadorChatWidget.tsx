@@ -9,9 +9,6 @@ interface ChatTurn {
 
 type Lang = 'pt' | 'en';
 
-const FREE_LIMIT = 3;
-const USAGE_KEY = 'odv:robo:usage';
-const MEMBER_KEY = 'odv:robo:member';
 const LANG_KEY = 'odv:robo:lang';
 
 const COPY = {
@@ -32,15 +29,6 @@ const COPY = {
     stop: 'Parar',
     mic: 'Falar',
     listening: 'Ouvindo...',
-    member: 'Já sou membro',
-    memberPlaceholder: 'Digite seu código de membro',
-    memberSubmit: 'Liberar',
-    memberInvalid: 'Código não reconhecido.',
-    memberBadge: 'Membro ilimitado',
-    signOut: 'Sair',
-    paywall: 'Você usou sua palinha grátis de hoje (3 perguntas). No Lote Fundador (R$ 239/ano), o Robô Operador fica ilimitado em texto e voz, além de 50% off no AirTag e advogado parceiro dedicado.',
-    cta: 'Liberar Robô ilimitado (Lote Fundador)',
-    counter: (n: number) => n + ' de 3 perguntas grátis hoje',
   },
   en: {
     subtitle: 'Zero-Error Method',
@@ -59,52 +47,8 @@ const COPY = {
     stop: 'Stop',
     mic: 'Speak',
     listening: 'Listening...',
-    member: 'Already a member',
-    memberPlaceholder: 'Enter member code',
-    memberSubmit: 'Unlock',
-    memberInvalid: 'Code not recognized.',
-    memberBadge: 'Unlimited member',
-    signOut: 'Sign out',
-    paywall: "You've used today's 3 free questions. With the Founder Plan (R$ 239/yr), you get unlimited Robô Operador in text & voice, plus 50% off Apple AirTag and a dedicated partner lawyer.",
-    cta: 'Unlock unlimited Robô (Founder Plan)',
-    counter: (n: number) => n + ' of 3 free questions left today',
   },
 } as const;
-
-function todayKey(): string {
-  const d = new Date();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return d.getFullYear() + '-' + m + '-' + day;
-}
-
-function readUsage(): number {
-  try {
-    const raw = localStorage.getItem(USAGE_KEY);
-    if (!raw) return 0;
-    const parsed = JSON.parse(raw) as { date?: string; count?: number };
-    if (parsed.date !== todayKey()) return 0;
-    return Math.max(0, Math.min(FREE_LIMIT, Number(parsed.count) || 0));
-  } catch {
-    return 0;
-  }
-}
-
-function writeUsage(count: number) {
-  try {
-    localStorage.setItem(USAGE_KEY, JSON.stringify({ date: todayKey(), count }));
-  } catch {
-    /* armazenamento indisponível */
-  }
-}
-
-function readMember(): string {
-  try {
-    return localStorage.getItem(MEMBER_KEY) || '';
-  } catch {
-    return '';
-  }
-}
 
 function speechSupported(): boolean {
   return typeof window !== 'undefined' && 'speechSynthesis' in window;
@@ -140,11 +84,6 @@ export default function OperadorChatWidget() {
       return 'pt';
     }
   });
-  const [used, setUsed] = useState(() => readUsage());
-  const [memberCode, setMemberCode] = useState(() => readMember());
-  const [memberOpen, setMemberOpen] = useState(false);
-  const [memberDraft, setMemberDraft] = useState('');
-  const [memberError, setMemberError] = useState('');
   const [voiceOn, setVoiceOn] = useState(false);
   const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
   const [listening, setListening] = useState(false);
@@ -155,9 +94,6 @@ export default function OperadorChatWidget() {
   const recogRef = useRef<SpeechRecognitionLike | null>(null);
 
   const t = COPY[lang];
-  const member = Boolean(memberCode);
-  const remaining = Math.max(0, FREE_LIMIT - used);
-  const locked = !member && used >= FREE_LIMIT;
   const speechLang = lang === 'en' ? 'en-US' : 'pt-BR';
 
   useEffect(() => {
@@ -177,7 +113,7 @@ export default function OperadorChatWidget() {
   useEffect(() => {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [turns, busy, error, open, locked]);
+  }, [turns, busy, error, open]);
 
   useEffect(() => () => {
     abortRef.current?.abort();
@@ -230,7 +166,7 @@ export default function OperadorChatWidget() {
 
   async function send(text: string) {
     const content = text.trim().slice(0, 1000);
-    if (!content || busy || locked) return;
+    if (!content || busy) return;
     const next: ChatTurn[] = [...turns, { role: 'user', content }];
     setTurns(next);
     setDraft('');
@@ -240,7 +176,6 @@ export default function OperadorChatWidget() {
     abortRef.current = controller;
     try {
       const payload: Record<string, unknown> = { messages: next.slice(-10), lang };
-      if (memberCode) payload.memberCode = memberCode;
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -258,11 +193,6 @@ export default function OperadorChatWidget() {
         if (voiceOn) speak(reply, updated.length - 1);
         return updated;
       });
-      if (!member) {
-        const nextUsed = Math.min(FREE_LIMIT, readUsage() + 1);
-        writeUsage(nextUsed);
-        setUsed(nextUsed);
-      }
     } catch (err) {
       if ((err as { name?: string })?.name !== 'AbortError') setError(t.error);
     } finally {
@@ -280,44 +210,9 @@ export default function OperadorChatWidget() {
     setBusy(false);
   }
 
-  async function verifyMember() {
-    const code = memberDraft.trim();
-    if (!code) return;
-    setMemberError('');
-    try {
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'verify_member', memberCode: code }),
-      });
-      const data = (await res.json().catch(() => null)) as { valid?: unknown } | null;
-      if (!data || data.valid !== true) {
-        setMemberError(t.memberInvalid);
-        return;
-      }
-      try { localStorage.setItem(MEMBER_KEY, code); } catch { /* ignore */ }
-      setMemberCode(code);
-      setMemberOpen(false);
-      setMemberDraft('');
-    } catch {
-      setMemberError(t.memberInvalid);
-    }
-  }
-
-  function signOut() {
-    try { localStorage.removeItem(MEMBER_KEY); } catch { /* ignore */ }
-    setMemberCode('');
-  }
-
-  function goPlans() {
-    closeChat();
-    if (window.location.hash !== '#planos') window.location.hash = '#planos';
-    else window.dispatchEvent(new HashChangeEvent('hashchange'));
-  }
-
   function toggleMic() {
     const Ctor = recognitionCtor();
-    if (!Ctor || locked || busy) return;
+    if (!Ctor || busy) return;
     if (listening) {
       recogRef.current?.stop();
       return;
@@ -336,23 +231,6 @@ export default function OperadorChatWidget() {
     setListening(true);
     try { recog.start(); } catch { setListening(false); }
   }
-
-  const memberForm = memberOpen && !member && (
-    <form
-      className="odv-chat-member-form"
-      onSubmit={(e) => { e.preventDefault(); void verifyMember(); }}
-    >
-      <input
-        value={memberDraft}
-        onChange={(e) => setMemberDraft(e.target.value)}
-        placeholder={t.memberPlaceholder}
-        aria-label={t.memberPlaceholder}
-        autoComplete="off"
-        data-testid="operador-chat-member-input"
-      />
-      <button type="submit" data-testid="operador-chat-member-submit">{t.memberSubmit}</button>
-    </form>
-  );
 
   return createPortal(
     <div className="odv-chat no-print">
@@ -415,7 +293,7 @@ export default function OperadorChatWidget() {
                 <p>{t.welcome}</p>
                 <div className="odv-chat-chips">
                   {t.chips.map((q) => (
-                    <button key={q} type="button" className="odv-chat-chip" onClick={() => send(q)} disabled={busy || locked} data-testid="operador-chat-chip">
+                    <button key={q} type="button" className="odv-chat-chip" onClick={() => send(q)} disabled={busy} data-testid="operador-chat-chip">
                       {q}
                     </button>
                   ))}
@@ -442,32 +320,7 @@ export default function OperadorChatWidget() {
             ))}
             {busy && <div className="odv-chat-thinking" data-testid="operador-chat-thinking">{t.thinking}</div>}
             {error && <div className="odv-chat-error" role="alert" data-testid="operador-chat-error">{error}</div>}
-            {locked && (
-              <div className="odv-chat-paywall" data-testid="operador-chat-paywall">
-                <p>{t.paywall}</p>
-                <button type="button" className="odv-chat-cta" onClick={goPlans} data-testid="operador-chat-cta">{t.cta}</button>
-                <button type="button" className="odv-chat-member-link" onClick={() => setMemberOpen(true)} data-testid="operador-chat-member">{t.member}</button>
-                {memberForm}
-                {memberError && <small className="odv-chat-error">{memberError}</small>}
-              </div>
-            )}
           </div>
-
-          <div className="odv-chat-meta">
-            {member ? (
-              <span data-testid="operador-chat-member-badge">
-                {t.memberBadge}
-                <button type="button" className="odv-chat-member-link" onClick={signOut}>{t.signOut}</button>
-              </span>
-            ) : (
-              <span data-testid="operador-chat-counter">{t.counter(remaining)}</span>
-            )}
-            {!member && !locked && (
-              <button type="button" className="odv-chat-member-link" onClick={() => setMemberOpen((v) => !v)} data-testid="operador-chat-member">{t.member}</button>
-            )}
-          </div>
-          {!locked && memberForm}
-          {!locked && memberError && <small className="odv-chat-error odv-chat-member-error">{memberError}</small>}
 
           <form
             className="odv-chat-form"
@@ -483,7 +336,7 @@ export default function OperadorChatWidget() {
               maxLength={1000}
               placeholder={t.placeholder}
               aria-label={t.input}
-              disabled={busy || locked}
+              disabled={busy}
               data-testid="operador-chat-input"
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
@@ -498,7 +351,7 @@ export default function OperadorChatWidget() {
                 type="button"
                 className={'odv-chat-mic' + (listening ? ' listening' : '')}
                 onClick={toggleMic}
-                disabled={locked || busy}
+                disabled={busy}
                 aria-label={listening ? t.listening : t.mic}
                 aria-pressed={listening}
                 data-testid="operador-chat-mic"
@@ -509,7 +362,7 @@ export default function OperadorChatWidget() {
                 </svg>
               </button>
             )}
-            <button type="submit" className="odv-chat-send" disabled={busy || locked || !draft.trim()} aria-label={t.send} data-testid="operador-chat-send">
+            <button type="submit" className="odv-chat-send" disabled={busy || !draft.trim()} aria-label={t.send} data-testid="operador-chat-send">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M12 19V5M5 12l7-7 7 7" />
               </svg>
