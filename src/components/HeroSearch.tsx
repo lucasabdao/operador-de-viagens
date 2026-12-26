@@ -5,7 +5,7 @@ import { flightFormReady } from '../lib/alerts';
 import { hotelLinks } from '../lib/links';
 import { compareFlights } from '../lib/flightSearchClient';
 import type { FlightSearchResponse } from '../lib/flightOffers';
-import { addDaysISO, todayISO } from '../lib/format';
+import DateRangePicker from './DateRangePicker';
 import AirportInput from './AirportInput';
 import { Stepper } from './ui';
 import UnifiedFlightResults from './UnifiedFlightResults';
@@ -65,7 +65,6 @@ export default function HeroSearch({ state, setState, onGoRoteiro }: Props) {
   }, [paxOpen]);
   const f = state.flight;
   const h = state.hotel;
-  const today = todayISO();
 
   const setFlight = (patch: Partial<FlightForm>) => setState((s) => ({ ...s, flight: { ...s.flight, ...patch }, searchMode: 'voos' }));
   const setHotel = (patch: Partial<HotelForm>) => setState((s) => ({ ...s, hotel: { ...s.hotel, ...patch }, searchMode: 'hoteis' }));
@@ -148,26 +147,17 @@ export default function HeroSearch({ state, setState, onGoRoteiro }: Props) {
             <AirportInput label="Origem" value={f.origin} onChange={(v) => setFlight({ origin: v })} />
             <AirportInput label="Destino" value={f.destination} onChange={(v) => setFlight({ destination: v })} />
           </div>
-          <div className={'hero-search-row' + (f.tripType === 'oneway' ? ' is-oneway' : '')}>
-            <div className="field">
-              <label htmlFor="hero-dep">Ida</label>
-              <input id="hero-dep" type="date" min={today} value={f.departDate} onChange={(e) => {
-                const departDate = e.target.value;
-                const patch: Partial<FlightForm> = { departDate };
-                if (departDate && (!f.returnDate || f.returnDate < departDate)) patch.returnDate = addDaysISO(departDate, 7);
-                setFlight(patch);
-              }} />
-            </div>
-            {f.tripType === 'round' && (
-              <div className="field">
-                <label htmlFor="hero-ret">Volta</label>
-                <input id="hero-ret" type="date" min={f.departDate || today} value={f.returnDate} onChange={(e) => {
-                  const v = e.target.value;
-                  setFlight({ returnDate: v && f.departDate && v < f.departDate ? f.departDate : v });
-                }} />
-              </div>
-            )}
-          </div>
+          <DateRangePicker
+            mode={f.tripType === 'oneway' ? 'single' : 'range'}
+            start={f.departDate}
+            end={f.returnDate}
+            startLabel="Ida"
+            endLabel="Volta"
+            startId="hero-dep"
+            endId="hero-ret"
+            tone="hero"
+            onChange={(departDate, returnDate) => setFlight(f.tripType === 'oneway' ? { departDate } : { departDate, returnDate })}
+          />
           <div className="pax" ref={paxRef}>
             <button
               type="button"
@@ -199,24 +189,18 @@ export default function HeroSearch({ state, setState, onGoRoteiro }: Props) {
             <label htmlFor="hero-city">Cidade</label>
             <input id="hero-city" type="text" placeholder="Lisboa, Boston, Orlando" value={h.city} onChange={(e) => setHotel({ city: e.target.value })} />
           </div>
-          <div className="hero-search-row">
-            <div className="field">
-              <label htmlFor="hero-cin">Check-in</label>
-              <input id="hero-cin" type="date" min={today} value={h.checkin} onChange={(e) => {
-                const checkin = e.target.value;
-                const patch: Partial<HotelForm> = { checkin };
-                if (checkin && (!h.checkout || h.checkout <= checkin)) patch.checkout = addDaysISO(checkin, 3);
-                setHotel(patch);
-              }} />
-            </div>
-            <div className="field">
-              <label htmlFor="hero-cout">Check-out</label>
-              <input id="hero-cout" type="date" min={h.checkin || today} value={h.checkout} onChange={(e) => {
-                const v = e.target.value;
-                setHotel({ checkout: v && h.checkin && v <= h.checkin ? addDaysISO(h.checkin, 1) : v });
-              }} />
-            </div>
-          </div>
+          <DateRangePicker
+            mode="range"
+            start={h.checkin}
+            end={h.checkout}
+            startLabel="Check-in"
+            endLabel="Check-out"
+            startId="hero-cin"
+            endId="hero-cout"
+            minNights={1}
+            tone="hero"
+            onChange={(checkin, checkout) => setHotel({ checkin, checkout })}
+          />
           <div className="pax" ref={paxRef}>
             <button
               type="button"

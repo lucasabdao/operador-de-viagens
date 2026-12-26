@@ -819,5 +819,54 @@ export default async function runUnitTests(load) {
     }
   });
 
+
+  await test('aeroportos: base mundial + busca fuzzy com acentos e erros de digitação', async () => {
+    const ap = await load('/src/data/airports.ts');
+    assert.equal(ap.AIRPORTS.length, 139);
+    assert.ok(ap.ALL_AIRPORTS.length >= 2500 && ap.ALL_AIRPORTS.length <= 3600, 'total ' + ap.ALL_AIRPORTS.length);
+    assert.equal(new Set(ap.ALL_AIRPORTS.map((a) => a.iata)).size, ap.ALL_AIRPORTS.length, 'sem IATA duplicado');
+    assert.ok(ap.ALL_AIRPORTS.every((a) => /^[A-Z]{3}$/.test(a.iata)));
+    const first = (q) => ap.searchAirports(q)[0]?.iata;
+    assert.equal(first('sao paulo'), 'GRU');
+    assert.equal(first('florianopolis'), 'FLN');
+    assert.equal(first('flloripa'), 'FLN');
+    assert.equal(first('belem'), 'BEL');
+    assert.equal(first('zurique'), 'ZRH');
+    assert.equal(first('bostn'), 'BOS');
+    assert.equal(first('CNF'), 'CNF');
+    assert.equal(first('lis'), 'LIS');
+    assert.equal(first('KEF'), 'KEF', 'aeroporto fora da base curada');
+    assert.match(ap.AIRPORT_BY_IATA.KEF.countryName, /Isl/);
+    assert.equal(ap.searchAirports('GRU')[0].city, 'São Paulo', 'curado em português tem prioridade');
+  });
+
+  await test('resultados: melhor equilíbrio, selos e contexto de preço honesto', () => {
+    const mk = (id, price, durationMinutes, stops) => ({ id, source: 'google_flights', sourceLabel: '', sourceColor: '', airline: 'LA', departTime: '', arriveTime: '', durationMinutes, stops, price, currency: 'BRL', deepLink: 'https://example.com/' + id });
+    const list = [
+      mk('cheap', 4000, 1500, 2),
+      mk('balanced', 4300, 700, 0),
+      mk('mid', 5200, 900, 1),
+      mk('expensive', 7000, 650, 0),
+    ];
+    assert.deepEqual(offers.sortOffersBy(list, 'price').map((o) => o.id), ['cheap', 'balanced', 'mid', 'expensive']);
+    assert.equal(offers.sortOffersBy(list, 'balance')[0].id, 'balanced');
+    assert.equal(offers.sortOffersBy(list, 'stops')[0].stops, 0);
+    const badges = offers.offerBadges(list);
+    assert.equal(badges.cheapestId, 'cheap');
+    assert.equal(badges.bestId, 'balanced');
+    assert.equal(badges.sameOffer, false);
+    const same = offers.offerBadges([mk('a', 3000, 600, 0), mk('b', 5000, 900, 1), mk('c', 6000, 1200, 2)]);
+    assert.equal(same.sameOffer, true);
+    assert.equal(same.cheapestId, 'a');
+    assert.equal(offers.medianPrice(list), 4750);
+    const ctx = offers.priceContext(list);
+    assert.match(ctx, /^Menor tarifa \d+% abaixo da mediana desta busca/);
+    assert.match(ctx, /4\.750/);
+    assert.equal(offers.priceContext(list.slice(0, 2)), null, 'menos de 3 ofertas não mostra contexto');
+    const flat = offers.priceContext([mk('a', 5000, 600, 0), mk('b', 5050, 600, 0), mk('c', 5100, 600, 0)]);
+    assert.match(flat, /^Faixa desta busca: /);
+    assert.doesNotMatch(ctx + flat, /Google|Travelpayouts|Aviasales|SearchApi/);
+  });
+
   return { passed, failures };
 }

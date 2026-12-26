@@ -1217,3 +1217,81 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; min-width: 0
 @media (max-width: 640px) {
   .hero-search-airports { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Calendário de datas (react-day-picker) */
+.drp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; min-width: 0; }
+.drp.is-single { grid-template-columns: minmax(0, 1fr); }
+.drp-trigger {
+  width: 100%; min-width: 0; min-height: 46px; padding: 0 14px; text-align: left;
+  border: 1px solid var(--hairline-strong); border-radius: var(--radius-sm); background: var(--input-bg);
+  color: var(--text); font-size: 16px; font-variant-numeric: tabular-nums; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.drp-hero .drp-trigger { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.16); color: #fff; }
+.drp-hero .field label { color: rgba(255, 255, 255, 0.72); }
+.drp-trigger:focus-visible { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent); }
+.drp-backdrop {
+  position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
+  padding: 20px; background: rgba(0, 0, 0, 0.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.drp-sheet {
+  width: min(400px, 100%); max-height: calc(100dvh - 40px); overflow: auto;
+  background: #141416; color: #f5f5f7; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 24px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5); padding: 16px 16px 14px;
+}
+:root[data-theme='light'] .drp-sheet { background: #fff; color: #111; border-color: rgba(0, 0, 0, 0.08); }
+.drp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 2px 4px 8px; }
+.drp-head-dates { display: flex; gap: 22px; }
+.drp-head-item { display: flex; flex-direction: column; gap: 2px; padding-bottom: 6px; border-bottom: 2px solid transparent; }
+.drp-head-item.active { border-bottom-color: currentColor; }
+.drp-head-item small { font-size: 12px; opacity: 0.6; }
+.drp-head-item strong { font-size: 16px; font-weight: 600; }
+.drp-close { border: 0; background: rgba(127, 127, 127, 0.16); color: inherit; width: 32px; height: 32px; border-radius: 50%; font-size: 20px; line-height: 1; cursor: pointer; }
+.drp-sheet .rdp-root {
+  --rdp-accent-color: #f5f5f7;
+  --rdp-accent-background-color: rgba(255, 255, 255, 0.12);
+  --rdp-range_middle-background-color: rgba(255, 255, 255, 0.10);
+  --rdp-range_start-date-background-color: #f5f5f7;
+  --rdp-range_end-date-background-color: #f5f5f7;
+  --rdp-range_start-color: #000;
+  --rdp-range_end-color: #000;
+  --rdp-selected-border: 0;
+  --rdp-today-color: inherit;
+  --rdp-day-height: 42px;
+  --rdp-day-width: 42px;
+  --rdp-day_button-height: 40px;
+  --rdp-day_button-width: 40px;
+  --rdp-day_button-border-radius: 50%;
+  margin: 0 auto; width: fit-content; max-width: 100%;
+}
+:root[data-theme='light'] .drp-sheet .rdp-root {
+  --rdp-accent-color: #111;
+  --rdp-accent-background-color: rgba(0, 0, 0, 0.07);
+  --rdp-range_middle-background-color: rgba(0, 0, 0, 0.06);
+  --rdp-range_start-date-background-color: #111;
+  --rdp-range_end-date-background-color: #111;
+  --rdp-range_start-color: #fff;
+  --rdp-range_end-color: #fff;
+}
+.drp-sheet .rdp-month_caption { font-weight: 600; text-transform: capitalize; }
+.drp-sheet .rdp-selected { font-weight: 600; font-size: inherit; }
+.drp-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding-top: 12px; border-top: 1px solid rgba(127, 127, 127, 0.2); }
+.drp-summary { font-size: 13px; opacity: 0.75; min-width: 0; }
+.drp-actions { display: flex; gap: 8px; flex: none; }
+.drp-secondary, .drp-apply { border-radius: 999px; min-height: 38px; padding: 0 16px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.drp-secondary { border: 1px solid rgba(127, 127, 127, 0.35); background: transparent; color: inherit; }
+.drp-apply { border: 0; background: #f5f5f7; color: #000; }
+:root[data-theme='light'] .drp-apply { background: #111; color: #fff; }
+.drp-apply:disabled { opacity: 0.35; cursor: default; }
+@media (max-width: 640px) {
+  .drp-backdrop { align-items: flex-end; padding: 0; }
+  .drp-sheet { width: 100%; max-height: 92dvh; border-radius: 24px 24px 0 0; padding: 14px 12px calc(14px + env(safe-area-inset-bottom)); }
+  .drp-sheet .rdp-root { --rdp-day-height: 44px; --rdp-day-width: 44px; --rdp-day_button-height: 40px; --rdp-day_button-width: 40px; }
+}
+@media (max-width: 360px) {
+  .drp-sheet .rdp-root { --rdp-day-height: 40px; --rdp-day-width: 40px; --rdp-day_button-height: 36px; --rdp-day_button-width: 36px; }
+}
+
+/* Resultados: selo único e contexto de preço */
+.unified-badge { align-self: flex-start; margin-top: 4px; font-size: 11px; letter-spacing: .02em; color: #000; background: #f5f5f7; border-radius: 999px; padding: 2px 8px; font-weight: 600; }
+.unified-price-context { margin: 6px 0 0; font-size: 13px; color: rgba(255, 255, 255, 0.72); }

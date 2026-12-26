@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { airlineDisplayName, filterOffers, type FlightSearchResponse } from '../lib/flightOffers';
+import { airlineDisplayName, offerBadges, priceContext, sortOffersBy, type FlightSearchResponse, type OfferSort } from '../lib/flightOffers';
 
 interface Props {
   result: FlightSearchResponse;
@@ -33,8 +33,10 @@ function offerDates(offer: FlightSearchResponse['offers'][number], tripLabel: st
 }
 
 export default function UnifiedFlightResults({ result, routeLabel, tripLabel }: Props) {
-  const [sort, setSort] = useState<'price' | 'stops'>('price');
-  const offers = useMemo(() => filterOffers(result.offers, 'all', sort), [result.offers, sort]);
+  const [sort, setSort] = useState<OfferSort>('price');
+  const offers = useMemo(() => sortOffersBy(result.offers, sort), [result.offers, sort]);
+  const badges = useMemo(() => offerBadges(result.offers), [result.offers]);
+  const context = useMemo(() => priceContext(result.offers), [result.offers]);
   const hasOffers = result.offers.length > 0;
   const hasFlexible = result.offers.some((offer) => offer.isFlexibleDate);
 
@@ -55,24 +57,37 @@ export default function UnifiedFlightResults({ result, routeLabel, tripLabel }: 
       {hasFlexible && (
         <p className="unified-flexible-note" data-testid="unified-flexible-note">Datas próximas no mês · confira a data de cada oferta</p>
       )}
+      {context && <p className="unified-price-context" data-testid="unified-price-context">{context}</p>}
 
       {hasOffers && (
         <div className="unified-offers" data-testid="unified-offers">
           <div className="unified-filters">
-            <button type="button" className={sort === 'price' ? 'active' : ''} onClick={() => setSort('price')}>Menor preço</button>
-            <button type="button" className={sort === 'stops' ? 'active' : ''} onClick={() => setSort('stops')}>Menos escalas</button>
+            <button type="button" className={sort === 'price' ? 'active' : ''} aria-pressed={sort === 'price'} onClick={() => setSort('price')}>Menor preço</button>
+            <button type="button" className={sort === 'balance' ? 'active' : ''} aria-pressed={sort === 'balance'} data-testid="sort-balance" onClick={() => setSort('balance')}>Melhor equilíbrio</button>
+            <button type="button" className={sort === 'stops' ? 'active' : ''} aria-pressed={sort === 'stops'} onClick={() => setSort('stops')}>Menos escalas</button>
           </div>
           {offers.map((offer) => {
             const dates = offerDates(offer, tripLabel);
             const stops = offer.stops === 0 ? 'Direto' : offer.stops + ' escala' + (offer.stops > 1 ? 's' : '');
             const time = offer.departTime ? offer.departTime + (offer.arriveTime ? ' – ' + offer.arriveTime : '') : '';
             const detail = [dates, time, stops + (duration(offer.durationMinutes) ? ' · ' + duration(offer.durationMinutes) : '')].filter(Boolean).join(' · ');
+            const isCheapest = badges.cheapestId === offer.id;
+            const isBest = badges.bestId === offer.id;
+            const badge = isCheapest && isBest && badges.sameOffer
+              ? 'Melhor escolha'
+              : isCheapest
+                ? 'Mais barato'
+                : isBest
+                  ? 'Melhor equilíbrio'
+                  : '';
             return (
               <article key={offer.id} className="unified-offer" data-testid="unified-offer">
                 <div className="unified-offer-main">
                   <strong>{airlineDisplayName(offer.airline)}</strong>
-                  <span>{detail}</span>
-                  {offer.isFlexibleDate && <span className="unified-date-tag" data-testid="unified-date-tag">Data próxima</span>}
+                  <span>{detail}{badge && offer.isFlexibleDate ? ' · Data próxima' : ''}</span>
+                  {badge
+                    ? <span className="unified-badge" data-testid="unified-badge">{badge}</span>
+                    : offer.isFlexibleDate && <span className="unified-date-tag" data-testid="unified-date-tag">Data próxima</span>}
                 </div>
                 <strong className="unified-price">{money(offer.price, offer.currency)}</strong>
                 <a className="unified-offer-link" href={offer.deepLink} target="_blank" rel="noopener noreferrer">Ver oferta</a>

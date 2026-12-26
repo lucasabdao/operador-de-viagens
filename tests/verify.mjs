@@ -301,7 +301,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
       assert.match(text, /GOL/);
       assert.match(text, /Copa Airlines/);
       assert.match(text, /Ver oferta/);
-      assert.equal(await mockPage.getByTestId('unified-date-tag').count(), 1, 'selo Data próxima só na oferta de data próxima');
+      assert.equal((await mockPage.getByTestId('unified-flight-results').innerText()).match(/Data próxima/g)?.length, 1, 'selo Data próxima só na oferta de data próxima');
       assert.equal(await mockPage.getByTestId('hero-search-links').isVisible(), false, 'buscadores externos ficam recolhidos');
       await mockPage.getByText('Comparar também fora do site').click();
       assert.equal(await mockPage.getByTestId('hero-search-links').isVisible(), true);
@@ -383,6 +383,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     const card = await hero.boundingBox();
     const ida = page.locator('#hero-dep');
     const volta = page.locator('#hero-ret');
+    assert.equal(await page.locator('#hero-dep[type="date"], #hero-ret[type="date"]').count(), 0, 'sem input date nativo na Home');
     const idaBox = await ida.boundingBox();
     const voltaBox = await volta.boundingBox();
     assert.ok(idaBox && voltaBox && card, 'campos de data visíveis');
@@ -390,33 +391,97 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     assert.ok(voltaBox.x + voltaBox.width <= card.x + card.width + 0.5, 'Volta não pode vazar do card: ' + JSON.stringify({ voltaBox, card }));
     const o = await overflow(page);
     assert.ok(o.scroll <= 0, 'overflow horizontal ' + o.scroll);
-    await ida.fill('2027-03-27');
-    await volta.fill('2027-03-11');
-    const ret = await volta.inputValue();
-    const dep = await ida.inputValue();
-    assert.equal(dep, '2027-03-27');
+    assert.match(await ida.innerText(), /^\d{1,2} [a-z]{3} \d{4}$/, 'data em português: ' + await ida.innerText());
+
+    const goToMonth = async (iso) => {
+      const sheet = page.getByTestId('date-picker');
+      for (let i = 0; i < 24; i++) {
+        if (await sheet.locator('td[data-day="' + iso + '"]').count()) return;
+        await sheet.locator('.rdp-button_next').click();
+      }
+      throw new Error('mês de ' + iso + ' não encontrado');
+    };
+    const clickDay = async (iso) => { await goToMonth(iso); await page.getByTestId('date-picker').locator('td[data-day="' + iso + '"] button').click(); };
+
+    await ida.click();
+    const sheet = page.getByTestId('date-picker');
+    await sheet.waitFor();
+    const sheetBox = await sheet.boundingBox();
+    assert.ok(sheetBox && sheetBox.x >= -0.5 && sheetBox.x + sheetBox.width <= vp.width + 0.5, 'calendário cabe na tela');
+    const ov = await overflow(page);
+    assert.ok(ov.scroll <= 0, 'calendário sem overflow horizontal ' + ov.scroll);
+    if (SCREENSHOT_DIR) {
+      fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+      await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'calendar-' + vp.name + '.png') });
+    }
+    await clickDay('2027-03-27');
+    await clickDay('2027-03-11');
+    assert.match(await page.getByTestId('date-picker-summary').innerText(), /11 mar 2027/);
+    await clickDay('2027-03-31');
+    await page.getByTestId('date-picker-apply').click();
+    await sheet.waitFor({ state: 'detached' });
+    const dep = await ida.getAttribute('data-value');
+    const ret = await volta.getAttribute('data-value');
+    assert.equal(dep, '2027-03-11');
+    assert.equal(ret, '2027-03-31');
     assert.ok(ret >= dep, 'Volta (' + ret + ') não pode ficar antes da Ida (' + dep + ')');
-    await ida.fill('2027-04-10');
-    const ret2 = await volta.inputValue();
-    assert.ok(ret2 >= '2027-04-10', 'mudar a Ida para depois da Volta deve avançar a Volta: ' + ret2);
-    assert.equal(await volta.getAttribute('min'), '2027-04-10');
-    if (SCREENSHOT_DIR) await hero.screenshot({ path: path.join(SCREENSHOT_DIR, 'dates-' + vp.name + '.png') });
+
+    await volta.click();
+    await sheet.waitFor();
+    await clickDay('2027-04-10');
+    await clickDay('2027-04-02');
+    await clickDay('2027-04-17');
+    await page.getByTestId('date-picker-apply').click();
+    await sheet.waitFor({ state: 'detached' });
+    assert.equal(await ida.getAttribute('data-value'), '2027-04-02');
+    assert.equal(await volta.getAttribute('data-value'), '2027-04-17');
+
+    await hero.getByTestId('hero-trip-oneway').click();
+    assert.equal(await page.locator('#hero-ret').count(), 0);
+    await ida.click();
+    await sheet.waitFor();
+    await clickDay('2027-05-05');
+    await page.getByTestId('date-picker-apply').click();
+    await sheet.waitFor({ state: 'detached' });
+    assert.equal(await ida.getAttribute('data-value'), '2027-05-05');
+    await page.getByRole('radio', { name: 'Ida e volta' }).click();
+
     await hero.getByRole('tab', { name: 'Hotéis' }).click();
     const cin = page.locator('#hero-cin');
     const cout = page.locator('#hero-cout');
-    await cin.fill('2027-05-20');
-    await cout.fill('2027-05-12');
-    const co = await cout.inputValue();
-    assert.ok(co > '2027-05-20', 'Check-out deve ficar depois do Check-in: ' + co);
-    await cin.fill('2027-06-15');
-    const co2 = await cout.inputValue();
-    assert.ok(co2 > '2027-06-15', 'avançar Check-in deve avançar Check-out: ' + co2);
+    await cin.click();
+    await sheet.waitFor();
+    await clickDay('2027-06-15');
+    await clickDay('2027-06-15');
+    assert.equal(await page.getByTestId('date-picker-apply').isDisabled(), true, 'check-out no mesmo dia não pode ser aplicado');
+    await clickDay('2027-06-18');
+    await page.getByTestId('date-picker-apply').click();
+    await sheet.waitFor({ state: 'detached' });
+    assert.equal(await cin.getAttribute('data-value'), '2027-06-15');
+    assert.equal(await cout.getAttribute('data-value'), '2027-06-18');
     const cinBox = await cin.boundingBox();
     const coutBox = await cout.boundingBox();
     const card2 = await hero.boundingBox();
     assert.ok(cinBox.x + cinBox.width <= coutBox.x + 0.5, 'Check-in e Check-out não podem se sobrepor');
     assert.ok(coutBox.x + coutBox.width <= card2.x + card2.width + 0.5, 'Check-out não pode vazar do card');
+    await page.keyboard.press('Escape');
     await hero.getByRole('tab', { name: 'Voos' }).click();
+  });
+
+  await check(vp.name + ': busca de aeroportos tolera acento, erro de digitação e aeroportos do mundo', async () => {
+    await page.goto(ORIGIN, { waitUntil: 'networkidle' });
+    const hero = page.getByTestId('hero-search');
+    await hero.waitFor();
+    const origin = hero.getByRole('combobox', { name: 'Origem' });
+    for (const [q, iata] of [['sao paulo', 'GRU'], ['flloripa', 'FLN'], ['belem', 'BEL'], ['bostn', 'BOS'], ['KEF', 'KEF'], ['zurique', 'ZRH']]) {
+      await origin.fill(q);
+      const first = hero.locator('.suggestions [role="option"]').first();
+      await first.waitFor();
+      assert.match(await first.innerText(), new RegExp('\\b' + iata + '\\b'), q + ' deveria sugerir ' + iata + ' primeiro: ' + await first.innerText());
+    }
+    await origin.fill('KEF');
+    await hero.locator('.suggestions [role="option"]').first().click();
+    assert.match(await origin.inputValue(), /KEF/);
   });
 
   await check(vp.name + ': navegação ' + (vp.name === 'mobile' ? 'superior com menu' : 'superior') + ' visível', async () => {
@@ -776,8 +841,8 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
       localStorage.setItem('odv:state:v1', JSON.stringify(s));
     });
     await page.reload({ waitUntil: 'networkidle' });
-    const dep = await page.locator('#dep').inputValue();
-    const ret = await page.locator('#ret').inputValue();
+    const dep = await page.locator('#dep').getAttribute('data-value');
+    const ret = await page.locator('#ret').getAttribute('data-value');
     const expected = await page.evaluate(() => {
       const iso = (n) => { const d = new Date(); d.setDate(d.getDate() + n); const p = (x) => String(x).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
       return [iso(30), iso(40)];

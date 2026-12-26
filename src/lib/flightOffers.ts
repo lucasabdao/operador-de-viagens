@@ -198,9 +198,9 @@ export function sortOffers(offers: UnifiedOffer[]): UnifiedOffer[] {
   return [...offers].sort((a, b) => a.price - b.price || a.durationMinutes - b.durationMinutes);
 }
 
-export function filterOffers(offers: UnifiedOffer[], source: OfferSource | 'all', by: 'price' | 'stops'): UnifiedOffer[] {
+export function filterOffers(offers: UnifiedOffer[], source: OfferSource | 'all', by: OfferSort): UnifiedOffer[] {
   const scoped = source === 'all' ? offers : offers.filter((offer) => offer.source === source);
-  return [...scoped].sort((a, b) => (by === 'stops' ? a.stops - b.stops || a.price - b.price : a.price - b.price));
+  return sortOffersBy(scoped, by);
 }
 
 export function normalizeSerpApi(payload: unknown, query: FlightSearchQuery, fallbackLink: string): UnifiedOffer[] {
@@ -418,4 +418,78 @@ export function assembleFlightSearch(
     .map((offer) => ({ ...offer, airline: airlineDisplayName(offer.airline) }));
   const offers = sortOffers(dedupeOffers(merged));
   return { liveProviders, offers, providers: providerLinksFor(query) };
+}
+
+export type OfferSort = 'price' | 'stops' | 'balance';
+
+function norm(value: number, min: number, max: number): number {
+  return max > min ? (value - min) / (max - min) : 0;
+}
+
+/**
+ * Nota de equilíbrio (menor = melhor): 55% preço, 30% duração total, 15% escalas, cada um normalizado
+ * entre o menor e o maior valor desta busca. Ofertas sem duração informada usam a maior duração conhecida.
+ */
+export function balanceScores(offers: UnifiedOffer[]): Map<string, number> {
+  const scores = new Map<string, number>();
+  if (offers.length === 0) return scores;
+  const known = offers.map((o) => o.durationMinutes).filter((d) => d > 0);
+  const fallbackDuration = known.length ? Math.max(...known) : 0;
+  const durationOf = (o: UnifiedOffer) => (o.durationMinutes > 0 ? o.durationMinutes : fallbackDuration);
+  const prices = offers.map((o) => o.price);
+  const durations = offers.map(durationOf);
+  const stops = offers.map((o) => o.stops);
+  const [pMin, pMax] = [Math.min(...prices), Math.max(...prices)];
+  const [dMin, dMax] = [Math.min(...durations), Math.max(...durations)];
+  const [sMin, sMax] = [Math.min(...stops), Math.max(...stops)];
+  for (const o of offers) {
+    scores.set(o.id, 0.55 * norm(o.price, pMin, pMax) + 0.3 * norm(durationOf(o), dMin, dMax) + 0.15 * norm(o.stops, sMin, sMax));
+  }
+  return scores;
+}
+
+export function sortOffersBy(offers: UnifiedOffer[], by: OfferSort): UnifiedOffer[] {
+  if (by === 'balance') {
+    const scores = balanceScores(offers);
+    return [...offers].sort((a, b) => (scores.get(a.id) ?? 0) - (scores.get(b.id) ?? 0) || a.price - b.price || a.durationMinutes - b.durationMinutes);
+  }
+  return [...offers].sort((a, b) => (by === 'stops' ? a.stops - b.stops || a.price - b.price : a.price - b.price || a.durationMinutes - b.durationMinutes));
+}
+
+export interface OfferBadges {
+  cheapestId: string | null;
+  bestId: string | null;
+  sameOffer: boolean;
+}
+
+/** Menor preço e melhor equilíbrio. Empate no menor preço: vence a de menor duração. */
+export function offerBadges(offers: UnifiedOffer[]): OfferBadges {
+  if (offers.length === 0) return { cheapestId: null, bestId: null, sameOffer: false };
+  const cheapest = [...offers].sort((a, b) => a.price - b.price || a.durationMinutes - b.durationMinutes)[0];
+  const best = sortOffersBy(offers, 'balance')[0];
+  return { cheapestId: cheapest.id, bestId: best.id, sameOffer: cheapest.id === best.id };
+}
+
+export function medianPrice(offers: UnifiedOffer[]): number {
+  const prices = offers.map((o) => o.price).sort((a, b) => a - b);
+  if (prices.length === 0) return 0;
+  const mid = Math.floor(prices.length / 2);
+  return prices.length % 2 ? prices[mid] : (prices[mid - 1] + prices[mid]) / 2;
+}
+
+function formatMoney(price: number, currency: string): string {
+  return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: currency || 'BRL', maximumFractionDigits: 0 }).format(price);
+}
+
+/** Contexto calculado só com as ofertas retornadas. Null quando há menos de 3 ofertas. */
+export function priceContext(offers: UnifiedOffer[]): string | null {
+  if (offers.length < 3) return null;
+  const currency = offers[0].currency || 'BRL';
+  const prices = offers.map((o) => o.price);
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+  const median = medianPrice(offers);
+  const pct = median > 0 ? Math.round(((median - min) / median) * 100) : 0;
+  if (pct >= 5) return 'Menor tarifa ' + pct + '% abaixo da mediana desta busca (' + formatMoney(median, currency) + ')';
+  return 'Faixa desta busca: ' + formatMoney(min, currency) + ' a ' + formatMoney(max, currency);
 }
