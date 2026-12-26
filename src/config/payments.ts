@@ -5,10 +5,11 @@ import { applyAffiliateDiscount, findByCode } from './affiliates';
  * ============================================================================
  *
  *  1. PREÇOS:
- *     - Pro Mensal (sem brinde físico): R$ 29,90/mês | US$ 5,90/mês
- *     - Pro Anual (sem brinde físico): R$ 239,00 à vista | US$ 49,00/ano
- *     - Pro Anual Fundador + Rastreador: R$ 499,00/ano (em até 12x de R$ 41,58
- *       sem juros) | US$ 99,00/ano — lote limitado a 10 vagas sob demanda
+ *     - Pro Mensal: R$ 29,90/mês | US$ 5,90/mês
+ *     - Pro Anual: R$ 239,00 à vista | US$ 49,00/ano
+ *     - Founder: os 100 primeiros no Pro Anual à vista de R$ 239,00.
+ *       Benefício exclusivo: 50% OFF no Apple AirTag da Loja
+ *       (1 unidade R$ 149,50 · kit com 4 R$ 499,50).
  *
  *  2. GATEWAYS BRASIL (checkout hospedado, sempre começando com https://):
  *     - Asaas         → link de pagamento (7–12x: 3,99% + R$ 0,49, mês a mês c/ opção de antecipação)
@@ -30,7 +31,6 @@ export type BillingCycle = 'monthly' | 'annual';
 export type PriceCurrency = 'BRL' | 'USD';
 export type PaymentMethodId = 'asaas' | 'mercadopago' | 'crypto' | 'xmoney';
 export type PlanTier = 'pro' | 'founder';
-export type TrackerChoice = 'airtag' | 'mototag2';
 
 export interface CyclePrices {
   monthly: number;
@@ -42,13 +42,6 @@ export interface PaymentMethodConfig {
   label: string;
   detail: string;
   links: Record<BillingCycle, string>;
-}
-
-export interface FounderMethodConfig {
-  id: PaymentMethodId;
-  label: string;
-  detail: string;
-  link: string;
 }
 
 export interface PromoContext {
@@ -68,7 +61,7 @@ export const paymentsConfig = {
     stripeConnected: false,
   },
 
-  /** Pro (somente assinatura digital, sem brinde físico). */
+  /** Pro (assinatura digital). */
   pricing: {
     BRL: { monthly: 29.9, annual: 239.0 },
     USD: { monthly: 5.9, annual: 49.0 },
@@ -101,54 +94,26 @@ export const paymentsConfig = {
     },
   ] as PaymentMethodConfig[],
 
-  /** Tier Pro Anual Fundador + Rastreador (lote limitado sob demanda). */
+  /**
+   * Lote Founder: os 100 primeiros no Pro Anual à vista de R$ 239,00.
+   * Único grupo com 50% OFF no Apple AirTag da Loja.
+   */
   founder: {
-    maxSpots: 10,
-    dispatchAfterDays: 8,
-    limitPerCpf: 1,
-    shippingPaidByCustomer: true,
-    installments: 12,
-    pricing: {
-      BRL: 499.0,
-      USD: 99.0,
-    } as Record<PriceCurrency, number>,
-    trackers: [
-      { id: 'airtag' as TrackerChoice, label: 'Apple AirTag' },
-      { id: 'mototag2' as TrackerChoice, label: 'Moto Tag 2 (Android)' },
-    ],
-    methods: [
-      {
-        id: 'asaas',
-        label: 'Asaas',
-        detail: 'Até 12x de R$ 41,58 sem juros',
-        link: '', // ← cole aqui o link de pagamento Asaas do Fundador (https://)
-      },
-      {
-        id: 'mercadopago',
-        label: 'Mercado Pago',
-        detail: 'Até 12x de R$ 41,58 sem juros',
-        link: '', // ← cole aqui o link Mercado Pago do Fundador (https://)
-      },
-      {
-        id: 'crypto',
-        label: 'Cripto',
-        detail: 'USDC · BTC · ETH · SOL',
-        link: '', // ← cole aqui o link de pagamento em cripto do Fundador (https://)
-      },
-      {
-        id: 'xmoney',
-        label: 'Pay with 𝕏',
-        detail: 'X Money',
-        link: '', // ← cole aqui o checkout do X Money do Fundador (https://)
-      },
-    ] as FounderMethodConfig[],
+    maxSpots: 100,
+    annualCashBrl: 239.0,
+    airTagDiscountPercent: 50,
   },
 
   contact: {
     whatsapp: '', // ← ex.: '15551234567' (somente números, com código do país)
-    email: '', // ← ex.: 'contato@seudominio.com'
+    email: 'direto@operadordeviagens.com',
   },
 };
+
+export const LUXURY_QUOTE_MESSAGE =
+  'Olá! Quero cotar passagem de Primeira Classe ou Executiva em rota internacional, com até 70% de desconto. Pode me enviar as opções com conferência Erro Zero?';
+
+export const LUXURY_QUOTE_SUBJECT = 'Cotação de Primeira Classe / Executiva';
 
 /** Aceita apenas links https:// válidos (evita javascript:, http inseguro etc.). */
 export function safeCheckoutUrl(url: string | undefined | null): string | null {
@@ -168,14 +133,14 @@ export function checkoutUrlFor(method: PaymentMethodId, cycle: BillingCycle, con
   return m ? safeCheckoutUrl(m.links[cycle]) : null;
 }
 
+/** Founder usa o checkout anual do Pro (R$ 239,00 à vista). */
 export function founderCheckoutUrlFor(method: PaymentMethodId, config = paymentsConfig): string | null {
-  const m = config.founder.methods.find((x) => x.id === method);
-  return m ? safeCheckoutUrl(m.link) : null;
+  return checkoutUrlFor(method, 'annual', config);
 }
 
 export function hasActiveCheckout(tier: PlanTier, cycle: BillingCycle, config = paymentsConfig): boolean {
   if (tier === 'founder') {
-    return config.founder.methods.some((m) => !!safeCheckoutUrl(m.link));
+    return config.methods.some((m) => !!safeCheckoutUrl(m.links.annual));
   }
   return config.methods.some((m) => !!safeCheckoutUrl(m.links[cycle]));
 }
@@ -192,9 +157,14 @@ export function annualMonthlyEquivalent(prices: CyclePrices): number {
   return prices.annual / 12;
 }
 
-/** Valor de cada parcela (12x sem juros) do plano Fundador em BRL. */
-export function founderInstallmentValue(currency: PriceCurrency, config = paymentsConfig): number {
-  return Math.floor((config.founder.pricing[currency] / config.founder.installments) * 100) / 100;
+/** 12 mensalidades: preço de ancoragem do Pro Anual / Founder. */
+export function monthlyYearTotal(prices: CyclePrices): number {
+  return Math.round(prices.monthly * 12 * 100) / 100;
+}
+
+/** Economia em reais/dólares do anual à vista contra 12 mensalidades. */
+export function annualCashSavings(prices: CyclePrices): number {
+  return Math.round((monthlyYearTotal(prices) - prices.annual) * 100) / 100;
 }
 
 export function formatPrice(value: number, currency: PriceCurrency): string {
@@ -220,6 +190,14 @@ export function mailtoLeadUrl(message: string, email: string = paymentsConfig.co
   const e = (email || '').trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return null;
   return 'mailto:' + e + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(message);
+}
+
+export function luxuryWhatsAppUrl(raw: string = paymentsConfig.contact.whatsapp): string | null {
+  return whatsappLeadUrl(LUXURY_QUOTE_MESSAGE, raw);
+}
+
+export function luxuryMailtoUrl(email: string = paymentsConfig.contact.email): string | null {
+  return mailtoLeadUrl(LUXURY_QUOTE_MESSAGE, email, LUXURY_QUOTE_SUBJECT);
 }
 
 function sanitizeToken(raw: string | null): string | null {
@@ -258,7 +236,6 @@ export interface LeadInfo {
   cycle: BillingCycle;
   currency: PriceCurrency;
   method: PaymentMethodId | null;
-  tracker?: TrackerChoice;
   promo?: PromoContext;
 }
 
@@ -266,22 +243,20 @@ export function buildLeadMessage(lead: LeadInfo, config = paymentsConfig): strin
   const tier: PlanTier = lead.tier ?? 'pro';
   const method = lead.method ? config.methods.find((m) => m.id === lead.method)?.label : null;
   const lines: string[] = [];
+  const annualBase = config.pricing[lead.currency].annual;
+  const annualPrice = lead.promo?.coupon ? applyAffiliateDiscount(annualBase, findByCode(lead.promo.coupon)) : annualBase;
 
   if (tier === 'founder') {
-    const price = config.founder.pricing[lead.currency];
-    const trackerLabel = config.founder.trackers.find((t) => t.id === lead.tracker)?.label ?? 'Apple AirTag';
-    const instText = lead.currency === 'BRL'
-      ? ' (em até ' + config.founder.installments + 'x de ' + formatPrice(founderInstallmentValue('BRL', config), 'BRL') + ' sem juros)'
-      : '';
-    lines.push('Olá! Quero garantir uma vaga no Operador de Viagens Pro Anual Fundador + Rastreador.');
-    lines.push('Plano: Pro Anual Fundador + Rastreador (' + formatPrice(price, lead.currency) + '/ano' + instText + ' · lote de ' + config.founder.maxSpots + ' vagas sob demanda)');
-    lines.push('Rastreador preferido: ' + trackerLabel + ' + porta-tag personalizado');
+    const suffix = lead.currency === 'BRL' ? ' à vista' : '/ano';
+    lines.push('Olá! Quero uma das ' + config.founder.maxSpots + ' vagas Founder do Operador de Viagens.');
+    lines.push('Plano: Founder · Pro Anual (' + formatPrice(annualPrice, lead.currency) + suffix + ' · lote limitado a ' + config.founder.maxSpots + ' vagas)');
+    lines.push('Benefício exclusivo Founder: 50% OFF no Apple AirTag da Loja (1 unidade R$ 149,50 · kit com 4 R$ 499,50).');
   } else {
     const basePrice = config.pricing[lead.currency][lead.cycle];
     const price = lead.cycle === 'annual' && lead.promo?.coupon ? applyAffiliateDiscount(basePrice, findByCode(lead.promo.coupon)) : basePrice;
     const suffix = lead.cycle === 'monthly' ? '/mês' : (lead.currency === 'BRL' ? ' à vista' : '/ano');
     lines.push('Olá! Quero o acesso antecipado ao Operador de Viagens Pro.');
-    lines.push('Plano: Pro ' + cycleLabel(lead.cycle) + ' (' + formatPrice(price, lead.currency) + suffix + ' · sem brinde físico)');
+    lines.push('Plano: Pro ' + cycleLabel(lead.cycle) + ' (' + formatPrice(price, lead.currency) + suffix + ')');
   }
 
   if (method) lines.push('Forma de pagamento preferida: ' + method);

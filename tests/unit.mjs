@@ -186,22 +186,27 @@ export default async function runUnitTests(load) {
     assert.equal(pay.hasActiveCheckout('pro', 'annual'), false);
     assert.equal(pay.hasActiveCheckout('founder', 'annual'), false);
   });
-  await test('Lote Fundador: R$ 499/ano em 12x de R$ 41,58, 10 vagas, 8º dia, 1 kit/CPF', () => {
-    assert.equal(pay.paymentsConfig.founder.pricing.BRL, 499);
-    assert.equal(pay.paymentsConfig.founder.pricing.USD, 99);
-    assert.equal(pay.paymentsConfig.founder.maxSpots, 10);
-    assert.equal(pay.paymentsConfig.founder.dispatchAfterDays, 8);
-    assert.equal(pay.paymentsConfig.founder.limitPerCpf, 1);
-    assert.equal(pay.paymentsConfig.founder.shippingPaidByCustomer, true);
-    assert.equal(pay.founderInstallmentValue('BRL'), 41.58);
+  await test('Lote Founder: 100 primeiros no Pro Anual à vista de R$ 239, com 50% OFF exclusivo no AirTag', () => {
+    assert.equal(pay.paymentsConfig.founder.maxSpots, 100);
+    assert.equal(pay.paymentsConfig.founder.annualCashBrl, 239);
+    assert.equal(pay.paymentsConfig.founder.airTagDiscountPercent, 50);
+    assert.equal(pay.paymentsConfig.pricing.BRL.annual, 239);
     const fMsg = pay.buildLeadMessage({
-      name: 'Lucas', email: 'lucas@exemplo.com', whatsapp: '', tier: 'founder', cycle: 'annual', currency: 'BRL', method: null, tracker: 'mototag2',
+      name: 'Lucas', email: 'lucas@exemplo.com', whatsapp: '', tier: 'founder', cycle: 'annual', currency: 'BRL', method: null,
+    });
+    assert.match(fMsg, /100/);
+    assert.match(fMsg, /239,00/);
+    assert.match(fMsg, /50% OFF/);
+    assert.match(fMsg, /149,50/);
+    assert.match(fMsg, /499,50/);
+    assert.doesNotMatch(fMsg, /499,00/);
+    assert.doesNotMatch(fMsg, /41,58/);
+    const fCoupon = pay.buildLeadMessage({
+      name: 'Lucas', email: 'lucas@exemplo.com', whatsapp: '', tier: 'founder', cycle: 'annual', currency: 'BRL', method: null,
       promo: { utmSource: 'embalagem', coupon: 'VIAJANTE' },
     });
-    assert.match(fMsg, /499,00/);
-    assert.match(fMsg, /12x de R\$\s*41,58 sem juros/);
-    assert.match(fMsg, /Moto Tag 2/);
-    assert.match(fMsg, /Cupom informado: VIAJANTE/);
+    assert.match(fCoupon, /215,10/);
+    assert.match(fCoupon, /Cupom informado: VIAJANTE/);
   });
   await test('parseRouteAndPromo lê UTM e cupom antes ou depois do hash #planos', () => {
     const a = pay.parseRouteAndPromo('?utm_source=embalagem&cupom=VIAJANTE', '#planos');
@@ -215,8 +220,8 @@ export default async function runUnitTests(load) {
     const c = pay.parseRouteAndPromo('', '#loja');
     assert.equal(c.tabId, 'loja');
   });
-  await test('Loja (#loja): 4 SKUs Onda 1 sem ANATEL com preços exatos e links https', () => {
-    assert.equal(store.storeConfig.products.length, 4);
+  await test('Loja (#loja): SKUs de organização + Apple AirTag com preços de tabela e Founder', () => {
+    assert.equal(store.storeConfig.products.length, 6);
     assert.deepEqual(
       store.storeConfig.products.map((p) => [p.id, p.priceBrl]),
       [
@@ -224,8 +229,22 @@ export default async function runUnitTests(load) {
         ['kit-mala-6', 69.9],
         ['kit-necessaire-3', 64.9],
         ['porta-passaporte', 89.9],
+        ['airtag-1', 299],
+        ['airtag-4', 999],
       ]
     );
+    const one = store.storeConfig.products.find((p) => p.id === 'airtag-1');
+    const kit = store.storeConfig.products.find((p) => p.id === 'airtag-4');
+    assert.equal(store.founderAirTagPrice(one), 149.5);
+    assert.equal(store.founderAirTagPrice(kit), 499.5);
+    assert.equal(store.storeDisplayPrice(one, 'VANESSA'), 299);
+    const airMsg = store.buildStoreLeadMessage({
+      product: one, preferredChannel: 'ownStore', name: 'Ana', email: 'ana@exemplo.com', whatsapp: '', coupon: 'VANESSA',
+    });
+    assert.match(airMsg, /299,00/);
+    assert.match(airMsg, /149,50/);
+    assert.match(airMsg, /100 primeiros/);
+    assert.doesNotMatch(airMsg, /com cupom VANESSA/);
     for (const p of store.storeConfig.products) {
       assert.equal(store.storeLinkFor(p, 'ownStore'), null);
       assert.equal(store.storeLinkFor(p, 'mercadoLivre'), null);
@@ -272,12 +291,22 @@ export default async function runUnitTests(load) {
     assert.equal(pay.annualSavingsPercent({ monthly: 10, annual: 100 }), 17);
     assert.equal(pay.annualSavingsPercent({ monthly: 10, annual: 120 }), 0);
     assert.equal(pay.annualMonthlyEquivalent({ monthly: 10, annual: 120 }), 10);
+    assert.equal(pay.monthlyYearTotal(pay.paymentsConfig.pricing.BRL), 358.8);
+    assert.equal(pay.annualCashSavings(pay.paymentsConfig.pricing.BRL), 119.8);
+    assert.equal(pay.annualSavingsPercent(pay.paymentsConfig.pricing.BRL), 33);
   });
   await test('WhatsApp e e-mail do Concierge', () => {
     assert.equal(pay.whatsappLeadUrl('oi', ''), null);
     assert.match(pay.whatsappLeadUrl('Olá Pro', '+1 (555) 123-4567'), /^https:\/\/wa\.me\/15551234567\?text=Ol%C3%A1%20Pro$/);
     assert.equal(pay.mailtoLeadUrl('oi', 'invalido'), null);
     assert.match(pay.mailtoLeadUrl('oi', 'contato@exemplo.com'), /^mailto:contato@exemplo\.com\?subject=/);
+    assert.equal(pay.paymentsConfig.contact.email, 'direto@operadordeviagens.com');
+    assert.equal(pay.paymentsConfig.contact.whatsapp, '');
+    assert.equal(pay.luxuryWhatsAppUrl(), null);
+    assert.match(pay.luxuryMailtoUrl(), /^mailto:direto@operadordeviagens\.com\?subject=/);
+    assert.match(decodeURIComponent(pay.luxuryMailtoUrl()), /Primeira Classe/);
+    assert.match(decodeURIComponent(pay.luxuryMailtoUrl()), /70%/);
+    assert.match(pay.luxuryWhatsAppUrl('15551234567'), /^https:\/\/wa\.me\/15551234567\?text=/);
     const msg = pay.buildLeadMessage({ name: 'Ana', email: 'ana@exemplo.com', whatsapp: '', cycle: 'annual', currency: 'BRL', method: 'crypto' });
     assert.match(msg, /Pro anual/);
     assert.match(msg, /Cripto/);
@@ -293,7 +322,8 @@ export default async function runUnitTests(load) {
     assert.equal(v.ref, 'vanessaabdao');
     assert.equal(v.handle, '@vanessaabdao');
     assert.equal(v.profileUrl, 'https://www.instagram.com/vanessaabdao');
-    assert.equal(v.officialLink, 'https://lucasabdao.github.io/operador-de-viagens/#planos?ref=vanessaabdao&cupom=VANESSA');
+    assert.equal(v.officialLink, 'https://operadordeviagens.com/#planos?ref=vanessaabdao&cupom=VANESSA');
+    assert.equal(aff.findByCode('VIAJANTE').officialLink, 'https://operadordeviagens.com/?utm_source=embalagem&cupom=VIAJANTE#planos');
     assert.equal(v.discountPercent, 10);
     assert.ok(aff.findByCode('VIAJANTE'));
     assert.equal(aff.couponBadgeText(v), 'Cupom VANESSA aplicado · Indicação @vanessaabdao');
@@ -338,22 +368,82 @@ export default async function runUnitTests(load) {
     aff.storeAttribution(null, local, session);
     assert.equal(aff.resolveAttribution('', '#planos', local, session), null);
   });
-  await test('preços com cupom: Pro Anual R$ 215,10 e Lote Fundador permanece R$ 499', () => {
+  await test('preços com cupom: Pro Anual R$ 215,10 e AirTag sem 10% (50% só no Founder)', () => {
     const v = aff.findByCode('VANESSA');
     assert.equal(aff.applyAffiliateDiscount(pay.paymentsConfig.pricing.BRL.annual, v), 215.1);
     assert.equal(pay.formatPrice(aff.applyAffiliateDiscount(pay.paymentsConfig.pricing.BRL.annual, v), 'BRL').replace(/\u00a0/g, ' '), 'R$ 215,10');
-    assert.equal(pay.paymentsConfig.founder.pricing.BRL, 499);
-    assert.equal(pay.founderInstallmentValue('BRL'), 41.58);
-    const sku = Object.fromEntries(store.storeConfig.products.map((p) => [p.id, aff.applyAffiliateDiscount(p.priceBrl, v)]));
+    assert.equal(pay.paymentsConfig.founder.annualCashBrl, 239);
+    assert.equal(pay.paymentsConfig.founder.maxSpots, 100);
+    const sku = Object.fromEntries(store.storeConfig.products.filter((p) => !p.founderDiscount).map((p) => [p.id, aff.applyAffiliateDiscount(p.priceBrl, v)]));
     assert.deepEqual(sku, { 'tech-pouch': 53.91, 'kit-mala-6': 62.91, 'kit-necessaire-3': 58.41, 'porta-passaporte': 80.91 });
+    assert.equal(store.storeDisplayPrice(store.storeConfig.products.find((p) => p.id === 'airtag-1'), 'VANESSA'), 299);
+    assert.equal(store.founderAirTagPrice(store.storeConfig.products.find((p) => p.id === 'airtag-1')), 149.5);
     assert.equal(aff.applyAffiliateDiscount(239, null), 239);
     const msg = pay.buildLeadMessage({ name: 'Ana', email: 'ana@exemplo.com', whatsapp: '', cycle: 'annual', currency: 'BRL', method: null, promo: { utmSource: null, coupon: 'VANESSA', ref: 'vanessaabdao' } });
     assert.match(msg, /215,10/);
     assert.match(msg, /Cupom informado: VANESSA/);
     assert.match(msg, /vanessaabdao/);
     const fmsg = pay.buildLeadMessage({ name: 'Ana', email: 'ana@exemplo.com', whatsapp: '', tier: 'founder', cycle: 'annual', currency: 'BRL', method: null, promo: { utmSource: null, coupon: 'VANESSA', ref: 'vanessaabdao' } });
-    assert.match(fmsg, /499,00/);
-    assert.doesNotMatch(fmsg, /449,10/);
+    assert.match(fmsg, /215,10/);
+    assert.match(fmsg, /100/);
+    assert.match(fmsg, /149,50/);
+    assert.doesNotMatch(fmsg, /499,00/);
+  });
+
+  console.log('\n[unidade] Busca unificada de voos');
+  const offers = await load('/src/lib/flightOffers.ts');
+  const query = {
+    origin: 'CNF', destination: 'BOS', departDate: '2027-03-10', returnDate: '2027-03-20',
+    tripType: 'round', adults: 1, cabin: 'economy', currency: 'BRL',
+  };
+  await test('normaliza e ordena ofertas reais de várias fontes pelo menor preço', () => {
+    const google = offers.normalizeSerpApi({
+      best_flights: [{ price: 4200, total_duration: 800, flights: [{ airline: 'LATAM', departure_airport: { time: '2027-03-10 08:10' }, arrival_airport: { time: '2027-03-10 22:40' } }] }],
+      other_flights: [{ price: 5100, total_duration: 700, flights: [{ airline: 'GOL', departure_airport: { time: '2027-03-10 11:00' }, arrival_airport: { time: '2027-03-11 06:00' } }, { airline: 'GOL', departure_airport: { time: '2027-03-11 08:00' }, arrival_airport: { time: '2027-03-11 12:00' } }] }],
+    }, query, 'https://www.google.com/travel/flights');
+    const travel = offers.normalizeTravelpayouts({
+      data: [{ price: 3900, airline: 'LA', departure_at: '2027-03-10T09:15:00-03:00', duration: 760, transfers: 1, link: '/search/CNF1003BOS20031' }],
+    }, query, '12345');
+    const amadeus = offers.normalizeAmadeus({
+      data: [{ price: { grandTotal: '4550.00', currency: 'BRL' }, validatingAirlineCodes: ['AD'], itineraries: [{ duration: 'PT12H10M', segments: [{ carrierCode: 'AD', departure: { at: '2027-03-10T07:00:00' }, arrival: { at: '2027-03-10T19:10:00' } }] }] }],
+    }, query, 'https://www.google.com/travel/flights');
+    const assembled = offers.assembleFlightSearch(query, [
+      { source: 'google_flights', offers: google },
+      { source: 'travelpayouts', offers: travel },
+      { source: 'amadeus', offers: amadeus },
+    ]);
+    assert.deepEqual(assembled.offers.map((o) => o.price), [3900, 4200, 4550, 5100]);
+    assert.equal(assembled.offers[0].sourceLabel, 'Aviasales / Travelpayouts');
+    assert.match(assembled.offers[0].deepLink, /^https:\/\/www\.aviasales\.com\/search\/CNF1003BOS20031\?marker=12345$/);
+    assert.equal(assembled.providers.length, 4);
+  });
+  await test('filtra ofertas pela fonte e ignora preço ausente', () => {
+    const google = offers.normalizeSerpApi({
+      best_flights: [
+        { price: 4200, total_duration: 800, flights: [{ airline: 'LATAM', departure_airport: { time: '2027-03-10 08:10' }, arrival_airport: { time: '2027-03-10 22:40' } }] },
+        { total_duration: 500, flights: [{ airline: 'AZUL', departure_airport: { time: '2027-03-10 06:00' }, arrival_airport: { time: '2027-03-10 18:00' } }] },
+      ],
+    }, query, 'https://www.google.com/travel/flights');
+    assert.equal(google.length, 1);
+    const filtered = offers.filterOffers(google, 'amadeus', 'price');
+    assert.equal(filtered.length, 0);
+    assert.equal(offers.filterOffers(google, 'google_flights', 'stops').length, 1);
+  });
+  await test('modo só ida gera os 4 buscadores sem data de volta', () => {
+    const providers = offers.providerLinksFor({ ...query, tripType: 'oneway', returnDate: '' });
+    assert.deepEqual(providers.map((p) => p.sourceLabel), ['Google Flights', 'Skyscanner', 'Kayak', 'Kiwi.com']);
+    const sky = providers.find((p) => p.id === 'sky');
+    const kiwi = providers.find((p) => p.id === 'kiwi');
+    assert.match(sky.url, /rtn=0/);
+    assert.doesNotMatch(kiwi.url, /return=/);
+  });
+  await test('sem chaves de API devolve listas vazias e nenhum preço inventado', () => {
+    const empty = offers.emptyFlightSearch(query);
+    assert.deepEqual(empty.liveProviders, []);
+    assert.deepEqual(empty.offers, []);
+    assert.equal(empty.providers.length, 4);
+    assert.ok(empty.providers.every((p) => p.url.startsWith('https://')));
+    assert.equal(offers.parseFlightQuery(new URLSearchParams('origin=CNF&destination=BOS&departDate=2027-03-10&tripType=oneway')).tripType, 'oneway');
   });
 
   return { passed, failures };

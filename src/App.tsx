@@ -11,28 +11,45 @@ import {
   storeAttribution,
   type Attribution,
 } from './config/affiliates';
-import { Icon, type IconName } from './components/icons';
+import { Icon } from './components/icons';
+import HomePanel from './components/HomePanel';
 import SearchPanel from './components/SearchPanel';
 import ComparePanel from './components/ComparePanel';
 import BudgetPanel from './components/BudgetPanel';
 import ItineraryPanel from './components/ItineraryPanel';
 import StorePanel from './components/StorePanel';
 import PlansPanel from './components/PlansPanel';
+import LuxuryPanel from './components/LuxuryPanel';
+import ToolNav, { type ToolTab } from './components/ToolNav';
+import { paymentsConfig } from './config/payments';
 
-type Tab = 'buscar' | 'comparar' | 'orcamento' | 'roteiro' | 'loja' | 'planos';
+type Tab = 'home' | 'primeira-classe' | 'planos' | 'airtag' | 'ferramentas' | 'comparar' | 'orcamento' | 'roteiro';
 type Theme = 'dark' | 'light';
 
-const TABS: { id: Tab; label: string; icon: IconName }[] = [
-  { id: 'buscar', label: 'Buscar', icon: 'search' },
-  { id: 'comparar', label: 'Comparar', icon: 'scale' },
-  { id: 'orcamento', label: 'Orçamento', icon: 'wallet' },
-  { id: 'roteiro', label: 'Roteiro', icon: 'calendar' },
-  { id: 'loja', label: 'Loja', icon: 'bag' },
-  { id: 'planos', label: 'Planos', icon: 'sparkles' },
+const NAV: { id: Tab; label: string }[] = [
+  { id: 'home', label: 'Operador' },
+  { id: 'primeira-classe', label: 'Primeira Classe' },
+  { id: 'planos', label: 'Planos' },
+  { id: 'airtag', label: 'AirTag' },
 ];
 
-function isTab(id: string): id is Tab {
-  return TABS.some((t) => t.id === id);
+function normalizeTab(id: string): Tab {
+  if (!id || id === 'home' || id === 'inicio') return 'home';
+  if (id === 'primeira-classe' || id === 'luxo') return 'primeira-classe';
+  if (id === 'airtag' || id === 'loja') return 'airtag';
+  if (id === 'planos') return 'planos';
+  if (id === 'ferramentas' || id === 'buscar') return 'ferramentas';
+  if (id === 'comparar' || id === 'orcamento' || id === 'roteiro') return id;
+  return 'home';
+}
+
+function isToolTab(tab: Tab): boolean {
+  return tab === 'ferramentas' || tab === 'comparar' || tab === 'orcamento' || tab === 'roteiro';
+}
+
+function toolTabOf(tab: Tab): ToolTab {
+  if (tab === 'comparar' || tab === 'orcamento' || tab === 'roteiro') return tab;
+  return 'buscar';
 }
 
 export const DEFAULT_CHECKLIST: ChecklistItem[] = [
@@ -84,13 +101,19 @@ function initialTheme(): Theme {
   return 'dark';
 }
 
+function hashFor(tab: Tab): string {
+  if (tab === 'ferramentas') return '#ferramentas';
+  return '#' + tab;
+}
+
 export default function App() {
   const [state, setState] = usePersistentState<AppState>(STORAGE_KEY, defaultState());
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const initialRoute = parseRouteAndPromo(window.location.search, window.location.hash);
-  const [tab, setTab] = useState<Tab>(() => (isTab(initialRoute.tabId) ? initialRoute.tabId : 'buscar'));
+  const [tab, setTab] = useState<Tab>(() => normalizeTab(initialRoute.tabId));
   const [promo, setPromo] = useState<PromoContext>(() => initialRoute.promo);
   const [attribution, setAttribution] = useState<Attribution | null>(() => {
     try {
@@ -101,14 +124,12 @@ export default function App() {
   });
   const affiliate = affiliateFor(attribution);
 
-  // garante checklist completo mesmo se vier de versão antiga
   useEffect(() => {
     if (!Array.isArray(state.checklist) || state.checklist.length !== DEFAULT_CHECKLIST.length) {
       setState((s) => ({ ...s, checklist: mergeChecklist(s.checklist) }));
     }
   }, [state.checklist, setState]);
 
-  // datas salvas no passado voltam para hoje + 30 / hoje + 40
   useEffect(() => {
     setState((s) => normalizeStaleDates(s));
   }, [setState]);
@@ -126,9 +147,10 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
-    const onHash = () => {
+    const sync = () => {
       const parsed = parseRouteAndPromo(window.location.search, window.location.hash);
-      if (isTab(parsed.tabId)) setTab(parsed.tabId);
+      setTab(normalizeTab(parsed.tabId));
+      setMenuOpen(false);
       if (parsed.promo.coupon || parsed.promo.utmSource) setPromo(parsed.promo);
       try {
         setAttribution(resolveAttribution(window.location.search, window.location.hash, window.localStorage, window.sessionStorage));
@@ -136,18 +158,24 @@ export default function App() {
         setAttribution(resolveAttribution(window.location.search, window.location.hash));
       }
     };
-    window.addEventListener('popstate', onHash);
-    window.addEventListener('hashchange', onHash);
+    window.addEventListener('popstate', sync);
+    window.addEventListener('hashchange', sync);
     return () => {
-      window.removeEventListener('hashchange', onHash);
-      window.removeEventListener('popstate', onHash);
+      window.removeEventListener('hashchange', sync);
+      window.removeEventListener('popstate', sync);
     };
   }, []);
 
-  function go(t: Tab) {
-    setTab(t);
-    history.replaceState(null, '', '#' + t);
+  function go(next: Tab) {
+    const hash = hashFor(next);
+    if (window.location.hash !== hash) history.pushState(null, '', hash);
+    setTab(next);
+    setMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function goTool(tool: ToolTab) {
+    go(tool === 'buscar' ? 'ferramentas' : tool);
   }
 
   function clearCoupon() {
@@ -165,39 +193,62 @@ export default function App() {
     setConfirmReset(false);
   }
 
+  const home = tab === 'home';
+
   return (
-    <div className="app">
+    <div className={'app' + (home ? ' app-home' : '')}>
       <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
       <header className="topbar">
         <div className="topbar-inner">
-          <button type="button" className="brand" onClick={() => go('buscar')} aria-label="Operador de Viagens — ir para Buscar">
-            <span className="logo" aria-hidden="true"><Icon name="plane" size={20} /></span>
+          <button type="button" className="brand" onClick={() => go('home')} aria-label="Operador de Viagens — ir para o início">
             <span className="brand-text">
               <strong>Operador de Viagens</strong>
-              <small>Planeje com erro zero</small>
             </span>
           </button>
           <nav className="topnav" aria-label="Navegação principal">
-            {TABS.map((t) => (
+            {NAV.map((t) => (
               <button key={t.id} type="button" className={tab === t.id ? 'active' : ''} onClick={() => go(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
-                <Icon name={t.icon} size={17} /> {t.label}
+                {t.label}
               </button>
             ))}
           </nav>
-          <button
-            type="button"
-            className="icon-round no-print"
-            onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-            aria-label={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
-            title={theme === 'dark' ? 'Modo claro' : 'Modo escuro'}
-            data-testid="theme-toggle"
-          >
-            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={19} />
-          </button>
+          <div className="topbar-actions">
+            <button type="button" className="nav-cta" onClick={() => go('planos')} data-testid="nav-assinar">Assinar</button>
+            <button
+              type="button"
+              className="icon-round no-print"
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              aria-label={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
+              title={theme === 'dark' ? 'Modo claro' : 'Modo escuro'}
+              data-testid="theme-toggle"
+            >
+              <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
+            </button>
+            <button
+              type="button"
+              className="menu-toggle no-print"
+              aria-expanded={menuOpen}
+              aria-controls="menu-drawer"
+              aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
+              onClick={() => setMenuOpen((v) => !v)}
+              data-testid="nav-menu"
+            >
+              <span className={'menu-bars' + (menuOpen ? ' is-open' : '')} aria-hidden="true"><i /><i /></span>
+            </button>
+          </div>
         </div>
       </header>
 
-      <main className="content" id="conteudo">
+      {menuOpen && (
+        <div className="menu-drawer no-print" id="menu-drawer" data-testid="menu-drawer">
+          {NAV.map((t) => (
+            <button key={t.id} type="button" onClick={() => go(t.id)}>{t.label}</button>
+          ))}
+          <button type="button" className="nav-cta" onClick={() => go('planos')}>Assinar</button>
+        </div>
+      )}
+
+      <main className={'content' + (home ? ' content-home' : '')} id="conteudo">
         {affiliate && (
           <div className="coupon-badge" role="status" data-testid="coupon-badge">
             <Icon name="ticket" size={15} />
@@ -207,16 +258,30 @@ export default function App() {
             </button>
           </div>
         )}
-        {tab === 'buscar' && <SearchPanel state={state} setState={setState} />}
+        {isToolTab(tab) && <ToolNav tab={toolTabOf(tab)} onGo={goTool} />}
+        {tab === 'home' && (
+          <HomePanel
+            state={state}
+            setState={setState}
+            onGoPlans={() => go('planos')}
+            onGoLuxo={() => go('primeira-classe')}
+            onGoAirTag={() => go('airtag')}
+            onGoRoteiro={() => go('roteiro')}
+          />
+        )}
+        {tab === 'ferramentas' && <SearchPanel state={state} setState={setState} />}
         {tab === 'comparar' && <ComparePanel state={state} setState={setState} />}
         {tab === 'orcamento' && <BudgetPanel state={state} setState={setState} />}
         {tab === 'roteiro' && <ItineraryPanel state={state} setState={setState} />}
-        {tab === 'loja' && <StorePanel state={state} setState={setState} onGoPlans={() => go('planos')} affiliate={affiliate} />}
-        {tab === 'planos' && <PlansPanel state={state} setState={setState} onStart={() => go('buscar')} promo={promo} affiliate={affiliate} />}
+        {tab === 'airtag' && <StorePanel state={state} setState={setState} onGoPlans={() => go('planos')} affiliate={affiliate} />}
+        {tab === 'planos' && <PlansPanel state={state} setState={setState} onStart={() => go('ferramentas')} promo={promo} affiliate={affiliate} />}
+        {tab === 'primeira-classe' && <LuxuryPanel />}
       </main>
 
       <footer className="footer no-print">
-        <p>Os links abrem buscas ao vivo em plataformas externas de busca. Preços, horários e regras devem ser conferidos diretamente em cada site antes de comprar. Seus dados ficam salvos apenas neste navegador.</p>
+        <p className="footer-contact" data-testid="footer-contact">
+          <a href={'mailto:' + paymentsConfig.contact.email}>{paymentsConfig.contact.email}</a>
+        </p>
         <div className="footer-actions">
           {!confirmReset ? (
             <button type="button" className="link-subtle" onClick={() => setConfirmReset(true)} data-testid="reset-open">
@@ -233,15 +298,6 @@ export default function App() {
           )}
         </div>
       </footer>
-
-      <nav className="bottomnav no-print" aria-label="Navegação principal (celular)">
-        {TABS.map((t) => (
-          <button key={t.id} type="button" className={tab === t.id ? 'active' : ''} onClick={() => go(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
-            <Icon name={t.icon} size={19} />
-            <small>{t.label}</small>
-          </button>
-        ))}
-      </nav>
     </div>
   );
 }

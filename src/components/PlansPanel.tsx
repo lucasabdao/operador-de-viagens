@@ -2,16 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import type { AppState } from '../types';
 import { Icon, XLogo, type IconName } from './icons';
 import {
+  annualCashSavings,
   annualMonthlyEquivalent,
   annualSavingsPercent,
   buildLeadMessage,
   checkoutUrlFor,
   formatPrice,
   founderCheckoutUrlFor,
-  founderInstallmentValue,
   hasActiveCheckout,
   isValidEmail,
   mailtoLeadUrl,
+  monthlyYearTotal,
   paymentsConfig,
   whatsappLeadUrl,
   type BillingCycle,
@@ -19,11 +20,9 @@ import {
   type PlanTier,
   type PriceCurrency,
   type PromoContext,
-  type TrackerChoice,
 } from '../config/payments';
 import { applyAffiliateDiscount, type Affiliate } from '../config/affiliates';
-
-const BASE = import.meta.env.BASE_URL;
+import { founderAirTagPrice, storeConfig } from '../config/store';
 
 interface Props {
   state: AppState;
@@ -34,43 +33,41 @@ interface Props {
 }
 
 const FREE_FEATURES = [
-  'Buscador multi-fonte de voos, hotéis e carros',
-  'Alertas Erro Zero: vistos, conexões, cartão de terceiros e menores',
-  'Comparador de até 4 cotações lado a lado',
-  'Simulador de orçamento do grupo e por pessoa',
-  'Roteiro dia a dia com checklist Erro Zero',
-  'Resumo pronto para WhatsApp e PDF',
+  'Busca multi-fonte',
+  'Alertas Erro Zero',
+  'Comparador',
+  'Orçamento',
+  'Roteiro',
 ];
 
+const APOIO_TEXT =
+  'Se o seu voo atrasar, for cancelado, tiver embarque negado ou a bagagem for extraviada, ajudamos você a organizar provas e documentos conforme a Resolução ANAC 400 e a entender os próximos passos. Quando você solicitar, disponibilizamos o contato de um parceiro independente com atendimento sem custo inicial. O Operador de Viagens não é escritório de advocacia e não presta serviços jurídicos. Nenhum resultado ou indenização é garantido.';
+
 const PRO_FEATURES: { icon: IconName; title: string; text: string }[] = [
-  { icon: 'bell', title: 'Alertas de queda de preço', text: 'Monitoramos a rota por você e avisamos quando o valor cair abaixo do seu alvo.' },
-  { icon: 'message', title: 'Avisos direto no WhatsApp', text: 'Receba o alerta onde você já conversa, sem precisar abrir o app.' },
-  { icon: 'zap', title: 'Busca ao vivo e câmbio automático', text: 'Resultados dentro do app e conversão BRL/USD atualizada todo dia.' },
-  { icon: 'cloud', title: 'Viagens salvas na nuvem', text: 'Viagens e cotações ilimitadas, sincronizadas entre celular e computador.' },
-  { icon: 'concierge', title: 'Concierge de emissão Erro Zero', text: 'Um especialista confere nomes, datas, bagagem e regras antes de emitir.' },
-  { icon: 'share', title: 'Roteiro compartilhável', text: 'Link somente leitura para a família e exportação avançada em PDF.' },
-  {
-    icon: 'shield',
-    title: 'Apoio em problemas com o voo',
-    text: 'Se o seu voo atrasar, for cancelado, tiver embarque negado ou a bagagem for extraviada, ajudamos você a organizar os documentos e entender os próximos passos. Se quiser, você pode pedir o contato de um parceiro independente, que atende sem custo inicial. O Operador de Viagens não presta serviços jurídicos.',
-  },
+  { icon: 'bell', title: 'Alertas de queda', text: 'Aviso quando o preço cair.' },
+  { icon: 'message', title: 'WhatsApp', text: 'Alerta no chat.' },
+  { icon: 'zap', title: 'Busca ao vivo', text: 'Câmbio do dia.' },
+  { icon: 'cloud', title: 'Nuvem', text: 'Celular e computador.' },
+  { icon: 'concierge', title: 'Concierge Erro Zero', text: 'Conferência antes de emitir.' },
+  { icon: 'share', title: 'Roteiro compartilhado', text: 'Link e PDF.' },
+  { icon: 'shield', title: 'Apoio em problemas com o voo', text: APOIO_TEXT },
 ];
 
 const FOUNDER_HIGHLIGHTS: { icon: IconName; title: string; text: string }[] = [
   {
-    icon: 'radar',
-    title: 'Apple AirTag ou Moto Tag 2 (Android)',
-    text: 'Você escolhe o rastreador compatível com o seu aparelho + porta-tag personalizado da marca Operador de Viagens.',
-  },
-  {
     icon: 'award',
-    title: 'Lote limitado a 10 vagas sob demanda',
-    text: 'Edição de fundadores com acompanhamento prioritário e limite de 1 kit por CPF/assinatura.',
+    title: '100 vagas',
+    text: 'Pro Anual à vista de R$ 239,00.',
   },
   {
-    icon: 'clock',
-    title: 'Envio a partir do 8º dia corrido',
-    text: 'Despacho após o prazo legal de 7 dias do CDC, com frete pago pelo cliente na confirmação do endereço.',
+    icon: 'radar',
+    title: '50% OFF no Apple AirTag',
+    text: '1 un. R$ 149,50 · kit 4 R$ 499,50.',
+  },
+  {
+    icon: 'shield',
+    title: 'Apoio em problemas com o voo',
+    text: APOIO_TEXT,
   },
 ];
 
@@ -85,18 +82,19 @@ const MATRIX: { label: string; free: Cell; pro: Cell; founder: Cell }[] = [
   { label: 'Busca ao vivo e câmbio automático', free: false, pro: true, founder: true },
   { label: 'Alertas de queda de preço (e-mail e WhatsApp)', free: false, pro: true, founder: true },
   { label: 'Concierge de emissão Erro Zero', free: false, pro: true, founder: true },
-  { label: 'Apoio em problemas com o voo e indicação de parceiro independente', free: false, pro: 'Incluído', founder: 'Incluído' },
-  { label: 'Kit rastreador (Apple AirTag ou Moto Tag 2 + porta-tag)', free: false, pro: 'Sem brinde', founder: '1 kit/CPF' },
+  { label: 'Apoio em problemas com o voo e indicação de parceiro independente', free: false, pro: 'Pro Anual', founder: 'Incluído' },
+  { label: '50% OFF no Apple AirTag da Loja (1 un. R$ 149,50 · kit 4 R$ 499,50)', free: false, pro: false, founder: '100 primeiros' },
 ];
 
 const FAQ: { q: string; a: string }[] = [
-  { q: 'O plano gratuito deixa de funcionar?', a: 'Não. Buscador, alertas Erro Zero, comparador, orçamento e roteiro continuam gratuitos. O Pro adiciona automação, nuvem e atendimento especializado.' },
-  { q: 'Como funciona o apoio em problemas com o voo?', a: 'Se você tiver atraso, cancelamento, embarque negado ou problema com a bagagem, o Concierge ajuda a reunir bilhete, cartões de embarque, comunicações da companhia e comprovantes de gastos. Se você quiser, indicamos um parceiro independente que avalia o seu caso. O contato é sempre iniciado por você, e qualquer contratação é feita diretamente entre você e o parceiro, nas condições que ele informar por escrito. O Operador de Viagens não cobra nada por essa indicação, não recebe qualquer repasse ou remuneração do parceiro e não interfere no atendimento. Ter direito a compensação depende de cada caso e das regras aplicáveis, e nenhum resultado é garantido.' },
-  { q: 'Como funciona o envio do rastreador no plano Pro Fundador?', a: 'O plano Pro Anual Fundador + Rastreador (R$ 499,00/ano ou em até 12x de R$ 41,58 sem juros) é limitado a 10 vagas sob demanda, com limite de 1 kit por CPF/assinatura. Você escolhe entre Apple AirTag ou Moto Tag 2 (Android) acompanhado de porta-tag personalizado da marca. O frete é pago pelo cliente e o envio acontece a partir do 8º dia corrido após a confirmação da assinatura, respeitando o prazo legal de 7 dias do CDC.' },
-  { q: 'Como funciona o acesso antecipado e o checkout?', a: 'Enquanto o pagamento online não estiver ativo, os botões de cobrança direta ficam desabilitados e nenhum dado de cartão é coletado neste site. Você pode solicitar acesso antecipado pelo Concierge: nossa equipe confirma valor, forma de pagamento e ativação antes de qualquer cobrança.' },
-  { q: 'Quais formas de pagamento vocês aceitam?', a: 'No Brasil, checkout hospedado via Asaas e Mercado Pago (Pix, boleto e cartão — com até 12x sem juros no Lote Fundador), além de opções previstas em cripto (USDC, BTC, ETH e SOL) e Pay with 𝕏 pelo X Money. Nenhuma cobrança ocorre sem confirmação explícita do valor no checkout.' },
-  { q: 'Posso cancelar quando quiser?', a: 'Sim. A assinatura pode ser cancelada a qualquer momento e continua ativa até o fim do período já pago.' },
-  { q: 'Meus dados de viagem ficam seguros?', a: 'Hoje suas buscas, cotações e roteiros ficam salvos apenas no seu navegador. No Pro, a sincronização na nuvem usa acesso protegido por login e os dados só são compartilhados com um parceiro independente mediante o seu consentimento específico.' },
+  { q: 'O gratuito continua?', a: 'Sim. Busca, alertas, comparador, orçamento e roteiro seguem grátis.' },
+  { q: 'Como funciona o apoio em problemas com o voo?', a: 'No Pro Anual e no Founder, o Concierge ajuda a reunir provas e documentos conforme a Resolução ANAC 400. Quando você solicitar, disponibilizamos o contato de um parceiro independente com atendimento sem custo inicial. O Operador de Viagens não é escritório de advocacia e não presta serviços jurídicos. Nenhum resultado ou indenização é garantido.' },
+  { q: 'Quem tem 50% OFF no Apple AirTag?', a: 'Os 100 primeiros Founder, no Pro Anual à vista de R$ 239,00. 1 unidade R$ 149,50. Kit com 4 R$ 499,50. Compra à parte na Loja.' },
+  { q: 'Como funciona o Founder?', a: '100 primeiros no Pro Anual à vista. Em vez de R$ 358,80, R$ 239,00 (33% OFF). Inclui Apoio em problemas com o voo e 50% OFF no Apple AirTag. Só o desconto do kit já supera mais de 2x o valor da anuidade.' },
+  { q: 'O checkout já está ativo?', a: 'Ainda não. Os botões de cobrança ficam desabilitados. Nenhum dado de cartão é coletado neste site.' },
+  { q: 'Quais formas de pagamento?', a: 'Asaas, Mercado Pago, cripto e Pay with 𝕏. Nenhuma cobrança sem confirmação explícita.' },
+  { q: 'Posso cancelar?', a: 'Sim. Vale até o fim do período pago.' },
+  { q: 'Onde ficam meus dados?', a: 'Neste navegador. No Pro, nuvem com login.' },
 ];
 
 function CellView({ value }: { value: Cell }) {
@@ -115,7 +113,6 @@ function MethodIcon({ id }: { id: PaymentMethodId }) {
 export default function PlansPanel({ setState, onStart, promo, affiliate = null }: Props) {
   const [cycle, setCycle] = useState<BillingCycle>('annual');
   const [currency, setCurrency] = useState<PriceCurrency>(paymentsConfig.defaultCurrency);
-  const [tracker, setTracker] = useState<TrackerChoice>('airtag');
   const [modal, setModal] = useState<{ tier: PlanTier; method: PaymentMethodId | null } | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -126,11 +123,18 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
 
   const prices = paymentsConfig.pricing[currency];
   const savings = annualSavingsPercent(prices);
+  const yearAnchor = monthlyYearTotal(prices);
+  const cashSavings = annualCashSavings(prices);
   const proPrice = cycle === 'monthly' ? prices.monthly : annualMonthlyEquivalent(prices);
-  const founderPrice = paymentsConfig.founder.pricing[currency];
-  const founderInstallment = founderInstallmentValue('BRL');
+  const founderPrice = applyAffiliateDiscount(prices.annual, affiliate);
   const proCheckoutActive = hasActiveCheckout('pro', cycle);
   const founderCheckoutActive = hasActiveCheckout('founder', 'annual');
+  const airTagOne = storeConfig.products.find((p) => p.id === 'airtag-1');
+  const airTagKit = storeConfig.products.find((p) => p.id === 'airtag-4');
+  const airTagOneFounder = airTagOne ? founderAirTagPrice(airTagOne) : 149.5;
+  const airTagKitFounder = airTagKit ? founderAirTagPrice(airTagKit) : 499.5;
+  const airTagOneSave = (airTagOne?.priceBrl ?? 299) - (airTagOneFounder ?? 149.5);
+  const airTagKitSave = (airTagKit?.priceBrl ?? 999) - (airTagKitFounder ?? 499.5);
 
   useEffect(() => {
     if (!modal) return;
@@ -166,7 +170,6 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
     cycle: activeTier === 'founder' ? 'annual' as BillingCycle : cycle,
     currency,
     method: modal?.method ?? null,
-    tracker,
     promo: affiliate ? { ...promo, coupon: affiliate.code, ref: affiliate.ref } : promo,
   };
   const message = buildLeadMessage(lead);
@@ -175,7 +178,7 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
     message,
     paymentsConfig.contact.email,
     activeTier === 'founder'
-      ? 'Acesso antecipado — Operador de Viagens Pro Fundador + Rastreador'
+      ? 'Acesso antecipado — Operador de Viagens Founder'
       : 'Acesso antecipado — Operador de Viagens Pro'
   );
 
@@ -192,7 +195,6 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
           email: email.trim(),
           whatsapp: whatsapp.trim(),
           plan: activeTier,
-          item: activeTier === 'founder' ? tracker : undefined,
           createdAt: new Date().toISOString(),
         },
       ],
@@ -216,9 +218,7 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
   return (
     <section className="stack plans-page">
       <div className="plans-hero">
-        <span className="eyebrow"><Icon name="sparkles" size={14} /> Operador de Viagens Pro</span>
-        <h1>Viaje com a tranquilidade<br className="br-desk" /> de quem confere tudo.</h1>
-        <p>O Pro vigia os preços por você, guarda suas viagens na nuvem e coloca um especialista ao seu lado na hora de emitir. Menos dúvida, menos erro, mais viagem.</p>
+        <h1>Planos.</h1>
 
         {(promo.coupon || promo.utmSource) && (
           <div className="promo-pill" role="status" data-testid="promo-pill">
@@ -252,11 +252,10 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
       </div>
 
       <div className="plans plans-3">
-        {/* 1. GRATUITO */}
         <article className="plan" data-testid="plan-free">
           <header className="plan-head">
             <h2>Gratuito</h2>
-            <p className="plan-sub">Para planejar sua próxima viagem com erro zero.</p>
+            <p className="plan-sub">Comece agora.</p>
           </header>
           <div className="plan-price"><strong>{formatPrice(0, currency)}</strong><span>para sempre</span></div>
           <button type="button" className="btn btn-secondary btn-block" onClick={onStart}>Começar grátis</button>
@@ -265,12 +264,11 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
           </ul>
         </article>
 
-        {/* 2. PRO (SEM BRINDE FÍSICO) */}
         <article className="plan plan-pro" data-testid="plan-pro">
           <span className="plan-badge"><Icon name="sparkles" size={13} /> Mais escolhido</span>
           <header className="plan-head">
             <h2>Pro</h2>
-            <p className="plan-sub">Assinatura digital completa — sem brinde físico.</p>
+            <p className="plan-sub">Anual inclui Apoio em problemas com o voo.</p>
           </header>
           <div className="plan-price" data-testid="pro-price">
             <strong>{formatPrice(affiliate && cycle === 'annual' ? annualMonthlyEquivalent({ monthly: prices.monthly, annual: applyAffiliateDiscount(prices.annual, affiliate) }) : proPrice, currency)}</strong><span>/mês</span>
@@ -284,9 +282,19 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
           )}
           <p className="plan-billing-note">
             {cycle === 'annual'
-              ? <>{currency === 'BRL' ? <>{formatPrice(prices.annual, currency)} à vista</> : <>{formatPrice(prices.annual, currency)}/ano</>}{savings > 0 && <> · economia de {savings}%</>} · sem brinde físico</>
-              : <>Cobrado mensalmente · no anual sai por {formatPrice(prices.annual, currency)}{currency === 'BRL' ? ' à vista' : '/ano'} · sem brinde físico</>}
+              ? <>{currency === 'BRL' ? <>{formatPrice(prices.annual, currency)} à vista</> : <>{formatPrice(prices.annual, currency)}/ano</>}{savings > 0 && <> · economia de {savings}%</>}</>
+              : <>Cobrado mensalmente · no anual sai por {formatPrice(prices.annual, currency)}{currency === 'BRL' ? ' à vista' : '/ano'}</>}
           </p>
+
+          {cycle === 'annual' && (
+            <div className="plan-annual-highlight" data-testid="pro-annual-apoio">
+              <Icon name="shield" size={16} />
+              <div>
+                <strong>Apoio em problemas com o voo</strong>
+                <small>Benefício do Pro Anual: organização de provas e documentos conforme a Resolução ANAC 400. Quando você solicitar, contato de parceiro independente com atendimento sem custo inicial. O Operador não é escritório de advocacia.</small>
+              </div>
+            </div>
+          )}
 
           <div className="pay-block">
             {!proCheckoutActive && (
@@ -329,41 +337,52 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
           <ul className="feature-list feature-list-pro">
             <li className="feature-lead"><Icon name="check" size={17} /><span>Tudo do plano Gratuito, e mais:</span></li>
             {PRO_FEATURES.map((f) => (
-              <li key={f.title}><Icon name={f.icon} size={17} /><span><strong>{f.title}</strong><small>{f.text}</small></span></li>
+              <li key={f.title}><Icon name={f.icon} size={17} /><span><strong>{f.title}</strong><small>{f.title === 'Apoio em problemas com o voo' ? (cycle === 'annual' ? f.text : 'Incluído no Pro Anual. ' + f.text) : f.text}</small></span></li>
             ))}
           </ul>
         </article>
 
-        {/* 3. PRO ANUAL FUNDADOR + RASTREADOR */}
         <article className="plan plan-founder" data-testid="plan-founder">
-          <span className="plan-badge plan-badge-founder"><Icon name="award" size={13} /> Fundador · 10 vagas</span>
-          <figure className="founder-tag-visual founder-tag-visual-plan">
-            <img
-              src={BASE + 'images/founder-kit-mala-rastreador.webp'}
-              alt="Mala de bordo preta com porta-tag de couro e rastreador circular do kit do Lote Fundador, em sala VIP de aeroporto"
-              width={1280}
-              height={720}
-              loading="lazy"
-              decoding="async"
-            />
-          </figure>
+          <span className="plan-badge plan-badge-founder"><Icon name="award" size={13} /> Founder · 100 vagas</span>
           <header className="plan-head">
-            <h2>Pro Fundador + Rastreador</h2>
-            <p className="plan-sub">Lote limitado a 10 vagas sob demanda com rastreador de bagagem.</p>
+            <h2>Founder</h2>
+            <p className="plan-sub">100 primeiros. Pro Anual à vista.</p>
           </header>
-          <div className="plan-price" data-testid="founder-price">
-            <strong>{formatPrice(founderPrice, currency)}</strong><span>/ano</span>
+          <div className="price-anchor" data-testid="founder-anchor">
+            <s className="price-was" data-testid="founder-anchor-was">{formatPrice(yearAnchor, currency)}</s>
+            <span className="price-anchor-arrow" aria-hidden="true">→</span>
+            <div className="plan-price" data-testid="founder-price">
+              <strong>{formatPrice(prices.annual, currency)}</strong><span>{currency === 'BRL' ? 'à vista' : '/ano'}</span>
+            </div>
           </div>
+          <p className="price-anchor-save" data-testid="founder-anchor-save">
+            Economia de {formatPrice(cashSavings, currency)} · {savings}% OFF vs 12x o mensal
+          </p>
           {affiliate && (
-            <p className="coupon-priority-note" data-testid="founder-coupon-priority">
-              <Icon name="award" size={14} /> Cupom {affiliate.code}: prioridade nas {paymentsConfig.founder.maxSpots} vagas · valor integral mantido
+            <p className="coupon-price-note" data-testid="founder-coupon-price">
+              <s className="price-was">{formatPrice(prices.annual, currency)}</s>{' '}
+              <strong>{formatPrice(founderPrice, currency)}</strong>
+              {currency === 'BRL' ? ' à vista' : '/ano'} · −{affiliate.discountPercent}% com cupom {affiliate.code}
             </p>
           )}
-          <p className="plan-billing-note" data-testid="founder-installments">
-            {currency === 'BRL'
-              ? <>Em até {paymentsConfig.founder.installments}x de {formatPrice(founderInstallment, 'BRL')} sem juros · 1 kit por CPF/assinatura</>
-              : <>Cobrança anual · lote de {paymentsConfig.founder.maxSpots} vagas sob demanda · 1 kit por CPF/assinatura</>}
+          <p className="plan-billing-note" data-testid="founder-spots">
+            Pro Anual Founder à vista · lote limitado a {paymentsConfig.founder.maxSpots} vagas
           </p>
+
+          <div className="founder-impact" data-testid="founder-airtag-benefit">
+            <span className="eyebrow">Vantagem somada do Lote Founder</span>
+            <h3>Apoio em problemas com o voo + 50% OFF no Apple AirTag</h3>
+            <p>
+              Além do Apoio em problemas com o voo, o Founder destrava 50% OFF no Apple AirTag da Loja:
+              economia de {formatPrice(airTagOneSave, 'BRL')} no unitário ou <strong>{formatPrice(airTagKitSave, 'BRL')} no Kit 4</strong>.
+              Só o desconto do kit já supera mais de 2x o valor da anuidade.
+            </p>
+            <ul>
+              <li>1 unidade: <s>{formatPrice(airTagOne?.priceBrl ?? 299, 'BRL')}</s> → <strong>{formatPrice(airTagOneFounder ?? 149.5, 'BRL')}</strong></li>
+              <li>Kit com 4: <s>{formatPrice(airTagKit?.priceBrl ?? 999, 'BRL')}</s> → <strong>{formatPrice(airTagKitFounder ?? 499.5, 'BRL')}</strong></li>
+            </ul>
+            <small>Exclusivo para os 100 primeiros Founder. O AirTag é comprado à parte na Loja. O Apoio em problemas com o voo organiza provas e documentos conforme a Resolução ANAC 400; o Operador não é escritório de advocacia.</small>
+          </div>
 
           <div className="pay-block">
             {!founderCheckoutActive && (
@@ -371,8 +390,8 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
                 <Icon name="info" size={14} /> Pagamento online ainda não está ativo
               </p>
             )}
-            <div className="pay-methods" aria-label="Formas de pagamento do plano Pro Fundador">
-              {paymentsConfig.founder.methods.map((m) => {
+            <div className="pay-methods" aria-label="Formas de pagamento do plano Founder">
+              {paymentsConfig.methods.map((m) => {
                 const url = founderCheckoutUrlFor(m.id);
                 return (
                   <button
@@ -398,13 +417,13 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
 
           <div className="concierge-sep">
             <button type="button" className="btn btn-primary btn-block btn-lg" onClick={() => openConcierge('founder')} data-testid="founder-cta">
-              Solicitar acesso antecipado · Fundador <Icon name="arrowRight" size={18} />
+              Solicitar vaga Founder <Icon name="arrowRight" size={18} />
             </button>
-            <p className="plan-secure"><Icon name="lock" size={14} /> Frete pago pelo cliente · envio a partir do 8º dia corrido (pós-CDC).</p>
+            <p className="plan-secure"><Icon name="lock" size={14} /> Vaga confirmada pelo Concierge antes de qualquer cobrança.</p>
           </div>
 
           <ul className="feature-list feature-list-pro">
-            <li className="feature-lead"><Icon name="check" size={17} /><span>Tudo do plano Pro Anual (incluindo Apoio em problemas com o voo), e mais:</span></li>
+            <li className="feature-lead"><Icon name="check" size={17} /><span>Tudo do Pro Anual, e o benefício exclusivo:</span></li>
             {FOUNDER_HIGHLIGHTS.map((f) => (
               <li key={f.title}><Icon name={f.icon} size={17} /><span><strong>{f.title}</strong><small>{f.text}</small></span></li>
             ))}
@@ -422,12 +441,12 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
 
       <div className="card matrix-card">
         <div className="card-title"><h2>Compare os planos</h2></div>
-        <div className="matrix matrix-4" role="table" aria-label="Comparação entre os planos Gratuito, Pro e Fundador">
+        <div className="matrix matrix-4" role="table" aria-label="Comparação entre os planos Gratuito, Pro e Founder">
           <div className="matrix-row matrix-head" role="row">
             <span role="columnheader">Recurso</span>
             <span role="columnheader">Gratuito</span>
             <span role="columnheader" className="mx-pro">Pro</span>
-            <span role="columnheader" className="mx-pro">Fundador</span>
+            <span role="columnheader" className="mx-pro">Founder</span>
           </div>
           {MATRIX.map((row) => (
             <div className="matrix-row" role="row" key={row.label}>
@@ -444,8 +463,8 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
         <div className="trust-icon"><Icon name="shield" size={26} /></div>
         <div>
           <span className="eyebrow">Metodologia Erro Zero</span>
-          <h2>Conferido antes de emitir. Sem surpresa no embarque.</h2>
-          <p>Cada etapa do Operador de Viagens nasce do mesmo checklist usado em emissões reais: nomes iguais ao passaporte, vistos e conexões, regras de bagagem, cartão de terceiros e confirmação final do valor total antes de pagar.</p>
+          <h2>Conferido antes de emitir.</h2>
+          <p>Nomes, vistos, bagagem e valor total.</p>
           <ul className="trust-points">
             <li><Icon name="check" size={15} /> Nenhuma cobrança sem confirmação explícita</li>
             <li><Icon name="check" size={15} /> Zero coleta de dados de cartão neste site</li>
@@ -466,7 +485,7 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
 
       <aside className="oab-footer" aria-label="Aviso legal" data-testid="oab-disclaimer">
         <p>
-          <strong>Aviso legal:</strong> O Operador de Viagens é uma plataforma de planejamento e apoio em viagens. Não é escritório de advocacia, não presta serviços jurídicos e não substitui a orientação de um advogado. O apoio em problemas com o voo é informativo e organizacional. Eventual análise ou atuação jurídica é realizada exclusivamente por parceiros independentes, sob responsabilidade deles e mediante contratação direta com o cliente. Não garantimos indenização, compensação ou qualquer resultado. Seus dados só são compartilhados com um parceiro mediante o seu consentimento específico.
+          <strong>Aviso legal:</strong> O Operador de Viagens é uma plataforma de planejamento e apoio em viagens. Não é escritório de advocacia, não presta serviços jurídicos e não substitui a orientação de um advogado. O apoio em problemas com o voo é informativo e organizacional, com ajuda para reunir provas e documentos conforme a Resolução ANAC 400. Quando o cliente solicitar, disponibilizamos o contato de um parceiro independente com atendimento sem custo inicial. Eventual análise ou atuação jurídica é realizada exclusivamente por esse parceiro, sob responsabilidade dele e mediante contratação direta com o cliente. Não garantimos indenização, compensação ou qualquer resultado. Seus dados só são compartilhados com um parceiro mediante o seu consentimento específico.
         </p>
       </aside>
 
@@ -478,21 +497,24 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
             </button>
             <span className="eyebrow"><Icon name="concierge" size={14} /> Acesso antecipado · Concierge</span>
             <h2 id="modal-title">
-              {activeTier === 'founder' ? 'Reservar vaga Pro Fundador' : 'Ative seu Operador Pro'}
+              {activeTier === 'founder' ? 'Reservar vaga Founder' : 'Ative seu Operador Pro'}
             </h2>
             <p className="modal-lead">
               {activeTier === 'founder' ? (
                 <>
-                  <strong>Pro Anual Fundador + Rastreador</strong> — <strong>{formatPrice(founderPrice, currency)}/ano</strong>
-                  {currency === 'BRL' && <> (em até 12x de {formatPrice(founderInstallment, 'BRL')} sem juros)</>}.
-                  {' '}Lote limitado a 10 vagas sob demanda, frete pago pelo cliente, envio a partir do 8º dia corrido (pós-CDC) e limite de 1 kit por CPF/assinatura.
+                  <strong>Founder · Pro Anual</strong> — <strong>{formatPrice(founderPrice, currency)}{currency === 'BRL' ? ' à vista' : '/ano'}</strong>
+                  {affiliate && <> (cupom {affiliate.code}: −{affiliate.discountPercent}%, de {formatPrice(prices.annual, currency)})</>}.
+                  {' '}Lote limitado a {paymentsConfig.founder.maxSpots} vagas. Benefício exclusivo: 50% OFF no Apple AirTag da Loja
+                  (1 unidade {formatPrice(airTagOneFounder ?? 149.5, 'BRL')} · kit com 4 {formatPrice(airTagKitFounder ?? 499.5, 'BRL')}).
                 </>
               ) : (
                 <>
                   Plano <strong>Pro {cycleWord}</strong> —{' '}
                   <strong>{formatPrice(cycle === 'monthly' ? prices.monthly : applyAffiliateDiscount(prices.annual, affiliate), currency)}{cycle === 'monthly' ? '/mês' : (currency === 'BRL' ? ' à vista' : '/ano')}</strong>
                   {affiliate && cycle === 'annual' && <> (cupom {affiliate.code}: −{affiliate.discountPercent}%, de {formatPrice(prices.annual, currency)})</>}
-                  {' '}(sem brinde físico). O pagamento online ainda não está ativo: nossa equipe confirma tudo com você antes de qualquer cobrança.
+                  {cycle === 'annual' && <> Inclui Apoio em problemas com o voo.</>}
+                  {' '}O 50% OFF no Apple AirTag é exclusivo dos 100 primeiros Founder.
+                  {' '}O pagamento online ainda não está ativo: nossa equipe confirma tudo com você antes de qualquer cobrança.
                 </>
               )}
             </p>
@@ -500,17 +522,6 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
             {promo.coupon && (
               <div className="promo-pill promo-pill-inline">
                 <Icon name="ticket" size={14} /> Cupom <strong>{promo.coupon}</strong> incluído no pedido
-              </div>
-            )}
-
-            {activeTier === 'founder' && (
-              <div className="field">
-                <label htmlFor="wt">Rastreador preferido (+ porta-tag personalizado)</label>
-                <select id="wt" value={tracker} onChange={(e) => setTracker(e.target.value as TrackerChoice)}>
-                  {paymentsConfig.founder.trackers.map((t) => (
-                    <option key={t.id} value={t.id}>{t.label}</option>
-                  ))}
-                </select>
               </div>
             )}
 
@@ -537,7 +548,7 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
                 </a>
               )}
               {mailUrl && (
-                <a className="btn btn-secondary btn-block" href={mailUrl} onClick={(e) => { if (!validateLead()) e.preventDefault(); }}>
+                <a className="btn btn-secondary btn-block" href={mailUrl} onClick={(e) => { if (!validateLead()) e.preventDefault(); }} data-testid="lead-email">
                   Enviar por e-mail
                 </a>
               )}

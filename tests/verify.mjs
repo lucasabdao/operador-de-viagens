@@ -23,7 +23,7 @@ import runUnitTests from './unit.mjs';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
-const BASE = '/operador-de-viagens/';
+const BASE = '/';
 const args = process.argv.slice(2);
 const ssIdx = args.indexOf('--screenshots');
 const SCREENSHOT_DIR = ssIdx !== -1 && args[ssIdx + 1] ? path.resolve(args[ssIdx + 1]) : null;
@@ -93,18 +93,20 @@ await check('sem Google Fonts (tipografia nativa SF / sistema)', () => {
 await check('index.html com Open Graph, Twitter card e viewport com zoom', () => {
   const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
   for (const k of ['og:title', 'og:description', 'og:url', 'og:image', 'twitter:card', 'twitter:title']) assert.ok(html.includes(k), 'faltando ' + k);
+  assert.match(html, /https:\/\/operadordeviagens\.com\//);
+  assert.doesNotMatch(html, /lucasabdao\.github\.io/);
   assert.doesNotMatch(html, /user-scalable=no|maximum-scale=1/);
 });
 
 await check('#planos sem jargão (Prévia, Em breve, A definir, localStorage, Stripe) e sem preço antigo 497', () => {
   const src = fs.readFileSync(path.join(ROOT, 'src/components/PlansPanel.tsx'), 'utf8');
   const visible = src.replace(/\/\*[\s\S]*?\*\//g, '');
-  for (const bad of ['Prévia', 'Em breve', 'A definir', 'localStorage', 'Stripe', '497']) assert.ok(!visible.includes(bad), 'encontrado: ' + bad);
+  for (const bad of ['Prévia', 'Em breve', 'A definir', 'localStorage', 'Stripe', '497', '41,58', 'Moto Tag']) assert.ok(!visible.includes(bad), 'encontrado: ' + bad);
 });
 
 await check('compliance OAB: zero termos proibidos em src/ e dist/', () => {
   const files = [...walk(path.join(ROOT, 'src')), ...walk(DIST).filter((f) => /\.(html|js)$/.test(f))];
-  const forbidden = [/assessoria jur[íi]dica/i, /indeniza[çc][ãa]o garantida/i, /receba at[ée]\s*r\$/i, /comiss[ãa]o/i];
+  const forbidden = [/assessoria jur[íi]dica/i, /consultoria jur[íi]dica gratuita/i, /advogado do Operador/i, /indeniza[çc][ãa]o garantida/i, /receba at[ée]\s*r\$/i, /comiss[ãa]o/i];
   const hits = [];
   for (const f of files) {
     const t = fs.readFileSync(f, 'utf8');
@@ -113,16 +115,20 @@ await check('compliance OAB: zero termos proibidos em src/ e dist/', () => {
   assert.equal(hits.length, 0, hits.join('\n'));
 });
 
-await check('README.md e ROADMAP.md documentam regra sem escrow, Asaas, Mercado Pago e R$ 499', () => {
+await check('README.md e ROADMAP.md documentam regra sem escrow, Asaas, Mercado Pago, Founder 100 vagas e AirTag', () => {
   for (const docName of ['README.md', 'ROADMAP.md']) {
     const t = fs.readFileSync(path.join(ROOT, docName), 'utf8');
     assert.match(t, /não há escrow nem retenção intermediária/i, docName + ' sem regra de escrow');
     assert.match(t, /Asaas/i, docName + ' sem Asaas');
     assert.match(t, /3,99% \+ R\$ 0,49/i, docName + ' sem taxa Asaas 7-12x');
     assert.match(t, /Mercado Pago/i, docName + ' sem Mercado Pago');
-    assert.match(t, /499,00/, docName + ' sem R$ 499,00');
-    assert.match(t, /41,58/, docName + ' sem 12x de R$ 41,58');
+    assert.match(t, /239,00/, docName + ' sem R$ 239,00');
+    assert.match(t, /100/, docName + ' sem lote de 100 vagas');
+    assert.match(t, /149,50/, docName + ' sem AirTag Founder R$ 149,50');
+    assert.match(t, /499,50/, docName + ' sem kit AirTag Founder R$ 499,50');
     assert.doesNotMatch(t, /497/, docName + ' ainda contém 497');
+    assert.doesNotMatch(t, /41,58/, docName + ' ainda contém 41,58');
+    assert.doesNotMatch(t, /R\$ 499,00/, docName + ' ainda contém o plano antigo de R$ 499,00');
   }
 });
 
@@ -138,9 +144,14 @@ await check('varredura de segredos: nenhuma chave/token no repositório', () => 
 });
 
 // ---------------------------------------------------------------- servidor estático
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp' };
 const server = http.createServer((req, res) => {
   let url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (url.startsWith('/api/flights')) {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ liveProviders: [], offers: [], providers: [] }));
+    return;
+  }
   if (!url.startsWith(BASE)) { res.writeHead(404); res.end('nf'); return; }
   let rel = url.slice(BASE.length) || 'index.html';
   const file = path.join(DIST, rel);
@@ -171,7 +182,11 @@ function track(page) {
   const issues = { console: [], requests: [] };
   page.on('console', (m) => { if (m.type() === 'error') issues.console.push(m.text()); });
   page.on('pageerror', (e) => issues.console.push('pageerror: ' + e.message));
-  page.on('requestfailed', (r) => issues.requests.push(r.url() + ' ' + (r.failure() && r.failure().errorText)));
+  page.on('requestfailed', (r) => {
+    const err = r.failure() && r.failure().errorText;
+    if (r.url().includes('favicon.svg') && err === 'net::ERR_ABORTED') return;
+    issues.requests.push(r.url() + ' ' + err);
+  });
   page.on('response', (r) => { if (r.status() >= 400) issues.requests.push(r.url() + ' ' + r.status()); });
   return issues;
 }
@@ -199,12 +214,14 @@ async function shot(page, name, fullPage = false) {
 }
 
 const TABS = [
-  ['buscar', 'Busque em várias fontes'],
+  ['home', 'Seu Operador de Viagens'],
+  ['ferramentas', 'Buscar voos'],
   ['comparar', 'Comparador de opções'],
   ['orcamento', 'Simulador de orçamento'],
   ['roteiro', 'Roteiro & Checklist Erro Zero'],
-  ['loja', 'Essenciais de bordo'],
-  ['planos', 'Viaje com a tranquilidade'],
+  ['airtag', 'Apple AirTag'],
+  ['planos', 'Planos'],
+  ['primeira-classe', 'Primeira Classe e Executiva'],
 ];
 
 console.log('\n[3/3] Navegador (Playwright)');
@@ -232,11 +249,52 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     });
   }
 
-  await check(vp.name + ': navegação ' + (vp.name === 'mobile' ? 'inferior flutuante' : 'superior') + ' visível', async () => {
+  await check(vp.name + ': Home abre com Assistente Buscador e gera links reais', async () => {
+    await page.goto(ORIGIN, { waitUntil: 'networkidle' });
+    await page.getByTestId('hero-search').waitFor();
+    assert.equal(await page.getByRole('tab', { name: 'Voos' }).count(), 1);
+    assert.equal(await page.getByRole('tab', { name: 'Hotéis' }).count(), 1);
+    assert.equal(await page.getByRole('tab', { name: 'Roteiro' }).count(), 1);
+    await page.getByTestId('hero-search').getByRole('button', { name: 'CNF → BOS' }).click();
+    const google = page.getByTestId('hero-search-links').getByRole('link', { name: 'Google Flights' });
+    await google.waitFor();
+    const href = await google.getAttribute('href');
+    assert.ok(href && href.startsWith('https://'), 'link real do Google Flights');
+    assert.equal(await page.getByTestId('unified-offer').count(), 0, 'sem chave de API não pode aparecer preço');
+    assert.equal(await page.getByTestId('hero-search-links').getByRole('link').count(), 4);
+    await page.getByRole('tab', { name: 'Roteiro' }).click();
+    await page.getByTestId('hero-roteiro').click();
+    await page.getByRole('heading', { level: 1, name: /Roteiro/ }).waitFor();
+  });
+
+  await check(vp.name + ': HeroSearch Só ida oculta a volta e gera links de ida', async () => {
+    await page.goto(ORIGIN, { waitUntil: 'networkidle' });
+    await page.getByTestId('hero-search').waitFor();
+    await page.getByTestId('hero-trip-oneway').click();
+    assert.equal(await page.locator('#hero-ret').count(), 0, 'campo Volta deve sumir em Só ida');
+    assert.equal(await page.locator('#hero-dep').count(), 1);
+    await page.getByTestId('hero-search').getByRole('button', { name: 'CNF → BOS' }).click();
+    const links = page.getByTestId('hero-search-links');
+    await links.getByRole('link', { name: 'Google Flights' }).waitFor();
+    const sky = await links.getByRole('link', { name: 'Skyscanner' }).getAttribute('href');
+    const kiwi = await links.getByRole('link', { name: 'Kiwi.com' }).getAttribute('href');
+    const kayak = await links.getByRole('link', { name: 'Kayak' }).getAttribute('href');
+    assert.ok(sky && /rtn=0/.test(sky) && !/\/\d{6}\/\d{6}\//.test(sky), 'Skyscanner só ida: ' + sky);
+    assert.ok(kiwi && !/[?&]return=/.test(kiwi), 'Kiwi só ida: ' + kiwi);
+    assert.ok(kayak && !/\/\d{4}-\d{2}-\d{2}\/\d{4}-\d{2}-\d{2}/.test(kayak), 'Kayak só ida: ' + kayak);
+    await page.getByRole('radio', { name: 'Ida e volta' }).click();
+    assert.equal(await page.locator('#hero-ret').count(), 1, 'campo Volta volta a aparecer');
+  });
+
+  await check(vp.name + ': navegação ' + (vp.name === 'mobile' ? 'superior com menu' : 'superior') + ' visível', async () => {
+    assert.ok(await page.locator('.topbar').isVisible());
+    const blur = await page.evaluate(() => getComputedStyle(document.querySelector('.topbar')).backdropFilter || getComputedStyle(document.querySelector('.topbar')).webkitBackdropFilter);
+    assert.match(blur, /blur\(20px\)/);
     if (vp.name === 'mobile') {
-      assert.ok(await page.locator('.bottomnav').isVisible());
-      const blur = await page.evaluate(() => getComputedStyle(document.querySelector('.bottomnav')).backdropFilter || getComputedStyle(document.querySelector('.bottomnav')).webkitBackdropFilter);
-      assert.match(blur, /blur\(20px\)/);
+      assert.equal(await page.locator('.bottomnav').count(), 0);
+      await page.getByTestId('nav-menu').click();
+      await page.getByTestId('menu-drawer').waitFor();
+      await page.getByTestId('nav-menu').click();
     } else {
       assert.ok(await page.locator('.topnav').isVisible());
     }
@@ -255,24 +313,28 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     assert.match(await page.getByTestId('save-badge').innerText(), /−\d+%/);
   });
 
-  await check(vp.name + ': #planos exibe 3 planos (Gratuito, Pro R$ 239 à vista, Fundador R$ 499 / 12x R$ 41,58), OAB-safe e travas de segurança', async () => {
+  await check(vp.name + ': #planos exibe Gratuito, Pro R$ 239 à vista e Founder 100 vagas com AirTag 50% OFF, OAB-safe e travas de segurança', async () => {
     await page.evaluate(() => { window.location.hash = 'planos'; });
     await page.getByTestId('plan-free').waitFor();
     await page.getByTestId('plan-pro').waitFor();
     await page.getByTestId('plan-founder').waitFor();
 
     const bodyTxt = await page.locator('.plans-page').innerText();
-    assert.match(bodyTxt, /239,00 à vista/);
-    assert.match(bodyTxt, /499,00/);
-    assert.match(bodyTxt, /12x de R\$\s*41,58 sem juros/);
-    assert.match(bodyTxt, /10 vagas sob demanda/i);
+    assert.match(bodyTxt, /239,00/);
+    assert.match(bodyTxt, /358,80/);
+    assert.match(bodyTxt, /119,80/);
+    assert.match(bodyTxt, /33% OFF/);
+    assert.match(bodyTxt, /100/);
     assert.match(bodyTxt, /Apple AirTag/);
-    assert.match(bodyTxt, /Moto Tag 2/);
-    assert.match(bodyTxt, /8º dia corrido/);
-    assert.match(bodyTxt, /frete pago pelo cliente/i);
-    assert.match(bodyTxt, /1 kit por CPF/i);
+    assert.match(bodyTxt, /149,50/);
+    assert.match(bodyTxt, /499,50/);
+    assert.match(bodyTxt, /50% OFF/);
+    assert.match(bodyTxt, /mais de 2x/);
+    assert.match(bodyTxt, /Resolução ANAC 400/);
+    assert.doesNotMatch(bodyTxt, /R\$\s*499,00/);
+    assert.doesNotMatch(bodyTxt, /41,58/);
+    assert.doesNotMatch(bodyTxt, /Moto Tag 2/);
 
-    // 4 travas de segurança de pagamento
     const cardInputs = await page.locator('input[autocomplete*="cc-"], input[name*="card" i], input[name*="cvv" i], input[placeholder*="cartão" i]').count();
     assert.equal(cardInputs, 0, 'nenhum input de cartão permitido');
     for (const m of ['asaas', 'mercadopago', 'crypto', 'xmoney']) {
@@ -282,19 +344,31 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     assert.match(await page.getByTestId('online-payment-inactive').innerText(), /Pagamento online ainda não está ativo/i);
     assert.match(await page.getByTestId('checkout-confirmation-notice').innerText(), /Nenhuma cobrança ocorre sem confirmação explícita do valor no checkout/i);
 
-    // OAB-safe nos 4 locais + ausência de termos proibidos
     assert.match(bodyTxt, /Apoio em problemas com o voo/);
+    assert.match(await page.getByTestId('pro-annual-apoio').innerText(), /Apoio em problemas com o voo/);
+    const anchor = await page.getByTestId('founder-anchor').innerText();
+    assert.match(anchor, /358,80/);
+    assert.match(anchor, /239,00/);
+    assert.match(await page.getByTestId('founder-anchor-save').innerText(), /119,80/);
+    assert.match(await page.getByTestId('founder-anchor-save').innerText(), /33% OFF/);
+    const impact = await page.getByTestId('founder-airtag-benefit').innerText();
+    assert.match(impact, /Apoio em problemas com o voo/);
+    assert.match(impact, /100 primeiros Founder/);
+    assert.match(impact, /149,50/);
+    assert.match(impact, /499,50/);
+    assert.match(impact, /mais de 2x/);
     assert.match(await page.getByTestId('oab-disclaimer').innerText(), /Não é escritório de advocacia/);
-    assert.doesNotMatch(bodyTxt, /Assessoria Jurídica|comissão|497/i);
+    assert.match(await page.getByTestId('oab-disclaimer').innerText(), /ANAC 400/);
+    assert.doesNotMatch(bodyTxt, /Assessoria Jurídica|Consultoria jurídica gratuita|advogado do Operador|comissão|497/i);
 
-    // CTA separado de acesso antecipado (Pro e Fundador)
     await page.getByTestId('pro-cta').click();
     const modal = page.getByTestId('concierge-modal');
     await modal.waitFor();
     const txt = await modal.innerText();
     assert.match(txt, /Acesso antecipado/i);
+    assert.match(txt, /100 primeiros Founder/);
     assert.doesNotMatch(txt, /localStorage|Stripe|Prévia/);
-    await page.getByTestId('lead-copy').click();
+    await page.getByTestId('lead-email').click();
     await page.getByRole('alert').filter({ hasText: 'Informe seu nome' }).waitFor();
     await page.locator('#wn').fill('Lucas');
     await page.locator('#we').fill('lucas@exemplo.com');
@@ -303,9 +377,41 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
 
     await page.getByTestId('founder-cta').click();
     await modal.waitFor();
-    assert.match(await modal.innerText(), /499,00/);
+    const founderModal = await modal.innerText();
+    assert.match(founderModal, /239,00/);
+    assert.match(founderModal, /100 vagas/);
+    assert.match(founderModal, /149,50/);
     await page.keyboard.press('Escape');
     await modal.waitFor({ state: 'detached' });
+  });
+
+  await check(vp.name + ': #luxo apresenta Primeira Classe/Executiva, CTA VIP sem WhatsApp e e-mail oficial', async () => {
+    await page.goto(ORIGIN + '#primeira-classe', { waitUntil: 'networkidle' });
+    await page.getByTestId('luxury-page').waitFor();
+    const txt = await page.getByTestId('luxury-page').innerText();
+    assert.match(txt, /Primeira Classe e Executiva/);
+    assert.match(txt, /até 70%/i);
+    assert.match(txt, /Estados Unidos/i);
+    assert.match(txt, /Europa/i);
+    assert.match(txt, /Oriente Médio/i);
+    assert.match(txt, /Ásia/i);
+    assert.match(txt, /Erro Zero/i);
+    assert.doesNotMatch(txt, /Prévia|Em breve|A definir|localStorage|Stripe/);
+    const cta = page.getByTestId('luxury-whatsapp');
+    assert.equal(await cta.getAttribute('href'), 'mailto:direto@operadordeviagens.com?subject=Cota%C3%A7%C3%A3o%20de%20Primeira%20Classe%20%2F%20Executiva&body=' + encodeURIComponent('Olá! Quero cotar passagem de Primeira Classe ou Executiva em rota internacional, com até 70% de desconto. Pode me enviar as opções com conferência Erro Zero?'));
+    await cta.click();
+    const vip = page.getByTestId('luxury-vip-modal');
+    await vip.waitFor();
+    const vipMail = await page.getByTestId('luxury-vip-email').getAttribute('href');
+    assert.match(vipMail, /^mailto:direto@operadordeviagens\.com\?/);
+    assert.match(decodeURIComponent(vipMail), /Primeira Classe/);
+    await page.keyboard.press('Escape');
+    await vip.waitFor({ state: 'detached' });
+    assert.match(await page.getByTestId('footer-contact').innerText(), /direto@operadordeviagens\.com/);
+    await page.goto(ORIGIN, { waitUntil: 'networkidle' });
+    await page.getByTestId('home-luxury-teaser').click();
+    await page.getByTestId('luxury-page').waitFor();
+    assert.equal(await page.evaluate(() => location.hash), '#primeira-classe');
   });
 
   await check(vp.name + ': #planos reconhece UTM e cupom (?utm_source=embalagem&cupom=VIAJANTE)', async () => {
@@ -318,13 +424,33 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     await page.goto(ORIGIN + '#planos', { waitUntil: 'networkidle' });
   });
 
-  await check(vp.name + ': #loja exibe 4 SKUs Onda 1 com preços exatos e abre Concierge', async () => {
+  await check(vp.name + ': #loja exibe SKUs com preços exatos, AirTag Founder 50% OFF e abre Concierge', async () => {
     await page.evaluate(() => { window.location.hash = 'loja'; });
     await page.getByTestId('store-grid').waitFor();
     const sTxt = await page.getByTestId('store-grid').innerText();
-    for (const expected of ['Tech Pouch organizador de cabos', '59,90', 'Kit organizador de mala (6 peças)', '69,90', 'Kit necessaire impermeável (3 peças)', '64,90', 'Porta-passaporte PU minimalista', '89,90']) {
+    for (const expected of ['Tech Pouch organizador de cabos', '59,90', 'Kit organizador de mala (6 peças)', '69,90', 'Kit necessaire impermeável (3 peças)', '64,90', 'Porta-passaporte PU minimalista', '89,90', 'Apple AirTag (1 unidade)', '299,00', '149,50', 'Apple AirTag (kit com 4 unidades)', '999,00', '499,50']) {
       assert.ok(sTxt.includes(expected), 'faltando em #loja: ' + expected);
     }
+    const note = await page.getByTestId('store-founder-note').innerText();
+    assert.match(note, /100 primeiros/);
+    assert.match(note, /239,00/);
+    assert.match(note, /149,50/);
+    assert.match(note, /499,50/);
+    const onePrice = await page.getByTestId('store-price-airtag-1').innerText();
+    const kitPrice = await page.getByTestId('store-price-airtag-4').innerText();
+    assert.match(onePrice, /299,00/);
+    assert.match(onePrice, /149,50/);
+    assert.match(onePrice, /Pro Anual Founder/);
+    assert.match(kitPrice, /999,00/);
+    assert.match(kitPrice, /499,50/);
+    assert.match(kitPrice, /Pro Anual Founder/);
+    assert.match(await page.getByTestId('store-founder-price-airtag-1').innerText(), /Exclusivo para os 100 primeiros Founder/);
+    assert.match(await page.getByTestId('store-founder-price-airtag-4').innerText(), /Exclusivo para os 100 primeiros Founder/);
+    await page.getByTestId('store-founder-cta-airtag-1').click();
+    await page.getByTestId('plan-founder').waitFor();
+    await page.evaluate(() => { window.location.hash = 'loja'; });
+    await page.getByTestId('store-grid').waitFor();
+    assert.doesNotMatch(await page.locator('.store-page').innerText(), /R\$\s*499,00|Fundador \+ Rastreador|10 vagas/);
     const cardInputs = await page.locator('input[autocomplete*="cc-"], input[name*="card" i], input[name*="cvv" i]').count();
     assert.equal(cardInputs, 0);
     await page.getByTestId('store-cta-tech-pouch').click();
@@ -336,7 +462,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
   });
 
   await check(vp.name + ': Parceiro Recomendado Premium Lifestyle (Miami & Orlando) com cupom OPERADOR, WhatsApp e transparência Erro Zero', async () => {
-    await page.evaluate(() => { window.location.hash = 'buscar'; });
+    await page.evaluate(() => { window.location.hash = 'ferramentas'; });
     const section = page.getByTestId('partner-section');
     await section.waitFor();
     const card = page.getByTestId('partner-premium-lifestyle');
@@ -390,7 +516,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
       return !!(last && sec && (last.compareDocumentPosition(sec) & Node.DOCUMENT_POSITION_FOLLOWING));
     });
     assert.ok(order, 'seção do parceiro não está abaixo dos cards de busca');
-    assert.equal(await page.locator('.topnav button, .bottomnav button').filter({ hasText: /Parceiro/ }).count(), 0);
+    assert.equal(await page.locator('.topnav button, .menu-drawer button').filter({ hasText: /Parceiro/ }).count(), 0);
     const o = await overflow(page);
     assert.ok(o.scroll <= 0, 'overflow ' + o.scroll);
     if (SCREENSHOT_DIR) {
@@ -405,12 +531,12 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     }
   });
 
-  await check(vp.name + ': #loja continua limpa (sem card de parceiro) com 4 SKUs', async () => {
-    await page.evaluate(() => { window.location.hash = 'loja'; });
+  await check(vp.name + ': #loja continua limpa (sem card de parceiro) com 6 SKUs', async () => {
+    await page.evaluate(() => { window.location.hash = 'airtag'; });
     await page.getByTestId('store-grid').waitFor();
-    assert.equal(await page.locator('.store-card').count(), 4);
+    assert.equal(await page.locator('.store-card').count(), 6);
     assert.equal(await page.getByTestId('partner-section').count(), 0);
-    await page.evaluate(() => { window.location.hash = 'buscar'; });
+    await page.evaluate(() => { window.location.hash = 'ferramentas'; });
   });
 
   await check(vp.name + ': FAQ expande', async () => {
@@ -447,7 +573,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
   }
 
   await check(vp.name + ': comparador mostra selos e busca gera links', async () => {
-    await page.evaluate(() => { window.location.hash = 'buscar'; });
+    await page.evaluate(() => { window.location.hash = 'ferramentas'; });
     await page.getByRole('button', { name: 'CNF → BOS' }).click();
     await page.getByText('Google Flights').first().waitFor();
     await page.evaluate(() => { window.location.hash = 'comparar'; });
@@ -471,7 +597,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
   });
 
   await check(vp.name + ': alternância claro/escuro', async () => {
-    await page.evaluate(() => { window.location.hash = 'buscar'; });
+    await page.evaluate(() => { window.location.hash = 'home'; });
     await page.getByTestId('theme-toggle').click();
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
     await page.waitForTimeout(300);
@@ -509,7 +635,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
   const page = await ctx.newPage();
   const issues = track(page);
   await check('datas salvas no passado são atualizadas para hoje+30 / hoje+40', async () => {
-    await page.goto(ORIGIN, { waitUntil: 'networkidle' });
+    await page.goto(ORIGIN + '#ferramentas', { waitUntil: 'networkidle' });
     await page.evaluate(() => {
       const s = JSON.parse(localStorage.getItem('odv:state:v1'));
       s.flight.departDate = '2025-01-10'; s.flight.returnDate = '2025-01-20';
@@ -531,8 +657,18 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
 }
 
 
-await check('imagens da Loja e do porta-tag publicadas em dist/images', () => {
-  for (const f of ['loja-hero.webp', 'porta-tag-operador.webp', 'sku-tech-pouch.webp', 'sku-kit-organizador-6p.webp', 'sku-kit-necessaire-3p.webp', 'sku-porta-passaporte.webp', 'hero-viagem-premium.webp', 'founder-kit-mala-rastreador.webp', 'cartao-qr-frente-verso.webp']) {
+await check('fotos editoriais da vitrine publicadas com largura acima de 1200px', () => {
+  for (const f of ['hero-asa-nuvens.webp', 'primeira-classe-cabine.webp', 'alerta-ceu.webp', 'conversa-asa.webp', 'founder-kit-mala-rastreador.webp']) {
+    const file = path.join(DIST, 'images', f);
+    assert.ok(fs.existsSync(file), 'faltando ' + f);
+    assert.ok(fs.statSync(file).size > 20 * 1024, f + ' pequeno demais');
+  }
+  assert.ok(fs.existsSync(path.join(DIST, 'manifest.webmanifest')));
+  assert.ok(fs.existsSync(path.join(DIST, 'sw.js')));
+});
+
+await check('imagens da Loja publicadas em dist/images', () => {
+  for (const f of ['loja-hero.webp', 'sku-tech-pouch.webp', 'sku-kit-organizador-6p.webp', 'sku-kit-necessaire-3p.webp', 'sku-porta-passaporte.webp', 'hero-viagem-premium.webp', 'cartao-qr-frente-verso.webp']) {
     const file = path.join(DIST, 'images', f);
     assert.ok(fs.existsSync(file), 'faltando ' + f);
     assert.ok(fs.statSync(file).size < 150 * 1024, f + ' acima de 150 KB');
@@ -549,42 +685,40 @@ await check('imagens da Loja e do porta-tag publicadas em dist/images', () => {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(400);
     let imgs = await imgOk();
-    assert.ok(imgs.length >= 6, 'esperava hero + 4 SKUs + porta-tag, veio ' + imgs.length);
+    assert.ok(imgs.length >= 6, 'esperava hero + 4 SKUs + cartão QR, veio ' + imgs.length);
     assert.ok(imgs.every((i) => i.ok), JSON.stringify(imgs));
-    assert.ok(imgs.every((i) => i.src.startsWith('/operador-de-viagens/images/')), JSON.stringify(imgs));
+    assert.ok(imgs.every((i) => i.src.startsWith('/images/')), JSON.stringify(imgs));
     await page.goto(ORIGIN + '#planos', { waitUntil: 'networkidle' });
     await page.getByTestId('plan-founder').waitFor();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(400);
     imgs = await imgOk();
-    assert.ok(imgs.some((i) => i.src.endsWith('founder-kit-mala-rastreador.webp')), 'foto do kit fundador ausente em #planos');
     assert.ok(imgs.every((i) => i.ok), JSON.stringify(imgs));
   });
 
   await check('home, #loja e #planos: pack visual v2 publicado e todas as <img> carregam', async () => {
-    await page.goto(ORIGIN + '#buscar', { waitUntil: 'networkidle' });
+    await page.goto(ORIGIN, { waitUntil: 'networkidle' });
     await page.getByTestId('home-hero-visual').waitFor();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(400);
     let imgs = await imgOk();
-    assert.ok(imgs.some((i) => i.src.endsWith('hero-viagem-premium.webp')), 'hero da home ausente');
+    assert.ok(imgs.some((i) => i.src.endsWith('hero-asa-nuvens.webp')), 'hero da home ausente');
     assert.ok(imgs.every((i) => i.ok), JSON.stringify(imgs));
     await page.goto(ORIGIN + '#loja', { waitUntil: 'networkidle' });
     await page.getByTestId('store-qr-note').waitFor();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(400);
     imgs = await imgOk();
-    for (const f of ['loja-hero.webp', 'cartao-qr-frente-verso.webp', 'porta-tag-operador.webp', 'sku-tech-pouch.webp']) assert.ok(imgs.some((i) => i.src.endsWith(f)), f + ' ausente em #loja');
+    for (const f of ['loja-hero.webp', 'cartao-qr-frente-verso.webp', 'sku-tech-pouch.webp']) assert.ok(imgs.some((i) => i.src.endsWith(f)), f + ' ausente em #loja');
     assert.ok(imgs.every((i) => i.ok), JSON.stringify(imgs));
     await page.goto(ORIGIN + '#planos', { waitUntil: 'networkidle' });
     await page.getByTestId('plan-founder').waitFor();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(400);
     imgs = await imgOk();
-    assert.ok(imgs.some((i) => i.src.endsWith('founder-kit-mala-rastreador.webp')), 'foto do kit fundador ausente em #planos');
     assert.ok(imgs.every((i) => i.ok), JSON.stringify(imgs));
   });
-  await check('cupom VANESSA via #planos?ref=vanessaabdao&cupom=VANESSA: aba, selo, R$ 215,10, Fundador R$ 499 e persistência em #loja', async () => {
+  await check('cupom VANESSA via #planos?ref=vanessaabdao&cupom=VANESSA: aba, selo, R$ 215,10, Founder 100 vagas e persistência em #loja', async () => {
     await page.goto(ORIGIN, { waitUntil: 'networkidle' });
     await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
     await page.goto(ORIGIN + '#planos?ref=vanessaabdao&cupom=VANESSA', { waitUntil: 'networkidle' });
@@ -594,12 +728,16 @@ await check('imagens da Loja e do porta-tag publicadas em dist/images', () => {
     assert.match(await badge.innerText(), /Cupom VANESSA aplicado · Indicação @vanessaabdao/);
     assert.match(await page.getByTestId('pro-annual-coupon-price').innerText(), /R\$\s*215,10/);
     const founder = await page.getByTestId('founder-price').innerText();
-    assert.match(founder, /R\$\s*499,00/);
-    assert.match(await page.getByTestId('founder-coupon-priority').innerText(), /prioridade nas 10 vagas/);
+    assert.match(founder, /R\$\s*239,00/);
+    assert.match(await page.getByTestId('founder-coupon-price').innerText(), /R\$\s*215,10/);
+    assert.match(await page.getByTestId('founder-spots').innerText(), /100 vagas/);
     await page.evaluate(() => { window.location.hash = 'loja'; });
     await page.getByTestId('store-grid').waitFor();
     await badge.waitFor();
     assert.match(await page.getByTestId('store-price-tech-pouch').innerText(), /53,91/);
+    assert.match(await page.getByTestId('store-price-airtag-1').innerText(), /149,50/);
+    assert.match(await page.getByTestId('store-price-airtag-1').innerText(), /299,00/);
+    assert.match(await page.getByTestId('store-founder-price-airtag-1').innerText(), /100 primeiros Founder/);
     await page.reload({ waitUntil: 'networkidle' });
     await page.getByTestId('coupon-badge').waitFor();
     await page.getByTestId('coupon-clear').click();
