@@ -6,7 +6,7 @@ import { Icon } from './icons';
 import { buildFlightAlerts, flightFormReady } from '../lib/alerts';
 import { carLinks, flightLinks, hotelLinks, type LauncherLink } from '../lib/links';
 import { AIRPORT_BY_IATA } from '../data/airports';
-import { formatDateBR, nightsBetween, todayISO } from '../lib/format';
+import { addDaysISO, formatDateBR, nightsBetween, todayISO } from '../lib/format';
 
 interface Props {
   state: AppState;
@@ -113,12 +113,20 @@ export default function SearchPanel({ state, setState }: Props) {
             <div className="grid-2">
               <div className="field">
                 <label htmlFor="dep">Data de ida</label>
-                <input id="dep" type="date" min={today} value={f.departDate} onChange={(e) => setFlight({ departDate: e.target.value })} />
+                <input id="dep" type="date" min={today} value={f.departDate} onChange={(e) => {
+                  const departDate = e.target.value;
+                  const patch: Partial<FlightForm> = { departDate };
+                  if (departDate && (!f.returnDate || f.returnDate < departDate)) patch.returnDate = addDaysISO(departDate, 7);
+                  setFlight(patch);
+                }} />
               </div>
               {f.tripType === 'round' && (
                 <div className="field">
                   <label htmlFor="ret">Data de volta</label>
-                  <input id="ret" type="date" min={f.departDate || today} value={f.returnDate} onChange={(e) => setFlight({ returnDate: e.target.value })} />
+                  <input id="ret" type="date" min={f.departDate || today} value={f.returnDate} onChange={(e) => {
+                    const v = e.target.value;
+                    setFlight({ returnDate: v && f.departDate && v < f.departDate ? f.departDate : v });
+                  }} />
                 </div>
               )}
             </div>
@@ -161,11 +169,19 @@ export default function SearchPanel({ state, setState }: Props) {
             <div className="grid-2">
               <div className="field">
                 <label htmlFor="cin">Check-in</label>
-                <input id="cin" type="date" min={today} value={h.checkin} onChange={(e) => setHotel({ checkin: e.target.value })} />
+                <input id="cin" type="date" min={today} value={h.checkin} onChange={(e) => {
+                  const checkin = e.target.value;
+                  const patch: Partial<HotelForm> = { checkin };
+                  if (checkin && (!h.checkout || h.checkout <= checkin)) patch.checkout = addDaysISO(checkin, 3);
+                  setHotel(patch);
+                }} />
               </div>
               <div className="field">
                 <label htmlFor="cout">Check-out</label>
-                <input id="cout" type="date" min={h.checkin || today} value={h.checkout} onChange={(e) => setHotel({ checkout: e.target.value })} />
+                <input id="cout" type="date" min={h.checkin || today} value={h.checkout} onChange={(e) => {
+                  const v = e.target.value;
+                  setHotel({ checkout: v && h.checkin && v <= h.checkin ? addDaysISO(h.checkin, 1) : v });
+                }} />
               </div>
             </div>
             <div className="steppers">

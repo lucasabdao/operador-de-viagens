@@ -39,6 +39,8 @@ export interface FlightSearchQuery {
   returnDate: string;
   tripType: TripType;
   adults: number;
+  children: number;
+  infants: number;
   cabin: Cabin;
   currency: string;
 }
@@ -118,6 +120,13 @@ export function airlineDisplayName(value: string): string {
   return raw;
 }
 
+/** Inteiro >= 0 limitado a max; ausente ou inválido vira 0. */
+function clampCount(raw: string | null, max: number): number {
+  const n = Math.floor(Number(raw || '0'));
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return Math.min(max, n);
+}
+
 const IATA = /^[A-Z]{3}$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -127,13 +136,15 @@ export function parseFlightQuery(params: URLSearchParams): FlightSearchQuery | n
   const departDate = params.get('departDate') || '';
   const tripType = params.get('tripType') === 'oneway' ? 'oneway' : 'round';
   const returnDate = tripType === 'oneway' ? '' : (params.get('returnDate') || '');
-  const adults = Math.max(1, Number(params.get('adults') || '1') || 1);
+  const adults = Math.min(9, Math.max(1, Math.floor(Number(params.get('adults') || '1')) || 1));
+  const children = clampCount(params.get('children'), 8);
+  const infants = Math.min(clampCount(params.get('infants'), 4), adults);
   const cabinRaw = params.get('cabin') || 'economy';
   const cabin: Cabin = cabinRaw === 'business' || cabinRaw === 'premium' ? cabinRaw : 'economy';
   const currency = (params.get('currency') || 'BRL').toUpperCase();
   if (!IATA.test(origin) || !IATA.test(destination) || !ISO_DATE.test(departDate)) return null;
   if (tripType === 'round' && !ISO_DATE.test(returnDate)) return null;
-  return { origin, destination, departDate, returnDate, tripType, adults, cabin, currency };
+  return { origin, destination, departDate, returnDate, tripType, adults, children, infants, cabin, currency };
 }
 
 export function queryToFlightForm(query: FlightSearchQuery): FlightForm {
@@ -144,8 +155,8 @@ export function queryToFlightForm(query: FlightSearchQuery): FlightForm {
     departDate: query.departDate,
     returnDate: query.returnDate,
     adults: query.adults,
-    children: 0,
-    infants: 0,
+    children: query.children || 0,
+    infants: query.infants || 0,
     cabin: query.cabin,
     currency: query.currency === 'USD' ? 'USD' : 'BRL',
     thirdPartyCard: false,

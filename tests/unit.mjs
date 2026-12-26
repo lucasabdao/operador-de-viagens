@@ -769,5 +769,55 @@ export default async function runUnitTests(load) {
     assert.match(src, /<details/);
   });
 
+
+  await test('passageiros: children e infants chegam ao SearchApi e separam o cache', async () => {
+    const parsed = offers.parseFlightQuery(new URLSearchParams('origin=CNF&destination=BOS&departDate=2027-02-10&returnDate=2027-02-20&tripType=round&adults=2&children=1&infants=1'));
+    assert.equal(parsed.children, 1);
+    assert.equal(parsed.infants, 1);
+    const defaults = offers.parseFlightQuery(new URLSearchParams('origin=CNF&destination=BOS&departDate=2027-02-10&returnDate=2027-02-20'));
+    assert.equal(defaults.children, 0);
+    assert.equal(defaults.infants, 0);
+    const clamped = offers.parseFlightQuery(new URLSearchParams('origin=CNF&destination=BOS&departDate=2027-02-10&returnDate=2027-02-20&adults=1&children=20&infants=9'));
+    assert.equal(clamped.children, 8);
+    assert.equal(clamped.infants, 1, 'bebês de colo não passam do número de adultos');
+    const links = offers.providerLinksFor(parsed);
+    const kiwi = links.find((p) => p.id === 'kiwi');
+    assert.match(kiwi.url, /children=1/);
+    assert.match(kiwi.url, /infants=1/);
+
+    const fn = await load('/functions/api/flights.ts');
+    const calls = [];
+    const original = globalThis.fetch;
+    const originalCaches = globalThis.caches;
+    const store = new Map();
+    globalThis.caches = { default: {
+      match: async (req) => { const hit = store.get(req.url); return hit ? hit.clone() : undefined; },
+      put: async (req, res) => { store.set(req.url, res.clone()); },
+    } };
+    globalThis.fetch = async (input) => {
+      calls.push(new URL(String(input)));
+      return Response.json({ best_flights: [{ price: 3300, total_duration: 600, flights: [{ airline: 'Azul', departure_airport: { time: '2027-02-10 10:00' } }] }] });
+    };
+    try {
+      const base = 'https://example.com/api/flights?origin=CNF&destination=BOS&departDate=2027-02-10&returnDate=2027-02-20&tripType=round&adults=2';
+      await fn.onRequestGet({ request: new Request(base + '&children=1&infants=1'), env: { SEARCHAPI_KEY: 'k' } });
+      const sa = calls.find((u) => u.hostname === 'www.searchapi.io');
+      assert.equal(sa.searchParams.get('adults'), '2');
+      assert.equal(sa.searchParams.get('children'), '1');
+      assert.equal(sa.searchParams.get('infants_on_lap'), '1');
+      await fn.onRequestGet({ request: new Request(base + '&children=1&infants=1'), env: { SEARCHAPI_KEY: 'k' } });
+      assert.equal(calls.length, 1, 'mesma composição usa o cache');
+      await fn.onRequestGet({ request: new Request(base), env: { SEARCHAPI_KEY: 'k' } });
+      assert.equal(calls.length, 2, 'outra composição de passageiros não reaproveita o cache');
+      const plain = calls[1];
+      assert.equal(plain.searchParams.get('children'), null);
+      assert.equal(plain.searchParams.get('infants_on_lap'), null);
+      assert.equal(store.size, 2);
+    } finally {
+      globalThis.fetch = original;
+      if (originalCaches === undefined) delete globalThis.caches; else globalThis.caches = originalCaches;
+    }
+  });
+
   return { passed, failures };
 }

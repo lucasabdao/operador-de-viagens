@@ -334,6 +334,91 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     assert.equal(await page.locator('#hero-ret').count(), 1, 'campo Volta volta a aparecer');
   });
 
+  await check(vp.name + ': seletor compacto de passageiros e hóspedes na Home', async () => {
+    await page.goto(ORIGIN, { waitUntil: 'networkidle' });
+    const hero = page.getByTestId('hero-search');
+    await hero.waitFor();
+    const trigger = page.getByTestId('hero-pax-trigger');
+    assert.match(await trigger.innerText(), /1 passageiro/);
+    assert.equal(await page.getByTestId('hero-pax-panel').count(), 0, 'painel fechado por padrão');
+    await trigger.click();
+    const panel = page.getByTestId('hero-pax-panel');
+    await panel.waitFor();
+    await panel.getByRole('button', { name: 'Aumentar Adultos' }).click();
+    await panel.getByRole('button', { name: 'Aumentar Crianças' }).click();
+    await panel.getByRole('button', { name: 'Aumentar Bebês de colo' }).click();
+    assert.match(await trigger.innerText(), /2 adultos · 1 criança · 1 bebê/);
+    const box = await panel.boundingBox();
+    assert.ok(box && box.x >= 0 && box.x + box.width <= vp.width + 1, 'painel cabe na largura da tela');
+    if (SCREENSHOT_DIR) {
+      fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+      await hero.screenshot({ path: path.join(SCREENSHOT_DIR, 'pax-' + vp.name + '.png') });
+    }
+    await panel.getByRole('button', { name: 'Concluir' }).click();
+    assert.equal(await page.getByTestId('hero-pax-panel').count(), 0);
+    const seen = [];
+    const onReq = (req) => { if (req.url().includes('/api/flights')) seen.push(req.url()); };
+    page.on('request', onReq);
+    await hero.getByRole('button', { name: 'CNF → BOS' }).click();
+    await page.waitForTimeout(500);
+    page.off('request', onReq);
+    assert.ok(seen.some((u) => /[?&]adults=2(&|$)/.test(u) && /[?&]children=1(&|$)/.test(u) && /[?&]infants=1(&|$)/.test(u)), 'busca envia adultos, crianças e bebês: ' + seen.join(' '));
+    await hero.getByRole('tab', { name: 'Hotéis' }).click();
+    const guests = page.getByTestId('hero-guests-trigger');
+    assert.match(await guests.innerText(), /2 hóspedes · 1 quarto/);
+    await guests.click();
+    const gp = page.getByTestId('hero-guests-panel');
+    await gp.waitFor();
+    await gp.getByRole('button', { name: 'Aumentar Quartos' }).click();
+    await gp.getByRole('button', { name: 'Aumentar Crianças' }).click();
+    assert.match(await guests.innerText(), /3 hóspedes · 2 quartos/);
+    await gp.getByRole('button', { name: 'Concluir' }).click();
+    await hero.getByRole('tab', { name: 'Voos' }).click();
+  });
+
+  await check(vp.name + ': datas Ida/Volta da Home não se sobrepõem e Volta nunca fica antes da Ida', async () => {
+    await page.goto(ORIGIN, { waitUntil: 'networkidle' });
+    const hero = page.getByTestId('hero-search');
+    await hero.waitFor();
+    const card = await hero.boundingBox();
+    const ida = page.locator('#hero-dep');
+    const volta = page.locator('#hero-ret');
+    const idaBox = await ida.boundingBox();
+    const voltaBox = await volta.boundingBox();
+    assert.ok(idaBox && voltaBox && card, 'campos de data visíveis');
+    assert.ok(idaBox.x + idaBox.width <= voltaBox.x + 0.5, 'Ida e Volta não podem se sobrepor: ' + JSON.stringify({ idaBox, voltaBox }));
+    assert.ok(voltaBox.x + voltaBox.width <= card.x + card.width + 0.5, 'Volta não pode vazar do card: ' + JSON.stringify({ voltaBox, card }));
+    const o = await overflow(page);
+    assert.ok(o.scroll <= 0, 'overflow horizontal ' + o.scroll);
+    await ida.fill('2027-03-27');
+    await volta.fill('2027-03-11');
+    const ret = await volta.inputValue();
+    const dep = await ida.inputValue();
+    assert.equal(dep, '2027-03-27');
+    assert.ok(ret >= dep, 'Volta (' + ret + ') não pode ficar antes da Ida (' + dep + ')');
+    await ida.fill('2027-04-10');
+    const ret2 = await volta.inputValue();
+    assert.ok(ret2 >= '2027-04-10', 'mudar a Ida para depois da Volta deve avançar a Volta: ' + ret2);
+    assert.equal(await volta.getAttribute('min'), '2027-04-10');
+    if (SCREENSHOT_DIR) await hero.screenshot({ path: path.join(SCREENSHOT_DIR, 'dates-' + vp.name + '.png') });
+    await hero.getByRole('tab', { name: 'Hotéis' }).click();
+    const cin = page.locator('#hero-cin');
+    const cout = page.locator('#hero-cout');
+    await cin.fill('2027-05-20');
+    await cout.fill('2027-05-12');
+    const co = await cout.inputValue();
+    assert.ok(co > '2027-05-20', 'Check-out deve ficar depois do Check-in: ' + co);
+    await cin.fill('2027-06-15');
+    const co2 = await cout.inputValue();
+    assert.ok(co2 > '2027-06-15', 'avançar Check-in deve avançar Check-out: ' + co2);
+    const cinBox = await cin.boundingBox();
+    const coutBox = await cout.boundingBox();
+    const card2 = await hero.boundingBox();
+    assert.ok(cinBox.x + cinBox.width <= coutBox.x + 0.5, 'Check-in e Check-out não podem se sobrepor');
+    assert.ok(coutBox.x + coutBox.width <= card2.x + card2.width + 0.5, 'Check-out não pode vazar do card');
+    await hero.getByRole('tab', { name: 'Voos' }).click();
+  });
+
   await check(vp.name + ': navegação ' + (vp.name === 'mobile' ? 'superior com menu' : 'superior') + ' visível', async () => {
     assert.ok(await page.locator('.topbar').isVisible());
     const blur = await page.evaluate(() => getComputedStyle(document.querySelector('.topbar')).backdropFilter || getComputedStyle(document.querySelector('.topbar')).webkitBackdropFilter);

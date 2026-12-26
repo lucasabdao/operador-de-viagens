@@ -41,7 +41,7 @@ function edgeCache(): CacheLike | null {
   return store && store.default ? store.default : null;
 }
 
-const CACHE_PARAMS = ['origin', 'destination', 'departDate', 'returnDate', 'tripType', 'adults', 'cabin', 'currency'];
+const CACHE_PARAMS = ['origin', 'destination', 'departDate', 'returnDate', 'tripType', 'adults', 'children', 'infants', 'cabin', 'currency'];
 
 function cacheKeyFor(query: FlightSearchQuery, requestUrl: string): Request {
   const url = new URL('/api/flights', requestUrl);
@@ -52,6 +52,8 @@ function cacheKeyFor(query: FlightSearchQuery, requestUrl: string): Request {
     returnDate: query.returnDate,
     tripType: query.tripType,
     adults: String(query.adults),
+    children: String(query.children || 0),
+    infants: String(query.infants || 0),
     cabin: query.cabin,
     currency: query.currency,
   };
@@ -176,6 +178,8 @@ async function fetchSearchApiOffers(query: FlightSearchQuery, key: string, fallb
     adults: String(query.adults),
     api_key: key,
   });
+  if (query.children > 0) params.set('children', String(query.children));
+  if (query.infants > 0) params.set('infants_on_lap', String(query.infants));
   if (roundTrip) params.set('return_date', query.returnDate);
   const payload = await readJson('https://www.searchapi.io/api/v1/search?' + params.toString());
   return normalizeSearchApi(payload, query, fallbackLink);

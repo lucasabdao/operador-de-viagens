@@ -1172,3 +1172,48 @@ input[type='date']::-webkit-calendar-picker-indicator, input[type='time']::-webk
 .unified-external summary:hover { color: rgba(255,255,255,.85); }
 .unified-external .provider-panel { margin-top: 8px; }
 .unified-offer-link { justify-self: start; }
+
+/* Seletor compacto de passageiros / hóspedes no Assistente Buscador */
+.pax { position: relative; }
+.pax-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; min-height: 46px; padding: 0 16px;
+  border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08); color: #fff;
+  font-size: 15px; font-weight: 500; cursor: pointer; text-align: left;
+}
+.pax-trigger[aria-expanded="true"] { border-color: rgba(255, 255, 255, 0.4); }
+.pax-caret { width: 8px; height: 8px; border-right: 1.5px solid rgba(255, 255, 255, 0.7); border-bottom: 1.5px solid rgba(255, 255, 255, 0.7); transform: translateY(-2px) rotate(45deg); flex: none; }
+.pax-trigger[aria-expanded="true"] .pax-caret { transform: translateY(2px) rotate(225deg); }
+.pax-panel {
+  position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; right: 0;
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 8px 14px 12px; border-radius: 18px;
+  background: rgba(22, 22, 24, 0.96); border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+}
+.pax-panel .stepper { padding: 10px 0; border: 0; border-radius: 0; background: transparent; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.pax-panel .stepper-label { color: #fff; }
+.pax-panel .stepper small { color: rgba(255, 255, 255, 0.55); }
+.pax-panel .stepper-ctrl button { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.22); color: #fff; }
+.pax-panel .stepper-ctrl span { color: #fff; }
+.pax-note { margin: 8px 0 0; font-size: 12px; color: rgba(255, 255, 255, 0.6); }
+.pax-done { align-self: flex-end; margin-top: 10px; border: 0; background: transparent; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; padding: 6px 4px; }
+
+/* iOS Safari: inputs de data têm largura intrínseca grande e vazam da coluna */
+.hero-search-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.hero-search-row.is-oneway { grid-template-columns: minmax(0, 1fr); }
+.hero-search-row > *, .grid-2 > * { min-width: 0; max-width: 100%; }
+input[type="date"] {
+  width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box;
+  -webkit-appearance: none; appearance: none; display: block;
+}
+input[type="date"]::-webkit-date-and-time-value { text-align: left; min-width: 0; margin: 0; }
+@media (max-width: 430px) {
+  .field input[type="date"], .hero-search .field input[type="date"] { padding-left: 10px; padding-right: 8px; font-size: 14px; }
+  input[type="date"]::-webkit-calendar-picker-indicator { margin-left: 2px; padding: 0; }
+}
+@media (max-width: 640px) {
+  .hero-search-airports { grid-template-columns: minmax(0, 1fr); }
+}

@@ -9,6 +9,8 @@ export function flightQueryFromForm(form: FlightForm): FlightSearchQuery {
     returnDate: form.tripType === 'oneway' ? '' : form.returnDate,
     tripType: form.tripType,
     adults: form.adults,
+    children: form.children,
+    infants: form.infants,
     cabin: form.cabin,
     currency: form.currency,
   };
@@ -23,6 +25,8 @@ export async function compareFlights(form: FlightForm): Promise<FlightSearchResp
     departDate: query.departDate,
     tripType: query.tripType,
     adults: String(query.adults),
+    children: String(query.children || 0),
+    infants: String(query.infants || 0),
     cabin: query.cabin,
     currency: query.currency,
   });
