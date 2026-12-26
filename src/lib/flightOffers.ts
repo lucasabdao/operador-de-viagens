@@ -99,13 +99,22 @@ export const AIRLINE_NAMES: Record<string, string> = {
   WS: 'WestJet',
   EY: 'Etihad',
   SQ: 'Singapore Airlines',
+  DT: 'TAAG Angola Airlines',
 };
 
-/** Troca a sigla pelo nome completo; nomes já por extenso passam direto. */
+/** Variações de nome que as fontes devolvem e que devem aparecer padronizadas. */
+const AIRLINE_ALIASES: Record<string, string> = {
+  COPA: 'Copa Airlines',
+  GOL: 'GOL',
+  'TAP AIR PORTUGAL': 'TAP Air Portugal',
+};
+
+/** Troca a sigla pelo nome completo e padroniza variações conhecidas; os demais nomes passam direto. */
 export function airlineDisplayName(value: string): string {
   const raw = (value || '').trim();
   const code = raw.toUpperCase();
   if (/^[A-Z0-9]{2}$/.test(code) && AIRLINE_NAMES[code]) return AIRLINE_NAMES[code];
+  if (AIRLINE_ALIASES[code]) return AIRLINE_ALIASES[code];
   return raw;
 }
 

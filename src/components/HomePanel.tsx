@@ -66,7 +66,7 @@ export default function HomePanel({ state, setState, onGoPlans, onGoLuxo, onGoAi
           <Reveal className="bento-card">
             <img src={BASE + 'images/primeira-classe-servico.webp'} alt="" width={1600} height={2844} loading="lazy" />
             <h3>Apoio em problemas com o voo</h3>
-            <p>Orientação prática e encaminhamento para parceiro independente sem custo inicial.</p>
+            <p>Atendimento direto com advogado parceiro dedicado aos membros em casos de atraso, cancelamento ou bagagem.</p>
           </Reveal>
           <Reveal className="bento-card">
             <img src={BASE + 'images/conversa-asa.webp'} alt="" width={2400} height={1600} loading="lazy" />

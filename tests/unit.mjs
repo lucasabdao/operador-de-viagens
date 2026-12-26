@@ -627,7 +627,12 @@ export default async function runUnitTests(load) {
     const expected = { LA: 'LATAM', JJ: 'LATAM', G3: 'GOL', AD: 'Azul', TP: 'TAP Air Portugal', KL: 'KLM', AF: 'Air France', AA: 'American Airlines', DL: 'Delta', UA: 'United', B6: 'JetBlue', CM: 'Copa Airlines', AV: 'Avianca', IB: 'Iberia', LH: 'Lufthansa', BA: 'British Airways', AC: 'Air Canada', AM: 'Aeroméxico', AR: 'Aerolíneas Argentinas', EK: 'Emirates', QR: 'Qatar Airways', TK: 'Turkish Airlines', LX: 'SWISS', AZ: 'ITA Airways', UX: 'Air Europa', '2Z': 'Voepass', H2: 'SKY Airline', JA: 'JetSMART', NK: 'Spirit', WN: 'Southwest', AS: 'Alaska Airlines', F9: 'Frontier', WS: 'WestJet', EY: 'Etihad', SQ: 'Singapore Airlines' };
     for (const [code, name] of Object.entries(expected)) assert.equal(offers.airlineDisplayName(code), name, code);
     assert.equal(offers.airlineDisplayName('la'), 'LATAM');
-    assert.equal(offers.airlineDisplayName('Tap Air Portugal'), 'Tap Air Portugal');
+    assert.equal(offers.airlineDisplayName('Tap Air Portugal'), 'TAP Air Portugal');
+    assert.equal(offers.airlineDisplayName('TAP Air Portugal'), 'TAP Air Portugal');
+    assert.equal(offers.airlineDisplayName('COPA'), 'Copa Airlines');
+    assert.equal(offers.airlineDisplayName('Gol'), 'GOL');
+    assert.equal(offers.airlineDisplayName('GOL'), 'GOL');
+    assert.equal(offers.airlineDisplayName('DT'), 'TAAG Angola Airlines');
     assert.equal(offers.airlineDisplayName('ZZ'), 'ZZ');
     const travel = offers.normalizeTravelpayouts({ data: [
       { price: 3000, airline: 'G3', departure_at: '2027-03-10T09:15:00-03:00', duration: 760, transfers: 1, link: '/search/a' },

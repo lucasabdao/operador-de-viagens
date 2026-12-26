@@ -41,7 +41,7 @@ const FREE_FEATURES = [
 ];
 
 const APOIO_TEXT =
-  'Se o seu voo atrasar, for cancelado, tiver embarque negado ou a bagagem for extraviada, ajudamos você a organizar provas e documentos conforme a Resolução ANAC 400 e a entender os próximos passos. Quando você solicitar, disponibilizamos o contato de um parceiro independente com atendimento sem custo inicial. O Operador de Viagens não é escritório de advocacia e não presta serviços jurídicos. Nenhum resultado ou indenização é garantido.';
+  'Se o seu voo atrasar, for cancelado, tiver embarque negado ou a bagagem for extraviada, ajudamos você a organizar provas e documentos conforme a Resolução ANAC 400 e a entender os próximos passos. Atendimento direto com advogado parceiro dedicado aos membros em casos de atraso, cancelamento ou bagagem. O Operador de Viagens não é escritório de advocacia e não presta serviços jurídicos. Nenhum resultado ou indenização é garantido.';
 
 const PRO_FEATURES: { icon: IconName; title: string; text: string }[] = [
   { icon: 'bell', title: 'Alertas de queda', text: 'Aviso quando o preço cair.' },
@@ -82,13 +82,13 @@ const MATRIX: { label: string; free: Cell; pro: Cell; founder: Cell }[] = [
   { label: 'Busca ao vivo e câmbio automático', free: false, pro: true, founder: true },
   { label: 'Alertas de queda de preço (e-mail e WhatsApp)', free: false, pro: true, founder: true },
   { label: 'Concierge de emissão Erro Zero', free: false, pro: true, founder: true },
-  { label: 'Apoio em problemas com o voo e indicação de parceiro independente', free: false, pro: 'Pro Anual', founder: 'Incluído' },
+  { label: 'Apoio em problemas com o voo com advogado parceiro dedicado aos membros', free: false, pro: 'Pro Anual', founder: 'Incluído' },
   { label: '50% OFF no Apple AirTag da Loja (1 un. R$ 149,50 · kit 4 R$ 499,50)', free: false, pro: false, founder: '100 primeiros' },
 ];
 
 const FAQ: { q: string; a: string }[] = [
   { q: 'O gratuito continua?', a: 'Sim. Busca, alertas, comparador, orçamento e roteiro seguem grátis.' },
-  { q: 'Como funciona o apoio em problemas com o voo?', a: 'No Pro Anual e no Founder, o Concierge ajuda a reunir provas e documentos conforme a Resolução ANAC 400. Quando você solicitar, disponibilizamos o contato de um parceiro independente com atendimento sem custo inicial. O Operador de Viagens não é escritório de advocacia e não presta serviços jurídicos. Nenhum resultado ou indenização é garantido.' },
+  { q: 'Como funciona o apoio em problemas com o voo?', a: 'No Pro Anual e no Founder, o Concierge ajuda a reunir provas e documentos conforme a Resolução ANAC 400. Atendimento direto com advogado parceiro dedicado aos membros em casos de atraso, cancelamento ou bagagem. O Operador de Viagens não é escritório de advocacia e não presta serviços jurídicos. Nenhum resultado ou indenização é garantido.' },
   { q: 'Quem tem 50% OFF no Apple AirTag?', a: 'Os 100 primeiros Founder, no Pro Anual à vista de R$ 239,00. 1 unidade R$ 149,50. Kit com 4 R$ 499,50. Compra à parte na Loja.' },
   { q: 'Como funciona o Founder?', a: '100 primeiros no Pro Anual à vista. Em vez de R$ 358,80, R$ 239,00 (33% OFF). Inclui Apoio em problemas com o voo e 50% OFF no Apple AirTag. Só o desconto do kit já supera mais de 2x o valor da anuidade.' },
   { q: 'O checkout já está ativo?', a: 'Ainda não. Os botões de cobrança ficam desabilitados. Nenhum dado de cartão é coletado neste site.' },
@@ -291,7 +291,7 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
               <Icon name="shield" size={16} />
               <div>
                 <strong>Apoio em problemas com o voo</strong>
-                <small>Benefício do Pro Anual: organização de provas e documentos conforme a Resolução ANAC 400. Quando você solicitar, contato de parceiro independente com atendimento sem custo inicial. O Operador não é escritório de advocacia.</small>
+                <small>Benefício do Pro Anual: organização de provas e documentos conforme a Resolução ANAC 400. Atendimento direto com advogado parceiro dedicado aos membros em casos de atraso, cancelamento ou bagagem. O Operador não é escritório de advocacia.</small>
               </div>
             </div>
           )}
@@ -485,7 +485,7 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
 
       <aside className="oab-footer" aria-label="Aviso legal" data-testid="oab-disclaimer">
         <p>
-          <strong>Aviso legal:</strong> O Operador de Viagens é uma plataforma de planejamento e apoio em viagens. Não é escritório de advocacia, não presta serviços jurídicos e não substitui a orientação de um advogado. O apoio em problemas com o voo é informativo e organizacional, com ajuda para reunir provas e documentos conforme a Resolução ANAC 400. Quando o cliente solicitar, disponibilizamos o contato de um parceiro independente com atendimento sem custo inicial. Eventual análise ou atuação jurídica é realizada exclusivamente por esse parceiro, sob responsabilidade dele e mediante contratação direta com o cliente. Não garantimos indenização, compensação ou qualquer resultado. Seus dados só são compartilhados com um parceiro mediante o seu consentimento específico.
+          <strong>Aviso legal:</strong> O Operador de Viagens é uma plataforma de planejamento e apoio em viagens. Não é escritório de advocacia, não presta serviços jurídicos e não substitui a orientação de um advogado. O apoio em problemas com o voo é informativo e organizacional, com ajuda para reunir provas e documentos conforme a Resolução ANAC 400. Quando o cliente solicitar, há atendimento direto com advogado parceiro dedicado aos membros em casos de atraso, cancelamento ou bagagem. Eventual análise ou atuação jurídica é realizada exclusivamente por esse advogado parceiro, sob responsabilidade dele e mediante contratação direta com o cliente. Não garantimos indenização, compensação ou qualquer resultado. Seus dados só são compartilhados com um parceiro mediante o seu consentimento específico.
         </p>
       </aside>
 
