@@ -952,5 +952,56 @@ export default async function runUnitTests(load) {
     });
   }
 
+
+  // ------------------------------------------------ robô: idioma, membro e voz
+  {
+    const chat = await load('/src/lib/operadorChat.ts');
+    await test('robô: lang en é reconhecido e pt é o padrão', () => {
+      assert.equal(chat.parseChatLang({ lang: 'en' }), 'en');
+      assert.equal(chat.parseChatLang({ lang: 'pt' }), 'pt');
+      assert.equal(chat.parseChatLang({}), 'pt');
+      assert.match(chat.languageInstruction('en'), /Reply in English/);
+      assert.match(chat.languageInstruction('pt'), /português do Brasil/);
+      assert.match(chat.OPERADOR_SYSTEM_PROMPT, /inglês/);
+    });
+    await test('robô: código de membro confere sem diferenciar maiúsculas', () => {
+      assert.equal(chat.verifyMemberCode('fundador-vip', 'FUNDADOR-VIP, OUTRO'), true);
+      assert.equal(chat.verifyMemberCode('  FUNDADOR-VIP ', 'abc,fundador-vip'), true);
+      assert.equal(chat.verifyMemberCode('errado', 'FUNDADOR-VIP'), false);
+      assert.equal(chat.verifyMemberCode('', 'FUNDADOR-VIP'), false);
+      assert.equal(chat.verifyMemberCode('FUNDADOR-VIP', undefined), false);
+      assert.equal(chat.isMemberVerifyRequest({ action: 'verify_member' }), true);
+      assert.equal(chat.readMemberCode({ memberCode: ' abc ' }), 'abc');
+    });
+    await test('robô: markdown é removido antes da fala', () => {
+      const spoken = chat.stripMarkdownForSpeech('**Checklist**\n## Antes\n- Nomes `iguais`\nVeja [planos](#planos)');
+      assert.equal(spoken, 'Checklist Antes Nomes iguais Veja planos');
+      assert.doesNotMatch(spoken, /[*#`]/);
+    });
+    await test('robô: prompt continua público e sem dados pessoais', () => {
+      assert.doesNotMatch(chat.OPERADOR_SYSTEM_PROMPT + chat.languageInstruction('en'), /Vanessa|\bDom\b|Daniel|Malden|Boston|Chief of Staff|\/workspace|travel-tools|SearchApi|Travelpayouts/i);
+    });
+
+    const fn = await load('/functions/api/chat.ts');
+    const post = (body) => new Request('https://example.com/api/chat', { method: 'POST', body: JSON.stringify(body) });
+    await test('robô API: verify_member aceita código válido e recusa inválido', async () => {
+      const env = { MEMBER_ACCESS_CODES: 'FUNDADOR-VIP' };
+      const ok = await fn.onRequest({ request: post({ action: 'verify_member', memberCode: 'fundador-vip' }), env });
+      assert.deepEqual(await ok.json(), { valid: true });
+      const bad = await fn.onRequest({ request: post({ action: 'verify_member', memberCode: 'nope' }), env });
+      assert.deepEqual(await bad.json(), { valid: false });
+    });
+    await test('robô API: lang en entra na instrução de sistema', async () => {
+      const calls = [];
+      const env = { AI: { run: async (model, input) => { calls.push(input); return { response: 'Check the names.' }; } } };
+      const res = await fn.onRequest({ request: post({ lang: 'en', messages: [{ role: 'user', content: 'What should I check?' }] }), env });
+      const body = await res.json();
+      assert.equal(res.status, 200);
+      assert.equal(body.lang, 'en');
+      assert.equal(body.reply, 'Check the names.');
+      assert.match(calls[0].messages[0].content, /Reply in English/);
+    });
+  }
+
   return { passed, failures };
 }
