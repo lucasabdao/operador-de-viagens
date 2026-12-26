@@ -70,6 +70,10 @@ function walk(dir, out = []) {
 await check('dist/ gerado pelo build', () => {
   assert.ok(fs.existsSync(path.join(DIST, 'index.html')), 'rode npm run build antes');
   assert.ok(fs.existsSync(path.join(DIST, 'favicon.svg')));
+  assert.ok(fs.existsSync(path.join(DIST, 'og-image.jpg')));
+  assert.ok(fs.existsSync(path.join(DIST, '_headers')));
+  assert.ok(fs.existsSync(path.join(DIST, '_redirects')));
+  assert.ok(fs.existsSync(path.join(DIST, 'theme-init.js')));
 });
 
 await check('nenhum emoji na interface (componentes e App)', () => {
@@ -92,8 +96,26 @@ await check('sem Google Fonts (tipografia nativa SF / sistema)', () => {
 
 await check('index.html com Open Graph, Twitter card e viewport com zoom', () => {
   const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
-  for (const k of ['og:title', 'og:description', 'og:url', 'og:image', 'twitter:card', 'twitter:title']) assert.ok(html.includes(k), 'faltando ' + k);
+  for (const k of ['og:title', 'og:description', 'og:url', 'og:image', 'twitter:card', 'twitter:title', 'twitter:description', 'twitter:image', 'theme-color']) {
+    assert.ok(html.includes(k), 'faltando ' + k);
+  }
+  assert.match(html, /twitter:card" content="summary_large_image"/);
+  assert.match(html, /og-image\.jpg/);
+  assert.match(html, /og:image:width" content="1200"/);
+  assert.match(html, /og:image:height" content="630"/);
   assert.doesNotMatch(html, /user-scalable=no|maximum-scale=1/);
+  assert.doesNotMatch(html, /%SITE_URL%|%BASE_URL%/);
+});
+
+await check('base GitHub Pages: assets e favicon sob /operador-de-viagens/', () => {
+  const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+  assert.match(html, /\/operador-de-viagens\/favicon\.svg/);
+  assert.match(html, /\/operador-de-viagens\/assets\//);
+  assert.match(html, /https:\/\/lucasabdao\.github\.io\/operador-de-viagens\//);
+  const headers = fs.readFileSync(path.join(DIST, '_headers'), 'utf8');
+  for (const h of ['X-Content-Type-Options', 'Referrer-Policy', 'X-Frame-Options', 'Content-Security-Policy']) {
+    assert.ok(headers.includes(h), 'faltando header ' + h);
+  }
 });
 
 await check('#planos sem jargão (Prévia, Em breve, A definir, localStorage, Stripe) e sem preço antigo 497', () => {

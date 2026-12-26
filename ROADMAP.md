@@ -5,8 +5,8 @@ Guia prático para evoluir este MVP estático (GitHub Pages) para um produto Saa
 ---
 
 ## Estado Atual (v0 — MVP + Onda 2)
-- **Live:** `https://lucasabdao.github.io/operador-de-viagens/`
-- **Stack:** Vite + React + TypeScript com CSS próprio (design system Apple + Tesla, tema escuro padrão e modo claro), hospedado gratuitamente no GitHub Pages.
+- **Live:** `https://lucasabdao.github.io/operador-de-viagens/` (GitHub Pages). Produção no domínio próprio: `https://operadordeviagens.com.br/` via Cloudflare Pages — ver `DEPLOY_CLOUDFLARE.md`.
+- **Stack:** Vite + React + TypeScript com CSS próprio (design system Apple + Tesla, tema escuro padrão e modo claro). GitHub Pages usa base `/operador-de-viagens/`; Cloudflare Pages usa base `/`.
 - **O que já entrega:**
   - Buscador multi-fonte (Voos, Hotéis, Carros) com 139 aeroportos e deep links preenchidos (incluindo `tfs` protobuf no Google Flights).
   - Motor automático de alertas **Erro Zero** (visto EUA mesmo em trânsito, eTA/visto Canadá, cartão de terceiros, bebês de colo, self-transfer).

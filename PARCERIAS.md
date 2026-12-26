@@ -33,9 +33,11 @@ O Lote Fundador inclui hardware (rastreador + porta-tag). Por isso o cupom não 
 - Cupom: `VANESSA`
 - Indicação: `ref=vanessaabdao`
 - Instagram: https://www.instagram.com/vanessaabdao
-- Link oficial: https://lucasabdao.github.io/operador-de-viagens/#planos?ref=vanessaabdao&cupom=VANESSA
+- Link oficial (domínio próprio): https://operadordeviagens.com.br/#planos?ref=vanessaabdao&cupom=VANESSA
+- Enquanto o DNS não apontar para o Cloudflare Pages, o mesmo caminho funciona em https://lucasabdao.github.io/operador-de-viagens/#planos?ref=vanessaabdao&cupom=VANESSA
 
 ## Cartão QR Code (encarte)
 
 - Cupom: `VIAJANTE`
-- Link: https://lucasabdao.github.io/operador-de-viagens/?utm_source=embalagem&cupom=VIAJANTE#planos
+- Link (domínio próprio): https://operadordeviagens.com.br/?utm_source=embalagem&cupom=VIAJANTE#planos
+- Enquanto o DNS não apontar para o Cloudflare Pages, o mesmo caminho funciona em https://lucasabdao.github.io/operador-de-viagens/?utm_source=embalagem&cupom=VIAJANTE#planos

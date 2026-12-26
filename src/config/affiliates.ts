@@ -6,6 +6,8 @@
  *  Para adicionar um novo influenciador, acrescente um item em `affiliates`.
  *  A interface, o rastreamento (?ref= / ?cupom=) e as mensagens do Concierge
  *  leem esta lista automaticamente.
+ *  Os links oficiais usam a origem atual + BASE_URL, então acompanham o
+ *  domínio em que o app estiver publicado.
  *
  *  Regras comerciais (definidas pelo Lucas):
  *   - Desconto para o cliente: 10% no Pro Anual e nos SKUs da #loja.
@@ -13,6 +15,8 @@
  *     a margem do hardware é preservada; o cupom dá prioridade nas 10 vagas.
  *   - Remuneração do parceiro: ver PARCERIAS.md.
  */
+
+import { publicAppUrl } from '../lib/site';
 
 export interface Affiliate {
   /** Código do cupom, sempre em maiúsculas. */
@@ -39,7 +43,7 @@ export const affiliates: Affiliate[] = [
     name: 'Vanessa Abdão',
     handle: '@vanessaabdao',
     profileUrl: 'https://www.instagram.com/vanessaabdao',
-    officialLink: 'https://lucasabdao.github.io/operador-de-viagens/#planos?ref=vanessaabdao&cupom=VANESSA',
+    officialLink: publicAppUrl('#planos?ref=vanessaabdao&cupom=VANESSA'),
     discountPercent: 10,
     kind: 'influencer',
   },
@@ -47,7 +51,7 @@ export const affiliates: Affiliate[] = [
     code: 'VIAJANTE',
     ref: 'viajante',
     name: 'Cartão QR Code (encarte na embalagem)',
-    officialLink: 'https://lucasabdao.github.io/operador-de-viagens/?utm_source=embalagem&cupom=VIAJANTE#planos',
+    officialLink: publicAppUrl('?utm_source=embalagem&cupom=VIAJANTE#planos'),
     discountPercent: 10,
     kind: 'qr-insert',
   },

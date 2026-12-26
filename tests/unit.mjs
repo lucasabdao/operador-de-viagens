@@ -286,6 +286,7 @@ export default async function runUnitTests(load) {
 
 
   const aff = await load('/src/config/affiliates.ts');
+  const site = await load('/src/lib/site.ts');
   console.log('\n[unidade] Parceiros e cupons de afiliados');
   await test('affiliates: VANESSA (piloto @vanessaabdao) e VIAJANTE (cartão QR) configurados', () => {
     const v = aff.findByCode('vanessa');
@@ -293,10 +294,25 @@ export default async function runUnitTests(load) {
     assert.equal(v.ref, 'vanessaabdao');
     assert.equal(v.handle, '@vanessaabdao');
     assert.equal(v.profileUrl, 'https://www.instagram.com/vanessaabdao');
-    assert.equal(v.officialLink, 'https://lucasabdao.github.io/operador-de-viagens/#planos?ref=vanessaabdao&cupom=VANESSA');
+    assert.equal(v.officialLink, site.publicAppUrl('#planos?ref=vanessaabdao&cupom=VANESSA'));
+    assert.match(v.officialLink, /#planos\?ref=vanessaabdao&cupom=VANESSA$/);
     assert.equal(v.discountPercent, 10);
-    assert.ok(aff.findByCode('VIAJANTE'));
+    const qr = aff.findByCode('VIAJANTE');
+    assert.ok(qr);
+    assert.equal(qr.officialLink, site.publicAppUrl('?utm_source=embalagem&cupom=VIAJANTE#planos'));
     assert.equal(aff.couponBadgeText(v), 'Cupom VANESSA aplicado · Indicação @vanessaabdao');
+  });
+  await test('links oficiais usam origem atual + BASE_URL (domínio próprio ou GitHub Pages)', () => {
+    assert.equal(site.publicSiteBaseUrl('https://operadordeviagens.com.br', '/'), 'https://operadordeviagens.com.br/');
+    assert.equal(site.publicSiteBaseUrl('https://operadordeviagens.com', '/'), 'https://operadordeviagens.com/');
+    assert.equal(
+      site.publicSiteBaseUrl('https://lucasabdao.github.io', '/operador-de-viagens/'),
+      'https://lucasabdao.github.io/operador-de-viagens/',
+    );
+    assert.equal(
+      site.publicSiteBaseUrl('https://operadordeviagens.com.br', '/') + '#planos?ref=vanessaabdao&cupom=VANESSA',
+      'https://operadordeviagens.com.br/#planos?ref=vanessaabdao&cupom=VANESSA',
+    );
   });
   await test('atribuição: lê ref e cupom antes do hash (?ref=...&cupom=...#planos), sem diferenciar maiúsculas', () => {
     assert.deepEqual(aff.parseAttribution('?ref=vanessaabdao&cupom=VANESSA', '#planos'), { code: 'VANESSA', ref: 'vanessaabdao' });
