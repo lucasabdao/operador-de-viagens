@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import AnacCalculatorModal from './AnacCalculatorModal';
 import type { AppState } from '../types';
 import { Icon, XLogo, type IconName } from './icons';
 import {
@@ -113,6 +114,7 @@ function MethodIcon({ id }: { id: PaymentMethodId }) {
 export default function PlansPanel({ setState, onStart, promo, affiliate = null }: Props) {
   const [cycle, setCycle] = useState<BillingCycle>('annual');
   const [currency, setCurrency] = useState<PriceCurrency>(paymentsConfig.defaultCurrency);
+  const [anacOpen, setAnacOpen] = useState(false);
   const [modal, setModal] = useState<{ tier: PlanTier; method: PaymentMethodId | null } | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -342,7 +344,21 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
           </ul>
         </article>
 
+        <section className="separate-cost" data-testid="separate-cost">
+          <h3>Quanto custaria contratar separado</h3>
+          <ul>
+            <li><span>Buscador de tarifas e alertas de queda</span><strong>R$ 192 a R$ 550/ano</strong></li>
+            <li><span>Proteção anual para problemas de voo</span><strong>R$ 229 a R$ 469/ano</strong></li>
+            <li><span>Desconto de 50% no Apple AirTag (1 un.)</span><strong>R$ 149,50</strong></li>
+          </ul>
+          <p className="separate-cost-total">
+            <span>Mais de R$ 570/ano separado</span>
+            <strong>R$ 239/ano no Lote Fundador (12x R$ 19,92)</strong>
+          </p>
+        </section>
+
         <article className="plan plan-founder" data-testid="plan-founder">
+          <p className="founder-guarantee" data-testid="founder-guarantee">Lote Fundador · 100 vagas com preço congelado · 7 dias de garantia incondicional</p>
           <span className="plan-badge plan-badge-founder"><Icon name="award" size={13} /> Founder · 100 vagas</span>
           <header className="plan-head">
             <h2>Founder</h2>
@@ -481,6 +497,7 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
             <p>{item.a}</p>
           </details>
         ))}
+        <button type="button" className="anac-inline-trigger" data-testid="plans-anac-trigger" onClick={() => setAnacOpen(true)}>Simular direitos ANAC</button>
       </div>
 
       <aside className="oab-footer" aria-label="Aviso legal" data-testid="oab-disclaimer">
@@ -488,6 +505,8 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
           <strong>Aviso legal:</strong> O Operador de Viagens é uma plataforma de planejamento e apoio em viagens. Não é escritório de advocacia, não presta serviços jurídicos e não substitui a orientação de um advogado. O apoio em problemas com o voo é informativo e organizacional, com ajuda para reunir provas e documentos conforme a Resolução ANAC 400. Quando o cliente solicitar, há atendimento direto com advogado parceiro dedicado aos membros em casos de atraso, cancelamento ou bagagem. Eventual análise ou atuação jurídica é realizada exclusivamente por esse advogado parceiro, sob responsabilidade dele e mediante contratação direta com o cliente. Não garantimos indenização, compensação ou qualquer resultado. Seus dados só são compartilhados com um parceiro mediante o seu consentimento específico.
         </p>
       </aside>
+
+      <AnacCalculatorModal open={anacOpen} onClose={() => setAnacOpen(false)} onGoPlans={() => { setAnacOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
 
       {modal && (
         <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setModal(null); }}>

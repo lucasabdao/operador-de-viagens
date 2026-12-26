@@ -1295,3 +1295,68 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; min-width: 0
 /* Resultados: selo único e contexto de preço */
 .unified-badge { align-self: flex-start; margin-top: 4px; font-size: 11px; letter-spacing: .02em; color: #000; background: #f5f5f7; border-radius: 999px; padding: 2px 8px; font-weight: 600; }
 .unified-price-context { margin: 6px 0 0; font-size: 13px; color: rgba(255, 255, 255, 0.72); }
+
+/* Home: âncora de valor Founder + link discreto do simulador */
+.plan-installments { color: #a1a1aa; font-size: 14px; }
+.plan-value-line { font-size: 14px !important; line-height: 1.45; }
+.bento-link {
+  display: inline-block; margin: 14px 24px 0; padding: 0 0 2px;
+  border: 0; border-bottom: 1px solid currentColor; background: transparent;
+  color: #1d1d1f; font-size: 14px; font-weight: 500; cursor: pointer;
+}
+
+/* Simulador ANAC */
+.anac-backdrop {
+  position: fixed; inset: 0; z-index: 1100; display: flex; align-items: center; justify-content: center;
+  padding: 20px; background: rgba(0, 0, 0, 0.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.anac-sheet {
+  width: min(460px, 100%); max-height: calc(100dvh - 40px); overflow: auto;
+  background: #141416; color: #f5f5f7; border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 24px; padding: 20px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+}
+:root[data-theme='light'] .anac-sheet { background: #fff; color: #111; border-color: rgba(0, 0, 0, 0.08); }
+.anac-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.anac-head small { font-size: 12px; opacity: 0.6; letter-spacing: 0.02em; }
+.anac-head h2 { margin: 2px 0 0; font-size: 26px; letter-spacing: -0.03em; }
+.anac-close { border: 0; background: rgba(127, 127, 127, 0.16); color: inherit; width: 32px; height: 32px; border-radius: 50%; font-size: 20px; line-height: 1; cursor: pointer; flex: none; }
+.anac-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.anac-pills button {
+  border: 1px solid rgba(127, 127, 127, 0.35); background: transparent; color: inherit;
+  border-radius: 999px; padding: 8px 13px; font-size: 13px; cursor: pointer;
+}
+.anac-pills button.active { background: #f5f5f7; color: #000; border-color: #f5f5f7; }
+:root[data-theme='light'] .anac-pills button.active { background: #111; color: #fff; border-color: #111; }
+.anac-rights { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; }
+.anac-rights li { padding: 11px 0; border-bottom: 1px solid rgba(127, 127, 127, 0.18); font-size: 15px; line-height: 1.4; }
+.anac-rights li:last-child { border-bottom: 0; }
+.anac-cta { margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(127, 127, 127, 0.2); display: flex; flex-direction: column; gap: 12px; }
+.anac-cta p { margin: 0; font-size: 14px; line-height: 1.45; }
+.anac-cta-btn { width: 100%; min-width: 0; }
+.anac-cta small { font-size: 12px; line-height: 1.4; opacity: 0.6; }
+@media (max-width: 640px) {
+  .anac-backdrop { align-items: flex-end; padding: 0; }
+  .anac-sheet { width: 100%; max-height: 92dvh; border-radius: 24px 24px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); }
+}
+
+/* Planos: quanto custaria separado + garantia */
+.separate-cost {
+  grid-column: 1 / -1; padding: 22px; border-radius: 22px;
+  border: 1px solid var(--hairline); background: var(--surface-2);
+}
+.separate-cost h3 { margin: 0 0 12px; font-size: 20px; letter-spacing: -0.02em; }
+.separate-cost ul { list-style: none; margin: 0; padding: 0; }
+.separate-cost li { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--hairline); font-size: 14px; }
+.separate-cost li span { color: var(--text-2); }
+.separate-cost li strong { font-weight: 600; white-space: nowrap; }
+.separate-cost-total { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin: 14px 0 0; font-size: 15px; }
+.separate-cost-total span { color: var(--muted); }
+.separate-cost-total strong { font-weight: 600; }
+.founder-guarantee {
+  display: inline-block; margin: 0 0 10px; padding: 5px 10px; border-radius: 999px;
+  border: 1px solid var(--hairline-strong); font-size: 12px; color: var(--text-2);
+}
+.anac-inline-trigger {
+  margin-top: 14px; padding: 0 0 2px; border: 0; border-bottom: 1px solid currentColor;
+  background: transparent; color: inherit; font-size: 14px; cursor: pointer;
+}

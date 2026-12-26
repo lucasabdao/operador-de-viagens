@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import type { AppState } from '../types';
 import { luxuryMailtoUrl, luxuryWhatsAppUrl } from '../config/payments';
 import HeroSearch from './HeroSearch';
 import Reveal from './Reveal';
+import AnacCalculatorModal from './AnacCalculatorModal';
 
 interface Props {
   state: AppState;
@@ -18,6 +20,7 @@ export default function HomePanel({ state, setState, onGoPlans, onGoLuxo, onGoAi
   const waUrl = luxuryWhatsAppUrl();
   const mailUrl = luxuryMailtoUrl();
   const luxoHref = waUrl ?? mailUrl ?? '#primeira-classe';
+  const [anacOpen, setAnacOpen] = useState(false);
 
   return (
     <div className="showcase" data-testid="home-showcase">
@@ -67,6 +70,7 @@ export default function HomePanel({ state, setState, onGoPlans, onGoLuxo, onGoAi
             <img src={BASE + 'images/primeira-classe-servico.webp'} alt="" width={1600} height={2844} loading="lazy" />
             <h3>Apoio em problemas com o voo</h3>
             <p>Atendimento direto com advogado parceiro dedicado aos membros em casos de atraso, cancelamento ou bagagem.</p>
+            <button type="button" className="bento-link" data-testid="home-anac-trigger" onClick={() => setAnacOpen(true)}>Simular direitos do voo</button>
           </Reveal>
           <Reveal className="bento-card">
             <img src={BASE + 'images/conversa-asa.webp'} alt="" width={2400} height={1600} loading="lazy" />
@@ -87,8 +91,9 @@ export default function HomePanel({ state, setState, onGoPlans, onGoLuxo, onGoAi
             <p className="plan-anchor" data-testid="landing-founder-anchor">
               <s>R$ 358,80</s>
               <strong>R$ 239/ano</strong>
+              <span className="plan-installments">12x de R$ 19,92</span>
             </p>
-            <p>50% OFF no Apple AirTag no anual à vista.</p>
+            <p className="plan-value-line" data-testid="home-founder-value">Com 50% off no AirTag (economiza R$ 149,50), o 1º ano sai na prática por R$ 89,50. Lote Fundador limitado a 100 vagas · 7 dias de garantia.</p>
             <button type="button" className="btn-tesla btn-tesla-solid" onClick={onGoPlans} data-testid="home-cta-pro">Assinar Founder</button>
           </Reveal>
           <Reveal className="plan-tile">
@@ -112,6 +117,7 @@ export default function HomePanel({ state, setState, onGoPlans, onGoLuxo, onGoAi
           </div>
         </Reveal>
       </section>
+      <AnacCalculatorModal open={anacOpen} onClose={() => setAnacOpen(false)} onGoPlans={onGoPlans} />
     </div>
   );
 }

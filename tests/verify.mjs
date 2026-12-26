@@ -484,6 +484,79 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     assert.match(await origin.inputValue(), /KEF/);
   });
 
+  await check(vp.name + ': Home limpa: simulador ANAC abre, troca cenários e leva ao Lote Fundador', async () => {
+    await page.goto(ORIGIN, { waitUntil: 'networkidle' });
+    await page.getByTestId('home-showcase').waitFor();
+    const o = await overflow(page);
+    assert.ok(o.scroll <= 0, 'Home com overflow horizontal ' + o.scroll);
+    const value = await page.getByTestId('home-founder-value').innerText();
+    assert.match(value, /R\$ 89,50/);
+    assert.match(value, /7 dias de garantia/);
+    assert.match(await page.getByTestId('landing-founder-anchor').innerText(), /12x de R\$ 19,92/);
+    assert.match(await page.getByTestId('home-bento').innerText(), /Atendimento direto com advogado parceiro dedicado aos membros/);
+    assert.equal(await page.getByTestId('anac-modal').count(), 0);
+    await page.getByTestId('home-anac-trigger').click();
+    const modal = page.getByTestId('anac-modal');
+    await modal.waitFor();
+    const box = await modal.boundingBox();
+    assert.ok(box && box.x >= -0.5 && box.x + box.width <= vp.width + 0.5, 'modal cabe na tela');
+    const rights = page.getByTestId('anac-rights');
+    assert.match(await rights.innerText(), /Alimentação adequada/);
+    await page.getByTestId('anac-scenario-delay-4').click();
+    assert.match(await rights.innerText(), /hospedagem com transporte/);
+    await page.getByTestId('anac-scenario-cancel').click();
+    assert.match(await rights.innerText(), /Reacomodação imediata/);
+    await page.getByTestId('anac-scenario-baggage').click();
+    assert.match(await rights.innerText(), /RIB/);
+    assert.doesNotMatch(await modal.innerText(), /Assessoria Jurídica|Consultoria jurídica gratuita|advogado do Operador/i);
+    const ov = await overflow(page);
+    assert.ok(ov.scroll <= 0, 'modal com overflow horizontal ' + ov.scroll);
+    if (SCREENSHOT_DIR) {
+      fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+      await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'anac-' + vp.name + '.png') });
+    }
+    await page.keyboard.press('Escape');
+    await modal.waitFor({ state: 'detached' });
+    await page.getByTestId('home-anac-trigger').click();
+    await modal.waitFor();
+    await page.getByTestId('anac-close').click();
+    await modal.waitFor({ state: 'detached' });
+    await page.getByTestId('home-anac-trigger').click();
+    await modal.waitFor();
+    await page.getByTestId('anac-backdrop').click({ position: { x: 5, y: 5 } });
+    await modal.waitFor({ state: 'detached' });
+    await page.getByTestId('home-anac-trigger').click();
+    await modal.waitFor();
+    assert.match(await page.getByTestId('anac-founder-cta').innerText(), /Garantir Lote Fundador \(R\$ 239\/ano\)/);
+    await page.getByTestId('anac-founder-cta').click();
+    await modal.waitFor({ state: 'detached' });
+    await page.getByRole('heading', { level: 1, name: /Planos/ }).waitFor();
+  });
+
+  await check(vp.name + ': Planos mostra Quanto custaria contratar separado, garantia de 7 dias e simulador ANAC', async () => {
+    await page.goto(ORIGIN + '#planos', { waitUntil: 'networkidle' });
+    const block = page.getByTestId('separate-cost');
+    await block.waitFor();
+    const txt = await block.innerText();
+    assert.match(txt, /Quanto custaria contratar separado/);
+    assert.match(txt, /R\$ 192 a R\$ 550\/ano/);
+    assert.match(txt, /R\$ 229 a R\$ 469\/ano/);
+    assert.match(txt, /R\$ 149,50/);
+    assert.match(txt, /Mais de R\$ 570\/ano separado/);
+    assert.match(txt, /R\$ 239\/ano no Lote Fundador \(12x R\$ 19,92\)/);
+    assert.match(await page.getByTestId('founder-guarantee').innerText(), /Lote Fundador · 100 vagas com preço congelado · 7 dias de garantia incondicional/);
+    const o = await overflow(page);
+    assert.ok(o.scroll <= 0, 'Planos com overflow horizontal ' + o.scroll);
+    assert.equal(o.wide.length, 0, 'elementos fora da tela: ' + o.wide.join(', '));
+    if (SCREENSHOT_DIR) await block.screenshot({ path: path.join(SCREENSHOT_DIR, 'separate-cost-' + vp.name + '.png') });
+    await page.getByTestId('plans-anac-trigger').click();
+    const modal = page.getByTestId('anac-modal');
+    await modal.waitFor();
+    await page.getByTestId('anac-founder-cta').click();
+    await modal.waitFor({ state: 'detached' });
+    assert.match(page.url(), /#planos/);
+  });
+
   await check(vp.name + ': navegação ' + (vp.name === 'mobile' ? 'superior com menu' : 'superior') + ' visível', async () => {
     assert.ok(await page.locator('.topbar').isVisible());
     const blur = await page.evaluate(() => getComputedStyle(document.querySelector('.topbar')).backdropFilter || getComputedStyle(document.querySelector('.topbar')).webkitBackdropFilter);
