@@ -1,0 +1,4 @@
+# O app usa rotas por hash (#buscar, #planos, #loja).
+# Sem 404.html na raiz, o Cloudflare Pages já devolve index.html para caminhos sem arquivo.
+# Não use /* /index.html 200: no Pages as regras de _redirects valem mesmo quando o arquivo estático existe,
+# o que impediria o carregamento de JS, CSS, imagens e do favicon.

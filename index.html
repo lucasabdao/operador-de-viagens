@@ -2,36 +2,34 @@
 <html lang="pt-BR" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
+    <link rel="apple-touch-icon" href="%BASE_URL%favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#000000" />
     <meta name="color-scheme" content="dark light" />
     <meta name="description" content="Operador de Viagens: busque voos, hotéis e carros em várias fontes, receba alertas Erro Zero, compare cotações, simule o orçamento e monte seu roteiro." />
-    <link rel="canonical" href="https://lucasabdao.github.io/operador-de-viagens/" />
+    <link rel="canonical" href="%SITE_URL%" />
 
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:site_name" content="Operador de Viagens" />
     <meta property="og:title" content="Operador de Viagens — Planeje com erro zero" />
     <meta property="og:description" content="Busque voos, hotéis e carros em várias fontes, receba alertas Erro Zero, compare cotações e monte seu roteiro. O Pro vigia preços e confere cada detalhe com você." />
-    <meta property="og:url" content="https://lucasabdao.github.io/operador-de-viagens/" />
-    <meta property="og:image" content="https://lucasabdao.github.io/operador-de-viagens/favicon.svg" />
+    <meta property="og:url" content="%SITE_URL%" />
+    <meta property="og:image" content="%SITE_URL%og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Cabine executiva ao pôr do sol, com porta-passaporte e um copo d'água acima das nuvens" />
 
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Operador de Viagens — Planeje com erro zero" />
     <meta name="twitter:description" content="Busque voos, hotéis e carros em várias fontes, receba alertas Erro Zero, compare cotações e monte seu roteiro." />
-    <meta name="twitter:image" content="https://lucasabdao.github.io/operador-de-viagens/favicon.svg" />
+    <meta name="twitter:image" content="%SITE_URL%og-image.jpg" />
+    <meta name="twitter:image:alt" content="Cabine executiva ao pôr do sol, com porta-passaporte e um copo d'água acima das nuvens" />
 
     <title>Operador de Viagens — Planeje com erro zero</title>
-    <script>
-      (function () {
-        try {
-          var t = localStorage.getItem('odv:theme');
-          if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
-        } catch (e) {}
-      })();
-    </script>
+    <script src="%BASE_URL%theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>

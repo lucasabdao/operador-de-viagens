@@ -2,7 +2,8 @@
 
 App web independente (funciona direto no navegador, sem cadastro) para planejar viagens com **erro zero**: buscar voos, hotéis e carros em várias fontes, receber alertas automáticos, comparar cotações, simular o orçamento total, montar o roteiro dia a dia e explorar os essenciais de bordo da loja.
 
-**Acesse:** https://lucasabdao.github.io/operador-de-viagens/
+**Acesse:** https://lucasabdao.github.io/operador-de-viagens/  
+**Domínio próprio (Cloudflare Pages):** https://operadordeviagens.com.br/ e https://operadordeviagens.com/
 
 ## Funcionalidades
 
@@ -48,14 +49,16 @@ npm run lint     # oxlint
 npm test         # testes de unidade + verificação no navegador (Playwright)
 ```
 
-Stack: React + TypeScript + Vite. O `base` do Vite é `/operador-de-viagens/` para o GitHub Pages.
+Stack: React + TypeScript + Vite. O `base` padrão do Vite é `/operador-de-viagens/` para o GitHub Pages. No Cloudflare Pages (`CF_PAGES=1` ou `VITE_BASE_PATH=/`) o build sai na raiz `/`.
 
 ## Deploy
 
-O conteúdo de `dist/` é publicado no branch `gh-pages`:
+GitHub Pages (compatível até a troca de DNS). O conteúdo de `dist/` é publicado no branch `gh-pages`:
 
 ```bash
 npm run build
 cd dist && git init -b gh-pages && git add -A && git commit -m "Deploy" \
   && git push -f https://github.com/lucasabdao/operador-de-viagens.git gh-pages
 ```
+
+Cloudflare Pages (produção no domínio próprio): veja o guia em [`DEPLOY_CLOUDFLARE.md`](./DEPLOY_CLOUDFLARE.md).
