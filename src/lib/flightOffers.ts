@@ -16,6 +16,12 @@ export interface UnifiedOffer {
   price: number;
   currency: string;
   deepLink: string;
+  /** Data real de ida devolvida pela fonte (YYYY-MM-DD), quando disponível. */
+  departureAt?: string;
+  /** Data real de volta devolvida pela fonte (YYYY-MM-DD), quando disponível. */
+  returnAt?: string;
+  /** true quando a oferta é de uma data diferente da pesquisada (datas próximas no mês). */
+  isFlexibleDate?: boolean;
 }
 
 export interface FlightProviderLink {
@@ -163,14 +169,25 @@ export function normalizeSerpApi(payload: unknown, query: FlightSearchQuery, fal
   return offers;
 }
 
-export function normalizeTravelpayouts(payload: unknown, query: FlightSearchQuery, marker: string): UnifiedOffer[] {
+function isoDay(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const match = value.match(/^(\d{4}-\d{2}-\d{2})/);
+  return match ? match[1] : '';
+}
+
+export function normalizeTravelpayouts(
+  payload: unknown,
+  query: FlightSearchQuery,
+  marker: string,
+  options: { flexible?: boolean } = {},
+): UnifiedOffer[] {
   if (!payload || typeof payload !== 'object') return [];
   const rows = (payload as { data?: unknown }).data;
   if (!Array.isArray(rows)) return [];
   const offers: UnifiedOffer[] = [];
   rows.forEach((row, index) => {
     if (!row || typeof row !== 'object') return;
-    const item = row as { price?: unknown; airline?: unknown; departure_at?: unknown; duration?: unknown; transfers?: unknown; link?: unknown };
+    const item = row as { price?: unknown; airline?: unknown; departure_at?: unknown; return_at?: unknown; duration?: unknown; transfers?: unknown; link?: unknown };
     const price = realPrice(item.price);
     const airline = typeof item.airline === 'string' ? item.airline : '';
     if (price == null || !airline) return;
@@ -178,7 +195,9 @@ export function normalizeTravelpayouts(payload: unknown, query: FlightSearchQuer
     const markerQs = marker ? (path.includes('?') ? '&' : '?') + 'marker=' + encodeURIComponent(marker) : '';
     const deepLink = path.startsWith('/') ? 'https://www.aviasales.com' + path + markerQs : '';
     if (!deepLink.startsWith('https://')) return;
-    offers.push({
+    const departureAt = isoDay(item.departure_at);
+    const returnAt = isoDay(item.return_at);
+    const offer: UnifiedOffer = {
       id: 'travelpayouts-' + index + '-' + price,
       source: 'travelpayouts',
       sourceLabel: SOURCE_META.travelpayouts.label,
@@ -191,7 +210,15 @@ export function normalizeTravelpayouts(payload: unknown, query: FlightSearchQuer
       price,
       currency: query.currency,
       deepLink,
-    });
+    };
+    if (departureAt) offer.departureAt = departureAt;
+    if (returnAt) offer.returnAt = returnAt;
+    if (options.flexible) {
+      const sameDepart = departureAt === query.departDate;
+      const sameReturn = query.tripType === 'oneway' ? !returnAt : returnAt === query.returnDate;
+      offer.isFlexibleDate = !(sameDepart && sameReturn);
+    }
+    offers.push(offer);
   });
   return offers;
 }

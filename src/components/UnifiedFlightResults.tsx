@@ -18,15 +18,33 @@ function duration(minutes: number): string {
   return h + 'h' + String(m).padStart(2, '0');
 }
 
+function shortDate(iso: string | undefined): string {
+  if (!iso) return '';
+  const match = iso.match(/^\d{4}-(\d{2})-(\d{2})$/);
+  return match ? match[2] + '/' + match[1] : '';
+}
+
+function offerDates(offer: FlightSearchResponse['offers'][number]): string {
+  const depart = shortDate(offer.departureAt);
+  if (!depart) return '';
+  const back = shortDate(offer.returnAt);
+  if (back) return depart + ' → ' + back;
+  return offer.isFlexibleDate && offer.source === 'travelpayouts' ? depart + ' · só ida' : depart;
+}
+
 export default function UnifiedFlightResults({ result, routeLabel, tripLabel }: Props) {
   const [sort, setSort] = useState<'price' | 'stops'>('price');
   const [source, setSource] = useState<OfferSource | 'all'>('all');
   const offers = useMemo(() => filterOffers(result.offers, source, sort), [result.offers, source, sort]);
   const sources = result.liveProviders;
+  const hasFlexible = result.offers.some((offer) => offer.isFlexibleDate);
 
   return (
     <div className="unified-results" data-testid="unified-flight-results">
       <p className="unified-route">{routeLabel} · {tripLabel}</p>
+      {hasFlexible && (
+        <p className="unified-flexible-note" data-testid="unified-flexible-note">Datas próximas no mês · confira a data de cada oferta</p>
+      )}
 
       {result.offers.length > 0 && (
         <div className="unified-offers" data-testid="unified-offers">
@@ -48,7 +66,8 @@ export default function UnifiedFlightResults({ result, routeLabel, tripLabel }: 
               </span>
               <div className="unified-offer-main">
                 <strong>{offer.airline}</strong>
-                <span>{offer.departTime}{offer.arriveTime ? ' – ' + offer.arriveTime : ''} · {offer.stops === 0 ? 'Direto' : offer.stops + ' escala' + (offer.stops > 1 ? 's' : '')}{duration(offer.durationMinutes) ? ' · ' + duration(offer.durationMinutes) : ''}</span>
+                <span>{offerDates(offer) ? offerDates(offer) + ' · ' : ''}{offer.departTime}{offer.arriveTime ? ' – ' + offer.arriveTime : ''} · {offer.stops === 0 ? 'Direto' : offer.stops + ' escala' + (offer.stops > 1 ? 's' : '')}{duration(offer.durationMinutes) ? ' · ' + duration(offer.durationMinutes) : ''}</span>
+                {offer.isFlexibleDate && <span className="unified-date-tag" data-testid="unified-date-tag">Data próxima</span>}
               </div>
               <strong className="unified-price">{money(offer.price, offer.currency)}</strong>
               <a className="unified-offer-link" href={offer.deepLink} target="_blank" rel="noopener noreferrer">Ver oferta</a>

@@ -61,19 +61,70 @@ async function searchSerpApi(query: FlightSearchQuery, key: string, fallbackLink
   return normalizeSerpApi(payload, query, fallbackLink);
 }
 
-async function searchTravelpayouts(query: FlightSearchQuery, token: string, marker: string): Promise<UnifiedOffer[]> {
-  const params = new URLSearchParams({
+const TRAVELPAYOUTS_URL = 'https://api.travelpayouts.com/aviasales/v3/prices_for_dates';
+
+async function travelpayoutsQuery(params: URLSearchParams): Promise<unknown> {
+  return readJson(TRAVELPAYOUTS_URL + '?' + params.toString());
+}
+
+function baseTravelpayoutsParams(query: FlightSearchQuery, token: string): URLSearchParams {
+  return new URLSearchParams({
     origin: query.origin,
     destination: query.destination,
-    departure_at: query.departDate,
     currency: query.currency.toLowerCase(),
     token,
     sorting: 'price',
     limit: '20',
   });
-  if (query.tripType === 'round') params.set('return_at', query.returnDate);
-  const payload = await readJson('https://api.travelpayouts.com/aviasales/v3/prices_for_dates?' + params.toString());
-  return normalizeTravelpayouts(payload, query, marker);
+}
+
+/**
+ * Travelpayouts guarda preços vistos por usuários nas últimas 48h, então a data exata
+ * muitas vezes volta vazia. Quando isso acontece, buscamos o mesmo mês (departure_at=YYYY-MM)
+ * e devolvemos as ofertas reais com as datas reais, marcadas como isFlexibleDate.
+ */
+async function searchTravelpayouts(query: FlightSearchQuery, token: string, marker: string): Promise<UnifiedOffer[]> {
+  const exact = baseTravelpayoutsParams(query, token);
+  exact.set('departure_at', query.departDate);
+  if (query.tripType === 'round') exact.set('return_at', query.returnDate);
+  else exact.set('one_way', 'true');
+  const exactOffers = normalizeTravelpayouts(await travelpayoutsQuery(exact), query, marker);
+  if (exactOffers.length > 0) return exactOffers;
+
+  const departMonth = query.departDate.slice(0, 7);
+  const attempts: URLSearchParams[] = [];
+  if (query.tripType === 'round') {
+    const roundMonth = baseTravelpayoutsParams(query, token);
+    roundMonth.set('departure_at', departMonth);
+    roundMonth.set('return_at', (query.returnDate || query.departDate).slice(0, 7));
+    roundMonth.set('one_way', 'false');
+    roundMonth.set('unique', 'false');
+    attempts.push(roundMonth);
+  }
+  const monthAny = baseTravelpayoutsParams(query, token);
+  monthAny.set('departure_at', departMonth);
+  monthAny.set('one_way', query.tripType === 'round' ? 'false' : 'true');
+  monthAny.set('unique', 'false');
+  attempts.push(monthAny);
+  if (query.tripType === 'round') {
+    const monthOneWay = baseTravelpayoutsParams(query, token);
+    monthOneWay.set('departure_at', departMonth);
+    monthOneWay.set('one_way', 'true');
+    monthOneWay.set('unique', 'false');
+    attempts.push(monthOneWay);
+  }
+
+  for (const params of attempts) {
+    let payload: unknown;
+    try {
+      payload = await travelpayoutsQuery(params);
+    } catch {
+      continue;
+    }
+    const offers = normalizeTravelpayouts(payload, query, marker, { flexible: true });
+    if (offers.length > 0) return offers;
+  }
+  return [];
 }
 
 async function searchAmadeus(query: FlightSearchQuery, env: Env, fallbackLink: string): Promise<UnifiedOffer[]> {
