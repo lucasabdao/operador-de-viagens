@@ -2,6 +2,7 @@ import {
   assembleFlightSearch,
   emptyFlightSearch,
   normalizeAmadeus,
+  normalizeSearchApi,
   normalizeSerpApi,
   normalizeTravelpayouts,
   parseFlightQuery,
@@ -12,6 +13,7 @@ import {
 } from '../../src/lib/flightOffers';
 
 interface Env {
+  SEARCHAPI_KEY?: string;
   SERPAPI_KEY?: string;
   TRAVELPAYOUTS_TOKEN?: string;
   TRAVELPAYOUTS_MARKER?: string;
@@ -23,6 +25,38 @@ interface Env {
 interface PagesContext {
   request: Request;
   env: Env;
+  waitUntil?: (promise: Promise<unknown>) => void;
+}
+
+interface CacheLike {
+  match(request: Request): Promise<Response | undefined>;
+  put(request: Request, response: Response): Promise<void>;
+}
+
+const CACHE_SECONDS = 1800;
+
+/** Cache API do Cloudflare, quando disponível (não existe no Node/Vitest). */
+function edgeCache(): CacheLike | null {
+  const store = (globalThis as { caches?: { default?: CacheLike } }).caches;
+  return store && store.default ? store.default : null;
+}
+
+const CACHE_PARAMS = ['origin', 'destination', 'departDate', 'returnDate', 'tripType', 'adults', 'cabin', 'currency'];
+
+function cacheKeyFor(query: FlightSearchQuery, requestUrl: string): Request {
+  const url = new URL('/api/flights', requestUrl);
+  const values: Record<string, string> = {
+    origin: query.origin,
+    destination: query.destination,
+    departDate: query.departDate,
+    returnDate: query.returnDate,
+    tripType: query.tripType,
+    adults: String(query.adults),
+    cabin: query.cabin,
+    currency: query.currency,
+  };
+  for (const key of CACHE_PARAMS) if (values[key]) url.searchParams.set(key, values[key]);
+  return new Request(url.toString(), { method: 'GET' });
 }
 
 const CABIN_SERP: Record<FlightSearchQuery['cabin'], string> = {
@@ -127,6 +161,26 @@ async function searchTravelpayouts(query: FlightSearchQuery, token: string, mark
   return [];
 }
 
+/** SearchApi.io: Google Flights ao vivo, qualquer rota e data exata. */
+async function fetchSearchApiOffers(query: FlightSearchQuery, key: string, fallbackLink: string): Promise<UnifiedOffer[]> {
+  const roundTrip = query.tripType === 'round' && !!query.returnDate;
+  const params = new URLSearchParams({
+    engine: 'google_flights',
+    departure_id: query.origin,
+    arrival_id: query.destination,
+    outbound_date: query.departDate,
+    flight_type: roundTrip ? 'round_trip' : 'one_way',
+    currency: 'BRL',
+    hl: 'pt-BR',
+    gl: 'br',
+    adults: String(query.adults),
+    api_key: key,
+  });
+  if (roundTrip) params.set('return_date', query.returnDate);
+  const payload = await readJson('https://www.searchapi.io/api/v1/search?' + params.toString());
+  return normalizeSearchApi(payload, query, fallbackLink);
+}
+
 async function searchAmadeus(query: FlightSearchQuery, env: Env, fallbackLink: string): Promise<UnifiedOffer[]> {
   const host = env.AMADEUS_ENV === 'prod' ? 'https://api.amadeus.com' : 'https://test.api.amadeus.com';
   const tokenResponse = await fetch(host + '/v1/security/oauth2/token', {
@@ -166,10 +220,24 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
   }
 
   const env = context.env || {};
+  const cache = edgeCache();
+  const cacheKey = cacheKeyFor(query, context.request.url);
+  if (cache) {
+    try {
+      const hit = await cache.match(cacheKey);
+      if (hit) return hit;
+    } catch {
+      // cache indisponível: segue para as fontes
+    }
+  }
+
   const providers = providerLinksFor(query);
   const googleLink = providers.find((provider) => provider.id === 'google')?.url || providers[0]?.url || '';
   const jobs: Promise<{ source: OfferSource; offers: UnifiedOffer[] }>[] = [];
 
+  if (env.SEARCHAPI_KEY) {
+    jobs.push(fetchSearchApiOffers(query, env.SEARCHAPI_KEY, googleLink).then((offers) => ({ source: 'google_flights' as const, offers })));
+  }
   if (env.SERPAPI_KEY) {
     jobs.push(searchSerpApi(query, env.SERPAPI_KEY, googleLink).then((offers) => ({ source: 'google_flights' as const, offers })));
   }
@@ -186,5 +254,20 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
 
   const settled = await Promise.allSettled(jobs);
   const parts = settled.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []));
-  return Response.json(assembleFlightSearch(query, parts));
+  const body = assembleFlightSearch(query, parts);
+  const response = Response.json(body, {
+    headers: { 'Cache-Control': body.offers.length > 0 ? 'public, max-age=' + CACHE_SECONDS : 'no-store' },
+  });
+
+  // Guarda só respostas com ofertas reais por 30 min, para não gastar créditos repetindo a mesma busca.
+  if (cache && body.offers.length > 0) {
+    try {
+      const put = cache.put(cacheKey, response.clone());
+      if (typeof context.waitUntil === 'function') context.waitUntil(put);
+      else await put;
+    } catch {
+      // sem cache: a resposta segue normalmente
+    }
+  }
+  return response;
 }

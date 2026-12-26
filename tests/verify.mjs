@@ -267,6 +267,54 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     await page.getByRole('heading', { level: 1, name: /Roteiro/ }).waitFor();
   });
 
+  await check(vp.name + ': ofertas ao vivo aparecem numa lista única, sem fonte e sem os 4 buscadores abertos', async () => {
+    const providers = [
+      ['google', 'Google Flights'], ['sky', 'Skyscanner'], ['kayak', 'Kayak'], ['kiwi', 'Kiwi.com'],
+    ].map(([id, name]) => ({ id, name, sourceLabel: name, sourceColor: '#fff', url: 'https://example.com/' + id }));
+    const offer = (id, source, sourceLabel, airline, price, extra = {}) => ({
+      id, source, sourceLabel, sourceColor: '#fff', airline, departTime: '08:10', arriveTime: '20:40', durationMinutes: 800,
+      stops: 1, price, currency: 'BRL', deepLink: 'https://example.com/offer/' + id, departureAt: '2027-02-10', returnAt: '2027-02-20', ...extra,
+    });
+    // Contexto próprio sem service worker, que interceptaria /api/flights e impediria o mock.
+    const mockCtx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, locale: 'pt-BR', serviceWorkers: 'block' });
+    const mockPage = await mockCtx.newPage();
+    try {
+      await mockPage.route('**/api/flights*', (route) => route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          liveProviders: ['google_flights', 'travelpayouts'],
+          offers: [
+            offer('a', 'travelpayouts', 'Aviasales / Travelpayouts', 'GOL', 3900, { isFlexibleDate: true, departureAt: '2027-02-14' }),
+            offer('b', 'google_flights', 'Google Flights', 'Copa Airlines', 4200, { isFlexibleDate: false }),
+          ],
+          providers,
+        }),
+      }));
+      await mockPage.goto(ORIGIN, { waitUntil: 'networkidle' });
+      await mockPage.getByTestId('hero-search').getByRole('button', { name: 'CNF → BOS' }).click();
+      await mockPage.getByTestId('unified-offer').first().waitFor({ timeout: 8000 });
+      assert.equal(await mockPage.getByTestId('unified-offer').count(), 2);
+      const text = await mockPage.getByTestId('unified-flight-results').innerText();
+      assert.doesNotMatch(text, /Aviasales|Travelpayouts|Google Flights|Amadeus|Todas as fontes/);
+      assert.equal(await mockPage.locator('.source-badge').count(), 0);
+      assert.match(text, /GOL/);
+      assert.match(text, /Copa Airlines/);
+      assert.match(text, /Ver oferta/);
+      assert.equal(await mockPage.getByTestId('unified-date-tag').count(), 1, 'selo Data próxima só na oferta de data próxima');
+      assert.equal(await mockPage.getByTestId('hero-search-links').isVisible(), false, 'buscadores externos ficam recolhidos');
+      await mockPage.getByText('Comparar também fora do site').click();
+      assert.equal(await mockPage.getByTestId('hero-search-links').isVisible(), true);
+      assert.equal(await mockPage.getByTestId('hero-search-links').getByRole('link').count(), 4);
+      if (SCREENSHOT_DIR) {
+        fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+        await mockPage.getByTestId('unified-flight-results').screenshot({ path: path.join(SCREENSHOT_DIR, 'unified-' + vp.name + '.png') });
+      }
+    } finally {
+      await mockCtx.close();
+    }
+  });
+
   await check(vp.name + ': HeroSearch Só ida oculta a volta e gera links de ida', async () => {
     await page.goto(ORIGIN, { waitUntil: 'networkidle' });
     await page.getByTestId('hero-search').waitFor();

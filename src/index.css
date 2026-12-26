@@ -1166,3 +1166,9 @@ input[type='date']::-webkit-calendar-picker-indicator, input[type='time']::-webk
 @media (min-width: 760px) {
   .store-qr-note { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 22px; padding: 18px 22px; }
 }
+.unified-external { margin-top: 2px; }
+.unified-external summary { list-style: none; cursor: pointer; text-align: center; color: rgba(255,255,255,.55); font-size: 12px; padding: 6px 0; }
+.unified-external summary::-webkit-details-marker { display: none; }
+.unified-external summary:hover { color: rgba(255,255,255,.85); }
+.unified-external .provider-panel { margin-top: 8px; }
+.unified-offer-link { justify-self: start; }

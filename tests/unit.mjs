@@ -588,5 +588,181 @@ export default async function runUnitTests(load) {
     }
   });
 
+
+  console.log('\n[unidade] SearchApi, nomes de companhias e lista unificada');
+  await test('SearchApi: lê best_flights e other_flights com datas exatas e link do Google Flights', () => {
+    const list = offers.normalizeSearchApi({
+      search_metadata: { google_flights_url: 'https://www.google.com/travel/flights/search?tfs=abc' },
+      best_flights: [{ price: 3980, total_duration: 930, flights: [
+        { airline: 'Copa Airlines', departure_airport: { time: '2027-02-10 06:05' }, arrival_airport: { time: '2027-02-10 12:10' } },
+        { airline: 'Copa Airlines', departure_airport: { time: '2027-02-10 14:00' }, arrival_airport: { time: '2027-02-10 21:30' } },
+      ] }],
+      other_flights: [
+        { price: 4550, total_duration: 800, flights: [{ airline: 'LA', departure_airport: { time: '2027-02-10 22:15' }, arrival_airport: { time: '2027-02-11 07:40' } }] },
+        { total_duration: 700, flights: [{ airline: 'Azul', departure_airport: { time: '2027-02-10 05:00' } }] },
+        { price: 5000, flights: [] },
+      ],
+    }, { ...query, departDate: '2027-02-10', returnDate: '2027-02-20' }, 'https://www.google.com/travel/flights');
+    assert.equal(list.length, 2);
+    assert.equal(list[0].airline, 'Copa Airlines');
+    assert.equal(list[0].stops, 1);
+    assert.equal(list[0].departTime, '06:05');
+    assert.equal(list[0].arriveTime, '21:30');
+    assert.equal(list[0].durationMinutes, 930);
+    assert.equal(list[1].airline, 'LATAM');
+    assert.equal(list[1].stops, 0);
+    for (const o of list) {
+      assert.equal(o.isFlexibleDate, false);
+      assert.equal(o.departureAt, '2027-02-10');
+      assert.equal(o.returnAt, '2027-02-20');
+      assert.equal(o.currency, 'BRL');
+      assert.equal(o.deepLink, 'https://www.google.com/travel/flights/search?tfs=abc');
+    }
+    const noMeta = offers.normalizeSearchApi({ best_flights: [{ price: 100, flights: [{ airline: 'Gol' }] }] }, query, 'https://www.google.com/travel/flights');
+    assert.equal(noMeta[0].deepLink, 'https://www.google.com/travel/flights');
+    assert.deepEqual(offers.normalizeSearchApi(null, query, 'https://x.com'), []);
+  });
+
+  await test('companhias: siglas IATA viram nome completo em todas as fontes', () => {
+    const expected = { LA: 'LATAM', JJ: 'LATAM', G3: 'GOL', AD: 'Azul', TP: 'TAP Air Portugal', KL: 'KLM', AF: 'Air France', AA: 'American Airlines', DL: 'Delta', UA: 'United', B6: 'JetBlue', CM: 'Copa Airlines', AV: 'Avianca', IB: 'Iberia', LH: 'Lufthansa', BA: 'British Airways', AC: 'Air Canada', AM: 'Aeroméxico', AR: 'Aerolíneas Argentinas', EK: 'Emirates', QR: 'Qatar Airways', TK: 'Turkish Airlines', LX: 'SWISS', AZ: 'ITA Airways', UX: 'Air Europa', '2Z': 'Voepass', H2: 'SKY Airline', JA: 'JetSMART', NK: 'Spirit', WN: 'Southwest', AS: 'Alaska Airlines', F9: 'Frontier', WS: 'WestJet', EY: 'Etihad', SQ: 'Singapore Airlines' };
+    for (const [code, name] of Object.entries(expected)) assert.equal(offers.airlineDisplayName(code), name, code);
+    assert.equal(offers.airlineDisplayName('la'), 'LATAM');
+    assert.equal(offers.airlineDisplayName('Tap Air Portugal'), 'Tap Air Portugal');
+    assert.equal(offers.airlineDisplayName('ZZ'), 'ZZ');
+    const travel = offers.normalizeTravelpayouts({ data: [
+      { price: 3000, airline: 'G3', departure_at: '2027-03-10T09:15:00-03:00', duration: 760, transfers: 1, link: '/search/a' },
+    ] }, query, '');
+    const amadeus = offers.normalizeAmadeus({ data: [{ price: { grandTotal: '4550.00', currency: 'BRL' }, validatingAirlineCodes: ['AD'], itineraries: [{ duration: 'PT12H10M', segments: [{ carrierCode: 'AD', departure: { at: '2027-03-10T07:00:00' }, arrival: { at: '2027-03-10T19:10:00' } }] }] }] }, query, 'https://www.google.com/travel/flights');
+    const assembled = offers.assembleFlightSearch(query, [{ source: 'travelpayouts', offers: travel }, { source: 'amadeus', offers: amadeus }]);
+    assert.deepEqual(assembled.offers.map((o) => o.airline), ['GOL', 'Azul']);
+  });
+
+  await test('lista unificada: junta as fontes, remove duplicatas óbvias e ordena pelo menor preço', () => {
+    const a = offers.normalizeSearchApi({ best_flights: [
+      { price: 4100, total_duration: 800, flights: [{ airline: 'LATAM', departure_airport: { time: '2027-03-10 09:15' } }] },
+      { price: 3500, total_duration: 900, flights: [{ airline: 'Copa Airlines', departure_airport: { time: '2027-03-10 06:00' } }, { airline: 'Copa Airlines' }] },
+    ] }, query, 'https://www.google.com/travel/flights');
+    const b = offers.normalizeTravelpayouts({ data: [
+      { price: 4100, airline: 'LA', departure_at: '2027-03-10T09:15:00-03:00', return_at: '2027-03-20T10:00:00-03:00', duration: 800, transfers: 0, link: '/search/dup' },
+      { price: 3900, airline: 'CM', departure_at: '2027-03-10T06:00:00-03:00', duration: 900, transfers: 1, link: '/search/cm' },
+    ] }, query, '');
+    const assembled = offers.assembleFlightSearch(query, [{ source: 'google_flights', offers: a }, { source: 'travelpayouts', offers: b }]);
+    assert.deepEqual(assembled.offers.map((o) => o.price), [3500, 3900, 4100]);
+    assert.equal(assembled.offers.filter((o) => o.airline === 'LATAM').length, 1);
+  });
+
+  await test('SearchApi: endpoint chama Google Flights ao vivo em paralelo com Travelpayouts, em BRL', async () => {
+    const fn = await load('/functions/api/flights.ts');
+    const calls = [];
+    const original = globalThis.fetch;
+    globalThis.fetch = async (input) => {
+      const url = new URL(String(input));
+      calls.push(url);
+      if (url.hostname === 'www.searchapi.io') {
+        return Response.json({
+          search_metadata: { google_flights_url: 'https://www.google.com/travel/flights/search?tfs=live' },
+          best_flights: [{ price: 5200, total_duration: 1100, flights: [{ airline: 'American', departure_airport: { time: '2027-02-10 08:00' }, arrival_airport: { time: '2027-02-10 20:00' } }, { airline: 'American' }] }],
+        });
+      }
+      return Response.json({ success: true, data: [
+        { price: 4700, airline: 'G3', departure_at: '2027-02-10T07:00:00-03:00', return_at: '2027-02-20T10:00:00-03:00', duration: 900, transfers: 1, link: '/search/g3' },
+      ] });
+    };
+    try {
+      const res = await fn.onRequestGet({
+        request: new Request('https://example.com/api/flights?origin=CNF&destination=BOS&departDate=2027-02-10&returnDate=2027-02-20&tripType=round'),
+        env: { SEARCHAPI_KEY: 'k', TRAVELPAYOUTS_TOKEN: 'tok', TRAVELPAYOUTS_MARKER: 'm' },
+      });
+      const body = await res.json();
+      const sa = calls.find((u) => u.hostname === 'www.searchapi.io');
+      assert.ok(sa, 'chamou SearchApi');
+      assert.equal(sa.searchParams.get('engine'), 'google_flights');
+      assert.equal(sa.searchParams.get('departure_id'), 'CNF');
+      assert.equal(sa.searchParams.get('arrival_id'), 'BOS');
+      assert.equal(sa.searchParams.get('outbound_date'), '2027-02-10');
+      assert.equal(sa.searchParams.get('return_date'), '2027-02-20');
+      assert.equal(sa.searchParams.get('flight_type'), 'round_trip');
+      assert.equal(sa.searchParams.get('currency'), 'BRL');
+      assert.equal(sa.searchParams.get('hl'), 'pt-BR');
+      assert.equal(sa.searchParams.get('gl'), 'br');
+      assert.ok(calls.some((u) => u.hostname === 'api.travelpayouts.com'));
+      assert.deepEqual(body.offers.map((o) => [o.airline, o.price]), [['GOL', 4700], ['American', 5200]]);
+      const live = body.offers[1];
+      assert.equal(live.stops, 1);
+      assert.equal(live.isFlexibleDate, false);
+      assert.equal(live.deepLink, 'https://www.google.com/travel/flights/search?tfs=live');
+      assert.match(res.headers.get('Cache-Control') || '', /max-age=1800/);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  await test('SearchApi: só ida usa flight_type=one_way sem return_date', async () => {
+    const fn = await load('/functions/api/flights.ts');
+    const calls = [];
+    const original = globalThis.fetch;
+    globalThis.fetch = async (input) => {
+      calls.push(new URL(String(input)));
+      return Response.json({ best_flights: [{ price: 2100, total_duration: 600, flights: [{ airline: 'JetBlue', departure_airport: { time: '2027-02-10 10:00' } }] }] });
+    };
+    try {
+      const res = await fn.onRequestGet({
+        request: new Request('https://example.com/api/flights?origin=CNF&destination=BOS&departDate=2027-02-10&tripType=oneway'),
+        env: { SEARCHAPI_KEY: 'k' },
+      });
+      const body = await res.json();
+      assert.equal(calls[0].searchParams.get('flight_type'), 'one_way');
+      assert.equal(calls[0].searchParams.get('return_date'), null);
+      assert.equal(body.offers.length, 1);
+      assert.equal(body.offers[0].returnAt, undefined);
+      assert.equal(body.offers[0].departureAt, '2027-02-10');
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  await test('cache de 30 min: mesma busca repetida não chama as fontes de novo', async () => {
+    const fn = await load('/functions/api/flights.ts');
+    const store = new Map();
+    const originalCaches = globalThis.caches;
+    const original = globalThis.fetch;
+    let fetches = 0;
+    globalThis.caches = { default: {
+      match: async (req) => { const hit = store.get(req.url); return hit ? hit.clone() : undefined; },
+      put: async (req, res) => { store.set(req.url, res.clone()); },
+    } };
+    globalThis.fetch = async () => {
+      fetches++;
+      return Response.json({ best_flights: [{ price: 3300, total_duration: 600, flights: [{ airline: 'Azul', departure_airport: { time: '2027-02-10 10:00' } }] }] });
+    };
+    try {
+      const req = () => ({ request: new Request('https://example.com/api/flights?origin=CNF&destination=MCO&departDate=2027-02-10&returnDate=2027-02-20&tripType=round'), env: { SEARCHAPI_KEY: 'k' } });
+      const first = await fn.onRequestGet(req());
+      assert.equal((await first.json()).offers.length, 1);
+      const second = await fn.onRequestGet(req());
+      assert.equal((await second.json()).offers[0].price, 3300);
+      assert.equal(fetches, 1);
+      assert.equal(store.size, 1);
+      assert.match([...store.values()][0].headers.get('Cache-Control') || '', /max-age=1800/);
+    } finally {
+      globalThis.fetch = original;
+      if (originalCaches === undefined) delete globalThis.caches; else globalThis.caches = originalCaches;
+    }
+  });
+
+  await test('interface: lista única sem selo de fonte e buscadores externos recolhidos quando há ofertas', async () => {
+    const fs = await import('node:fs');
+    const src = fs.readFileSync(new URL('../src/components/UnifiedFlightResults.tsx', import.meta.url), 'utf8');
+    assert.doesNotMatch(src, /source-badge/);
+    assert.doesNotMatch(src, /sourceLabel/);
+    assert.doesNotMatch(src, /Todas as fontes/);
+    assert.doesNotMatch(src, /Aviasales|Travelpayouts|Amadeus/);
+    assert.match(src, /Ver oferta/);
+    assert.match(src, /Data próxima/);
+    assert.match(src, /Comparar também fora do site/);
+    assert.match(src, /hasOffers \?/);
+    assert.match(src, /<details/);
+  });
+
   return { passed, failures };
 }

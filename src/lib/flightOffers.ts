@@ -62,6 +62,53 @@ const PROVIDER_META: Record<FlightProviderLink['id'], { label: string; color: st
   kiwi: { label: 'Kiwi.com', color: '#00A991' },
 };
 
+/** Nomes de exibição das companhias a partir do código IATA (Travelpayouts/Amadeus devolvem só a sigla). */
+export const AIRLINE_NAMES: Record<string, string> = {
+  LA: 'LATAM',
+  JJ: 'LATAM',
+  G3: 'GOL',
+  AD: 'Azul',
+  TP: 'TAP Air Portugal',
+  KL: 'KLM',
+  AF: 'Air France',
+  AA: 'American Airlines',
+  DL: 'Delta',
+  UA: 'United',
+  B6: 'JetBlue',
+  CM: 'Copa Airlines',
+  AV: 'Avianca',
+  IB: 'Iberia',
+  LH: 'Lufthansa',
+  BA: 'British Airways',
+  AC: 'Air Canada',
+  AM: 'Aeroméxico',
+  AR: 'Aerolíneas Argentinas',
+  EK: 'Emirates',
+  QR: 'Qatar Airways',
+  TK: 'Turkish Airlines',
+  LX: 'SWISS',
+  AZ: 'ITA Airways',
+  UX: 'Air Europa',
+  '2Z': 'Voepass',
+  H2: 'SKY Airline',
+  JA: 'JetSMART',
+  NK: 'Spirit',
+  WN: 'Southwest',
+  AS: 'Alaska Airlines',
+  F9: 'Frontier',
+  WS: 'WestJet',
+  EY: 'Etihad',
+  SQ: 'Singapore Airlines',
+};
+
+/** Troca a sigla pelo nome completo; nomes já por extenso passam direto. */
+export function airlineDisplayName(value: string): string {
+  const raw = (value || '').trim();
+  const code = raw.toUpperCase();
+  if (/^[A-Z0-9]{2}$/.test(code) && AIRLINE_NAMES[code]) return AIRLINE_NAMES[code];
+  return raw;
+}
+
 const IATA = /^[A-Z]{3}$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -169,6 +216,53 @@ export function normalizeSerpApi(payload: unknown, query: FlightSearchQuery, fal
   return offers;
 }
 
+/**
+ * SearchApi.io (Google Flights ao vivo). Mesmo formato de best_flights/other_flights do SerpApi,
+ * com o link da busca em search_metadata.google_flights_url.
+ */
+export function normalizeSearchApi(payload: unknown, query: FlightSearchQuery, fallbackLink: string): UnifiedOffer[] {
+  if (!payload || typeof payload !== 'object') return [];
+  const data = payload as { best_flights?: unknown; other_flights?: unknown; search_metadata?: { google_flights_url?: unknown } };
+  const rows = [...(Array.isArray(data.best_flights) ? data.best_flights : []), ...(Array.isArray(data.other_flights) ? data.other_flights : [])];
+  const metaLink = data.search_metadata && typeof data.search_metadata.google_flights_url === 'string' ? data.search_metadata.google_flights_url : '';
+  const deepLink = httpsLink(metaLink, fallbackLink);
+  const offers: UnifiedOffer[] = [];
+  rows.forEach((row, index) => {
+    if (!row || typeof row !== 'object') return;
+    const item = row as { price?: unknown; total_duration?: unknown; flights?: unknown };
+    const price = realPrice(item.price);
+    const legs = Array.isArray(item.flights) ? item.flights : [];
+    if (price == null || legs.length === 0) return;
+    const first = (legs[0] || {}) as { airline?: unknown; airline_logo?: unknown; departure_airport?: { time?: unknown } };
+    const last = (legs[legs.length - 1] || {}) as { arrival_airport?: { time?: unknown } };
+    let airline = typeof first.airline === 'string' ? first.airline.trim() : '';
+    if (!airline && typeof first.airline_logo === 'string') {
+      const m = first.airline_logo.match(/\/([A-Z0-9]{2})\.png/);
+      if (m) airline = m[1];
+    }
+    if (!airline) return;
+    const offer: UnifiedOffer = {
+      id: 'searchapi-' + index + '-' + price,
+      source: 'google_flights',
+      sourceLabel: SOURCE_META.google_flights.label,
+      sourceColor: SOURCE_META.google_flights.color,
+      airline: airlineDisplayName(airline),
+      departTime: clock(first.departure_airport?.time),
+      arriveTime: clock(last.arrival_airport?.time),
+      durationMinutes: typeof item.total_duration === 'number' ? item.total_duration : 0,
+      stops: Math.max(0, legs.length - 1),
+      price,
+      currency: 'BRL',
+      deepLink,
+      departureAt: query.departDate,
+      isFlexibleDate: false,
+    };
+    if (query.tripType === 'round' && query.returnDate) offer.returnAt = query.returnDate;
+    offers.push(offer);
+  });
+  return offers;
+}
+
 function isoDay(value: unknown): string {
   if (typeof value !== 'string') return '';
   const match = value.match(/^(\d{4}-\d{2}-\d{2})/);
@@ -269,11 +363,39 @@ export function normalizeAmadeus(payload: unknown, query: FlightSearchQuery, fal
   return offers;
 }
 
+function dedupeKey(offer: UnifiedOffer): string {
+  return [
+    airlineDisplayName(offer.airline).toLowerCase(),
+    Math.round(offer.price),
+    offer.departureAt || '',
+    offer.returnAt || '',
+    offer.departTime || '',
+    offer.stops,
+  ].join('|');
+}
+
+/** Remove duplicatas óbvias (mesma companhia, preço, datas, horário e escalas), mantendo a primeira. */
+export function dedupeOffers(offers: UnifiedOffer[]): UnifiedOffer[] {
+  const seen = new Set<string>();
+  const out: UnifiedOffer[] = [];
+  for (const offer of offers) {
+    const key = dedupeKey(offer);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(offer);
+  }
+  return out;
+}
+
 export function assembleFlightSearch(
   query: FlightSearchQuery,
   parts: { source: OfferSource; offers: UnifiedOffer[] }[],
 ): FlightSearchResponse {
-  const liveProviders = parts.map((part) => part.source);
-  const offers = sortOffers(parts.flatMap((part) => part.offers).filter((offer) => offer.price > 0 && offer.deepLink.startsWith('https://')));
+  const liveProviders = [...new Set(parts.map((part) => part.source))];
+  const merged = parts
+    .flatMap((part) => part.offers)
+    .filter((offer) => offer.price > 0 && offer.deepLink.startsWith('https://'))
+    .map((offer) => ({ ...offer, airline: airlineDisplayName(offer.airline) }));
+  const offers = sortOffers(dedupeOffers(merged));
   return { liveProviders, offers, providers: providerLinksFor(query) };
 }
