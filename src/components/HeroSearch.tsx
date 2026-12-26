@@ -2,9 +2,12 @@ import { useState } from 'react';
 import type { AppState, FlightForm, HotelForm } from '../types';
 import { AIRPORT_BY_IATA } from '../data/airports';
 import { flightFormReady } from '../lib/alerts';
-import { flightLinks, hotelLinks } from '../lib/links';
+import { hotelLinks } from '../lib/links';
+import { compareFlights } from '../lib/flightSearchClient';
+import type { FlightSearchResponse } from '../lib/flightOffers';
 import { todayISO } from '../lib/format';
 import AirportInput from './AirportInput';
+import UnifiedFlightResults from './UnifiedFlightResults';
 
 type HeroMode = 'voos' | 'hoteis' | 'roteiro';
 
@@ -23,6 +26,8 @@ const EXAMPLES = [
 export default function HeroSearch({ state, setState, onGoRoteiro }: Props) {
   const [mode, setMode] = useState<HeroMode>('voos');
   const [showLinks, setShowLinks] = useState(false);
+  const [comparing, setComparing] = useState(false);
+  const [flightResult, setFlightResult] = useState<FlightSearchResponse | null>(null);
   const f = state.flight;
   const h = state.hotel;
   const today = todayISO();
@@ -30,18 +35,35 @@ export default function HeroSearch({ state, setState, onGoRoteiro }: Props) {
   const setFlight = (patch: Partial<FlightForm>) => setState((s) => ({ ...s, flight: { ...s.flight, ...patch }, searchMode: 'voos' }));
   const setHotel = (patch: Partial<HotelForm>) => setState((s) => ({ ...s, hotel: { ...s.hotel, ...patch }, searchMode: 'hoteis' }));
 
+  async function runFlightCompare(next: FlightForm) {
+    if (!flightFormReady(next)) {
+      setFlightResult(null);
+      setShowLinks(true);
+      return;
+    }
+    setComparing(true);
+    setShowLinks(true);
+    try {
+      setFlightResult(await compareFlights(next));
+    } finally {
+      setComparing(false);
+    }
+  }
+
   function applyExample(ex: { origin: string; destination: string }) {
     if (mode === 'hoteis') {
       setHotel({ city: AIRPORT_BY_IATA[ex.destination]?.city ?? ex.destination });
-    } else {
-      setFlight({ origin: ex.origin, destination: ex.destination });
+      setShowLinks(true);
+      return;
     }
-    setShowLinks(true);
+    const next = { ...f, origin: ex.origin, destination: ex.destination };
+    setFlight({ origin: ex.origin, destination: ex.destination });
+    void runFlightCompare(next);
   }
 
   const flightReady = flightFormReady(f);
   const hotelReady = h.city.trim().length > 0 && !!h.checkin && !!h.checkout;
-  const links = mode === 'voos' && flightReady ? flightLinks(f) : mode === 'hoteis' && hotelReady ? hotelLinks(h) : [];
+  const links = mode === 'hoteis' && hotelReady ? hotelLinks(h) : [];
 
   return (
     <div className="hero-search" data-testid="hero-search">
@@ -57,7 +79,7 @@ export default function HeroSearch({ state, setState, onGoRoteiro }: Props) {
             role="tab"
             aria-selected={mode === id}
             className={mode === id ? 'active' : ''}
-            onClick={() => { setMode(id); setShowLinks(false); }}
+            onClick={() => { setMode(id); setShowLinks(false); setFlightResult(null); }}
           >
             {label}
           </button>
@@ -143,18 +165,25 @@ export default function HeroSearch({ state, setState, onGoRoteiro }: Props) {
             type="button"
             className="btn-tesla btn-tesla-solid hero-search-go"
             data-testid="hero-search-go"
-            onClick={() => setShowLinks(true)}
+            onClick={() => { if (mode === 'voos') void runFlightCompare(f); else setShowLinks(true); }}
           >
-            Buscar
+            {mode === 'voos' ? (comparing ? 'Comparando…' : 'Comparar em todos') : 'Buscar'}
           </button>
-          {showLinks && links.length > 0 && (
+          {mode === 'voos' && showLinks && flightResult && !comparing && (
+            <UnifiedFlightResults
+              result={flightResult}
+              routeLabel={f.origin + ' → ' + f.destination}
+              tripLabel={f.tripType === 'oneway' ? 'Só ida' : 'Ida e volta'}
+            />
+          )}
+          {mode === 'hoteis' && showLinks && links.length > 0 && (
             <div className="hero-search-links" data-testid="hero-search-links">
               {links.map((link) => (
                 <a key={link.id} href={link.url} target="_blank" rel="noopener noreferrer">{link.name}</a>
               ))}
             </div>
           )}
-          {showLinks && links.length === 0 && (
+          {showLinks && !comparing && ((mode === 'voos' && !flightReady) || (mode === 'hoteis' && links.length === 0)) && (
             <p className="hero-search-hint">{mode === 'voos' ? (f.tripType === 'oneway' ? 'Informe origem, destino e a data de ida.' : 'Informe origem, destino e datas.') : 'Informe a cidade e as datas.'}</p>
           )}
         </>

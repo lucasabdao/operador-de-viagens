@@ -36,7 +36,7 @@ App web independente (funciona direto no navegador, sem cadastro) para planejar 
 - **Zero coleta de cartão:** nenhum dado de cartão (número, validade ou CVV) é coletado neste app — o pagamento ocorre exclusivamente via redirecionamento `https://` para checkout hospedado externo.
 - **Trava de checkout inativo:** enquanto os links dos gateways estiverem vazios (`''`), os botões de pagamento online permanecem explicitamente desabilitados com o aviso *"Pagamento online ainda não está ativo"*, mantendo o botão *"Solicitar acesso antecipado"* separado. Nenhuma cobrança ocorre sem confirmação explícita do valor no checkout.
 
-Os dados de viagem ficam salvos somente no navegador. O app não exibe preços próprios de passagens: os valores aparecem nos sites de busca abertos pelos links.
+Os dados de viagem ficam salvos somente no navegador. Preços de passagem só aparecem quando uma API real responde. Sem `SERPAPI_KEY`, `TRAVELPAYOUTS_TOKEN` ou `AMADEUS_CLIENT_ID`/`AMADEUS_CLIENT_SECRET` no Cloudflare Pages, a busca unificada mostra apenas os links preenchidos de Google Flights, Skyscanner, Kayak e Kiwi.com, sem preço inventado. O endpoint é `GET /api/flights` em `functions/api/flights.ts`.
 
 ## Desenvolvimento
 
@@ -50,6 +50,8 @@ npm test         # testes de unidade + verificação no navegador (Playwright)
 ```
 
 Stack: React + TypeScript + Vite. O `base` do Vite é `/` para `operadordeviagens.com`.
+
+Busca unificada: no Cloudflare Pages, cadastre as variáveis `SERPAPI_KEY`, `TRAVELPAYOUTS_TOKEN` (e opcionalmente `TRAVELPAYOUTS_MARKER`) e `AMADEUS_CLIENT_ID` + `AMADEUS_CLIENT_SECRET` (`AMADEUS_ENV=test` ou `prod`). Fora do Pages Functions, o site usa os links locais dos quatro buscadores.
 
 ## Deploy
 

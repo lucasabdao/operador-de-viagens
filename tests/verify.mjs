@@ -147,6 +147,11 @@ await check('varredura de segredos: nenhuma chave/token no repositório', () => 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp' };
 const server = http.createServer((req, res) => {
   let url = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (url.startsWith('/api/flights')) {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ liveProviders: [], offers: [], providers: [] }));
+    return;
+  }
   if (!url.startsWith(BASE)) { res.writeHead(404); res.end('nf'); return; }
   let rel = url.slice(BASE.length) || 'index.html';
   const file = path.join(DIST, rel);
@@ -255,6 +260,8 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     await google.waitFor();
     const href = await google.getAttribute('href');
     assert.ok(href && href.startsWith('https://'), 'link real do Google Flights');
+    assert.equal(await page.getByTestId('unified-offer').count(), 0, 'sem chave de API não pode aparecer preço');
+    assert.equal(await page.getByTestId('hero-search-links').getByRole('link').count(), 4);
     await page.getByRole('tab', { name: 'Roteiro' }).click();
     await page.getByTestId('hero-roteiro').click();
     await page.getByRole('heading', { level: 1, name: /Roteiro/ }).waitFor();

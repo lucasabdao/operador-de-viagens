@@ -1039,6 +1039,21 @@ input[type='date']::-webkit-calendar-picker-indicator, input[type='time']::-webk
 .hero-search-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .hero-search-links a { color: #fff; text-decoration: none; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 999px; padding: 8px 12px; font-size: 13px; }
 .hero-search-hint, .hero-search-roteiro p { margin: 12px 0 0; color: rgba(255, 255, 255, 0.78); font-size: 14px; text-align: center; }
+.unified-results { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.unified-route { margin: 0; color: rgba(255,255,255,.78); font-size: 13px; text-align: center; }
+.unified-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.unified-filters button { border: 1px solid rgba(255,255,255,.18); background: transparent; color: #fff; border-radius: 999px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
+.unified-filters button.active { background: #fff; color: #000; }
+.unified-offer { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 12px; border-radius: 16px; background: rgba(255,255,255,.06); }
+.unified-offer-main { display: flex; flex-direction: column; gap: 2px; }
+.unified-offer-main span { color: rgba(255,255,255,.72); font-size: 13px; }
+.unified-price { font-size: 18px; letter-spacing: -0.03em; }
+.unified-offer-link { grid-column: 1 / -1; color: #fff; font-size: 13px; }
+.source-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: rgba(255,255,255,.86); }
+.source-badge i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.provider-panel { display: grid; gap: 8px; }
+.provider-card { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(255,255,255,.14); color: #fff; text-decoration: none; }
+.provider-card span:last-child { color: rgba(255,255,255,.68); font-size: 12px; }
 .hero-search-roteiro { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 18px 8px 6px; }
 .hero-search-roteiro .btn-tesla { width: 100%; min-width: 0; }
 @media (max-width: 640px) {

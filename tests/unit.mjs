@@ -390,5 +390,61 @@ export default async function runUnitTests(load) {
     assert.doesNotMatch(fmsg, /499,00/);
   });
 
+  console.log('\n[unidade] Busca unificada de voos');
+  const offers = await load('/src/lib/flightOffers.ts');
+  const query = {
+    origin: 'CNF', destination: 'BOS', departDate: '2027-03-10', returnDate: '2027-03-20',
+    tripType: 'round', adults: 1, cabin: 'economy', currency: 'BRL',
+  };
+  await test('normaliza e ordena ofertas reais de várias fontes pelo menor preço', () => {
+    const google = offers.normalizeSerpApi({
+      best_flights: [{ price: 4200, total_duration: 800, flights: [{ airline: 'LATAM', departure_airport: { time: '2027-03-10 08:10' }, arrival_airport: { time: '2027-03-10 22:40' } }] }],
+      other_flights: [{ price: 5100, total_duration: 700, flights: [{ airline: 'GOL', departure_airport: { time: '2027-03-10 11:00' }, arrival_airport: { time: '2027-03-11 06:00' } }, { airline: 'GOL', departure_airport: { time: '2027-03-11 08:00' }, arrival_airport: { time: '2027-03-11 12:00' } }] }],
+    }, query, 'https://www.google.com/travel/flights');
+    const travel = offers.normalizeTravelpayouts({
+      data: [{ price: 3900, airline: 'LA', departure_at: '2027-03-10T09:15:00-03:00', duration: 760, transfers: 1, link: '/search/CNF1003BOS20031' }],
+    }, query, '12345');
+    const amadeus = offers.normalizeAmadeus({
+      data: [{ price: { grandTotal: '4550.00', currency: 'BRL' }, validatingAirlineCodes: ['AD'], itineraries: [{ duration: 'PT12H10M', segments: [{ carrierCode: 'AD', departure: { at: '2027-03-10T07:00:00' }, arrival: { at: '2027-03-10T19:10:00' } }] }] }],
+    }, query, 'https://www.google.com/travel/flights');
+    const assembled = offers.assembleFlightSearch(query, [
+      { source: 'google_flights', offers: google },
+      { source: 'travelpayouts', offers: travel },
+      { source: 'amadeus', offers: amadeus },
+    ]);
+    assert.deepEqual(assembled.offers.map((o) => o.price), [3900, 4200, 4550, 5100]);
+    assert.equal(assembled.offers[0].sourceLabel, 'Aviasales / Travelpayouts');
+    assert.match(assembled.offers[0].deepLink, /^https:\/\/www\.aviasales\.com\/search\/CNF1003BOS20031\?marker=12345$/);
+    assert.equal(assembled.providers.length, 4);
+  });
+  await test('filtra ofertas pela fonte e ignora preço ausente', () => {
+    const google = offers.normalizeSerpApi({
+      best_flights: [
+        { price: 4200, total_duration: 800, flights: [{ airline: 'LATAM', departure_airport: { time: '2027-03-10 08:10' }, arrival_airport: { time: '2027-03-10 22:40' } }] },
+        { total_duration: 500, flights: [{ airline: 'AZUL', departure_airport: { time: '2027-03-10 06:00' }, arrival_airport: { time: '2027-03-10 18:00' } }] },
+      ],
+    }, query, 'https://www.google.com/travel/flights');
+    assert.equal(google.length, 1);
+    const filtered = offers.filterOffers(google, 'amadeus', 'price');
+    assert.equal(filtered.length, 0);
+    assert.equal(offers.filterOffers(google, 'google_flights', 'stops').length, 1);
+  });
+  await test('modo só ida gera os 4 buscadores sem data de volta', () => {
+    const providers = offers.providerLinksFor({ ...query, tripType: 'oneway', returnDate: '' });
+    assert.deepEqual(providers.map((p) => p.sourceLabel), ['Google Flights', 'Skyscanner', 'Kayak', 'Kiwi.com']);
+    const sky = providers.find((p) => p.id === 'sky');
+    const kiwi = providers.find((p) => p.id === 'kiwi');
+    assert.match(sky.url, /rtn=0/);
+    assert.doesNotMatch(kiwi.url, /return=/);
+  });
+  await test('sem chaves de API devolve listas vazias e nenhum preço inventado', () => {
+    const empty = offers.emptyFlightSearch(query);
+    assert.deepEqual(empty.liveProviders, []);
+    assert.deepEqual(empty.offers, []);
+    assert.equal(empty.providers.length, 4);
+    assert.ok(empty.providers.every((p) => p.url.startsWith('https://')));
+    assert.equal(offers.parseFlightQuery(new URLSearchParams('origin=CNF&destination=BOS&departDate=2027-03-10&tripType=oneway')).tripType, 'oneway');
+  });
+
   return { passed, failures };
 }
