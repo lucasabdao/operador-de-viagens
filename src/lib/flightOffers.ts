@@ -218,7 +218,7 @@ export function normalizeSerpApi(payload: unknown, query: FlightSearchQuery, fal
     const last = legs[legs.length - 1] as { arrival_airport?: { time?: unknown } };
     const airline = typeof first.airline === 'string' && first.airline ? first.airline : '';
     if (!airline) return;
-    offers.push({
+    const offer: UnifiedOffer = {
       id: 'google-' + index + '-' + price,
       source: 'google_flights',
       sourceLabel: SOURCE_META.google_flights.label,
@@ -231,7 +231,11 @@ export function normalizeSerpApi(payload: unknown, query: FlightSearchQuery, fal
       price,
       currency: query.currency,
       deepLink: fallbackLink,
-    });
+      departureAt: query.departDate,
+      isFlexibleDate: false,
+    };
+    if (query.tripType === 'round' && query.returnDate) offer.returnAt = query.returnDate;
+    offers.push(offer);
   });
   return offers;
 }
@@ -365,7 +369,11 @@ export function normalizeAmadeus(payload: unknown, query: FlightSearchQuery, fal
       : (typeof segments[0].carrierCode === 'string' ? segments[0].carrierCode : '');
     if (!airlineCode) return;
     const currency = typeof item.price?.currency === 'string' ? item.price.currency : query.currency;
-    offers.push({
+    const departureAt = isoDay(segments[0].departure?.at) || query.departDate;
+    const back = Array.isArray(item.itineraries) && item.itineraries[1] && Array.isArray(item.itineraries[1].segments)
+      ? item.itineraries[1].segments[0]
+      : undefined;
+    const offer: UnifiedOffer = {
       id: 'amadeus-' + index + '-' + price,
       source: 'amadeus',
       sourceLabel: SOURCE_META.amadeus.label,
@@ -378,7 +386,11 @@ export function normalizeAmadeus(payload: unknown, query: FlightSearchQuery, fal
       price,
       currency,
       deepLink: httpsLink(null, fallbackLink),
-    });
+      departureAt,
+      isFlexibleDate: false,
+    };
+    if (query.tripType === 'round' && query.returnDate) offer.returnAt = isoDay(back?.departure?.at) || query.returnDate;
+    offers.push(offer);
   });
   return offers;
 }
@@ -407,6 +419,19 @@ export function dedupeOffers(offers: UnifiedOffer[]): UnifiedOffer[] {
   return out;
 }
 
+
+/** Mantém só ofertas da data pedida. Ida e volta exige também a volta exata. */
+export function isExactDateOffer(offer: UnifiedOffer, query: FlightSearchQuery): boolean {
+  if (offer.isFlexibleDate) return false;
+  if (!offer.departureAt || offer.departureAt !== query.departDate) return false;
+  if (query.tripType === 'round') return offer.returnAt === query.returnDate;
+  return !offer.returnAt;
+}
+
+export function filterExactDateOffers(offers: UnifiedOffer[], query: FlightSearchQuery): UnifiedOffer[] {
+  return offers.filter((offer) => isExactDateOffer(offer, query));
+}
+
 export function assembleFlightSearch(
   query: FlightSearchQuery,
   parts: { source: OfferSource; offers: UnifiedOffer[] }[],
@@ -416,8 +441,9 @@ export function assembleFlightSearch(
     .flatMap((part) => part.offers)
     .filter((offer) => offer.price > 0 && offer.deepLink.startsWith('https://'))
     .map((offer) => ({ ...offer, airline: airlineDisplayName(offer.airline) }));
-  const offers = sortOffers(dedupeOffers(merged));
-  return { liveProviders, offers, providers: providerLinksFor(query) };
+  const offers = sortOffers(dedupeOffers(filterExactDateOffers(merged, query)));
+  const kept = new Set(offers.map((offer) => offer.source));
+  return { liveProviders: liveProviders.filter((source) => kept.has(source)), offers, providers: providerLinksFor(query) };
 }
 
 export type OfferSort = 'price' | 'stops' | 'balance';

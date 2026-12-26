@@ -1293,7 +1293,15 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; min-width: 0
 }
 
 /* Resultados: selo único e contexto de preço */
-.unified-badge { align-self: flex-start; margin-top: 4px; font-size: 11px; letter-spacing: .02em; color: #000; background: #f5f5f7; border-radius: 999px; padding: 2px 8px; font-weight: 600; }
+.unified-badge,
+.unified-offer-main span.unified-badge {
+  align-self: flex-start; margin-top: 4px; font-size: 11px; letter-spacing: .02em;
+  color: #0a0a0a; background: #ffffff; border-radius: 999px; padding: 2px 8px; font-weight: 600;
+}
+:root[data-theme='light'] .unified-offer-main span.unified-badge {
+  color: #ffffff; background: #111111;
+}
+.unified-empty { margin: 4px 0 0; color: rgba(255,255,255,.78); font-size: 14px; line-height: 1.45; text-align: center; }
 .unified-price-context { margin: 6px 0 0; font-size: 13px; color: rgba(255, 255, 255, 0.72); }
 
 /* Home: âncora de valor Founder + link discreto do simulador */

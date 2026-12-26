@@ -9,6 +9,7 @@ import DateRangePicker from './DateRangePicker';
 import AirportInput from './AirportInput';
 import { Stepper } from './ui';
 import UnifiedFlightResults from './UnifiedFlightResults';
+import { flightQueryFromForm } from '../lib/flightSearchClient';
 
 type HeroMode = 'voos' | 'hoteis' | 'roteiro';
 
@@ -252,6 +253,7 @@ export default function HeroSearch({ state, setState, onGoRoteiro }: Props) {
               result={flightResult}
               routeLabel={f.origin + ' → ' + f.destination}
               tripLabel={f.tripType === 'oneway' ? 'Só ida' : 'Ida e volta'}
+              query={flightQueryFromForm(f)}
             />
           )}
           {mode === 'hoteis' && showLinks && links.length > 0 && (

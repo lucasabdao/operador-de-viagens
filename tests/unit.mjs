@@ -412,9 +412,9 @@ export default async function runUnitTests(load) {
       { source: 'travelpayouts', offers: travel },
       { source: 'amadeus', offers: amadeus },
     ]);
-    assert.deepEqual(assembled.offers.map((o) => o.price), [3900, 4200, 4550, 5100]);
-    assert.equal(assembled.offers[0].sourceLabel, 'Aviasales / Travelpayouts');
-    assert.match(assembled.offers[0].deepLink, /^https:\/\/www\.aviasales\.com\/search\/CNF1003BOS20031\?marker=12345$/);
+    assert.deepEqual(assembled.offers.map((o) => o.price), [4200, 4550, 5100]);
+    assert.equal(assembled.offers[0].sourceLabel, 'Google Flights');
+    assert.match(assembled.offers[0].deepLink, /^https:\/\/www\.google\.com\//);
     assert.equal(assembled.providers.length, 4);
   });
   await test('filtra ofertas pela fonte e ignora preço ausente', () => {
@@ -478,17 +478,15 @@ export default async function runUnitTests(load) {
     }
   });
 
-  await test('Travelpayouts: data exata vazia cai para o mês e marca datas próximas', async () => {
+  await test('Travelpayouts: data exata vazia não busca o mês nem devolve datas próximas', async () => {
     const fn = await load('/functions/api/flights.ts');
     const calls = [];
     const original = globalThis.fetch;
     globalThis.fetch = async (input) => {
       const url = new URL(String(input));
       calls.push(url);
-      if (url.searchParams.get('departure_at') === '2027-02-10') return Response.json({ success: true, data: [] });
       return Response.json({ success: true, data: [
         { price: 5200, airline: 'LA', departure_at: '2027-02-14T08:00:00-03:00', return_at: '2027-02-23T18:00:00-03:00', duration: 1200, transfers: 1, link: '/search/CNF1402BOS23021' },
-        { price: 4800, airline: 'G3', departure_at: '2027-02-10T08:00:00-03:00', return_at: '2027-02-20T18:00:00-03:00', duration: 1100, transfers: 2, link: '/search/CNF1002BOS20021' },
       ] });
     };
     try {
@@ -497,69 +495,44 @@ export default async function runUnitTests(load) {
         env: { TRAVELPAYOUTS_TOKEN: 'tok', TRAVELPAYOUTS_MARKER: '830395' },
       });
       const body = await res.json();
-      assert.equal(calls.length, 2);
-      assert.equal(calls[1].searchParams.get('departure_at'), '2027-02');
-      assert.equal(calls[1].searchParams.get('return_at'), '2027-02');
-      assert.equal(calls[1].searchParams.get('one_way'), 'false');
-      assert.deepEqual(body.offers.map((o) => o.price), [4800, 5200]);
-      const nearby = body.offers.find((o) => o.price === 5200);
-      const same = body.offers.find((o) => o.price === 4800);
-      assert.equal(nearby.isFlexibleDate, true);
-      assert.equal(nearby.departureAt, '2027-02-14');
-      assert.equal(nearby.returnAt, '2027-02-23');
-      assert.equal(same.isFlexibleDate, false);
-      assert.ok(body.offers.every((o) => o.deepLink.includes('marker=830395')));
-      assert.deepEqual(body.liveProviders, ['travelpayouts']);
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0].searchParams.get('departure_at'), '2027-02-10');
+      assert.equal(body.offers.length, 0);
     } finally {
       globalThis.fetch = original;
     }
   });
 
-  await test('Travelpayouts: ida e volta sem resultado mensal tenta o mês sem volta e mantém SerpApi', async () => {
+  await test('datas exatas: descarta ofertas de datas próximas e mantém a data pedida', async () => {
     const fn = await load('/functions/api/flights.ts');
-    const calls = [];
     const original = globalThis.fetch;
     globalThis.fetch = async (input) => {
       const url = new URL(String(input));
-      calls.push(url.href);
       if (url.hostname === 'serpapi.com') {
         return Response.json({ best_flights: [{ price: 6100, total_duration: 800, flights: [{ airline: 'LATAM', departure_airport: { time: '2027-02-10 08:10' }, arrival_airport: { time: '2027-02-10 22:40' } }] }] });
       }
-      const dep = url.searchParams.get('departure_at');
-      if (dep === '2027-02-10') return Response.json({ success: true, data: [] });
-      if (url.searchParams.get('return_at')) return Response.json({ success: true, data: [] });
-      if (url.searchParams.get('one_way') === 'false') return Response.json({ success: true, data: [] });
       return Response.json({ success: true, data: [
-        { price: 2990, airline: 'AD', departure_at: '2027-02-18T06:30:00-03:00', duration: 700, transfers: 1, link: '/search/CNF1802BOS1' },
+        { price: 503, airline: 'AD', departure_at: '2027-03-06T10:45:00-03:00', return_at: '2027-03-08T12:00:00-03:00', duration: 215, transfers: 0, link: '/search/near1' },
+        { price: 547, airline: 'AD', departure_at: '2027-03-05T06:40:00-03:00', return_at: '2027-03-12T12:00:00-03:00', duration: 210, transfers: 0, link: '/search/near2' },
+        { price: 611, airline: 'AD', departure_at: '2027-03-19T06:40:00-03:00', return_at: '2027-03-21T12:00:00-03:00', duration: 210, transfers: 0, link: '/search/near3' },
+        { price: 700, airline: 'AD', departure_at: '2027-03-09T06:40:00-03:00', return_at: '2027-03-12T12:00:00-03:00', duration: 210, transfers: 0, link: '/search/exact' },
       ] });
     };
     try {
       const res = await fn.onRequestGet({
-        request: new Request('https://example.com/api/flights?origin=CNF&destination=BOS&departDate=2027-02-10&returnDate=2027-02-20&tripType=round'),
+        request: new Request('https://example.com/api/flights?origin=BSB&destination=CGH&departDate=2027-03-09&returnDate=2027-03-12&tripType=round&adults=2'),
         env: { TRAVELPAYOUTS_TOKEN: 'tok', TRAVELPAYOUTS_MARKER: '830395', SERPAPI_KEY: 'serp' },
       });
       const body = await res.json();
-      const tp = calls.filter((u) => u.includes('travelpayouts'));
-      assert.equal(tp.length, 4);
-      assert.match(tp[3], /one_way=true/);
-      assert.doesNotMatch(tp[3], /return_at=/);
-      assert.ok(calls.some((u) => u.includes('serpapi.com') && u.includes('outbound_date=2027-02-10')));
-      assert.deepEqual(body.liveProviders.sort(), ['google_flights', 'travelpayouts']);
-      const google = body.offers.find((o) => o.source === 'google_flights');
-      const flex = body.offers.find((o) => o.source === 'travelpayouts');
-      assert.equal(google.price, 6100);
-      assert.equal(google.isFlexibleDate, undefined);
-      assert.equal(flex.price, 2990);
-      assert.equal(flex.isFlexibleDate, true);
-      assert.equal(flex.departureAt, '2027-02-18');
-      assert.equal(flex.returnAt, undefined);
-      assert.match(flex.deepLink, /marker=830395/);
+      assert.deepEqual(body.offers.map((o) => o.price).sort((a, b) => a - b), [700, 6100]);
+      assert.ok(body.offers.every((o) => o.departureAt === '2027-03-09' && o.returnAt === '2027-03-12'));
+      assert.ok(body.offers.every((o) => !o.isFlexibleDate));
     } finally {
       globalThis.fetch = original;
     }
   });
 
-  await test('Travelpayouts: só ida usa o mês da ida quando a data exata está vazia', async () => {
+  await test('Travelpayouts: só ida não cai para o mês quando a data exata está vazia', async () => {
     const fn = await load('/functions/api/flights.ts');
     const calls = [];
     const original = globalThis.fetch;
@@ -577,17 +550,12 @@ export default async function runUnitTests(load) {
         env: { TRAVELPAYOUTS_TOKEN: 'tok', TRAVELPAYOUTS_MARKER: '830395' },
       });
       const body = await res.json();
-      assert.equal(calls.length, 2);
-      assert.equal(calls[1].searchParams.get('departure_at'), '2027-02');
-      assert.equal(calls[1].searchParams.get('return_at'), null);
-      assert.equal(body.offers.length, 1);
-      assert.equal(body.offers[0].isFlexibleDate, true);
-      assert.equal(body.offers[0].departureAt, '2027-02-12');
+      assert.equal(calls.length, 1);
+      assert.equal(body.offers.length, 0);
     } finally {
       globalThis.fetch = original;
     }
   });
-
 
   console.log('\n[unidade] SearchApi, nomes de companhias e lista unificada');
   await test('SearchApi: lê best_flights e other_flights com datas exatas e link do Google Flights', () => {
@@ -639,7 +607,7 @@ export default async function runUnitTests(load) {
     ] }, query, '');
     const amadeus = offers.normalizeAmadeus({ data: [{ price: { grandTotal: '4550.00', currency: 'BRL' }, validatingAirlineCodes: ['AD'], itineraries: [{ duration: 'PT12H10M', segments: [{ carrierCode: 'AD', departure: { at: '2027-03-10T07:00:00' }, arrival: { at: '2027-03-10T19:10:00' } }] }] }] }, query, 'https://www.google.com/travel/flights');
     const assembled = offers.assembleFlightSearch(query, [{ source: 'travelpayouts', offers: travel }, { source: 'amadeus', offers: amadeus }]);
-    assert.deepEqual(assembled.offers.map((o) => o.airline), ['GOL', 'Azul']);
+    assert.deepEqual(assembled.offers.map((o) => o.airline), ['Azul']);
   });
 
   await test('lista unificada: junta as fontes, remove duplicatas óbvias e ordena pelo menor preço', () => {
@@ -652,7 +620,7 @@ export default async function runUnitTests(load) {
       { price: 3900, airline: 'CM', departure_at: '2027-03-10T06:00:00-03:00', duration: 900, transfers: 1, link: '/search/cm' },
     ] }, query, '');
     const assembled = offers.assembleFlightSearch(query, [{ source: 'google_flights', offers: a }, { source: 'travelpayouts', offers: b }]);
-    assert.deepEqual(assembled.offers.map((o) => o.price), [3500, 3900, 4100]);
+    assert.deepEqual(assembled.offers.map((o) => o.price), [3500, 4100]);
     assert.equal(assembled.offers.filter((o) => o.airline === 'LATAM').length, 1);
   });
 
@@ -763,7 +731,8 @@ export default async function runUnitTests(load) {
     assert.doesNotMatch(src, /Todas as fontes/);
     assert.doesNotMatch(src, /Aviasales|Travelpayouts|Amadeus/);
     assert.match(src, /Ver oferta/);
-    assert.match(src, /Data próxima/);
+    assert.doesNotMatch(src, /Data próxima|Datas próximas/);
+    assert.match(src, /Não encontramos tarifas ao vivo para essa data exata agora/);
     assert.match(src, /Comparar também fora do site/);
     assert.match(src, /hasOffers \?/);
     assert.match(src, /<details/);

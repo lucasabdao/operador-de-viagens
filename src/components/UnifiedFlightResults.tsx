@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { airlineDisplayName, offerBadges, priceContext, sortOffersBy, type FlightSearchResponse, type OfferSort } from '../lib/flightOffers';
+import { airlineDisplayName, filterExactDateOffers, offerBadges, priceContext, sortOffersBy, type FlightSearchQuery, type FlightSearchResponse, type OfferSort } from '../lib/flightOffers';
 
 interface Props {
   result: FlightSearchResponse;
   routeLabel: string;
   tripLabel: string;
+  query: FlightSearchQuery;
 }
 
 function money(price: number, currency: string): string {
@@ -32,13 +33,13 @@ function offerDates(offer: FlightSearchResponse['offers'][number], tripLabel: st
   return offer.isFlexibleDate && tripLabel === 'Ida e volta' ? depart + ' · só ida' : depart;
 }
 
-export default function UnifiedFlightResults({ result, routeLabel, tripLabel }: Props) {
+export default function UnifiedFlightResults({ result, routeLabel, tripLabel, query }: Props) {
+  const exactOffers = useMemo(() => filterExactDateOffers(result.offers, query), [result.offers, query]);
   const [sort, setSort] = useState<OfferSort>('price');
-  const offers = useMemo(() => sortOffersBy(result.offers, sort), [result.offers, sort]);
-  const badges = useMemo(() => offerBadges(result.offers), [result.offers]);
-  const context = useMemo(() => priceContext(result.offers), [result.offers]);
-  const hasOffers = result.offers.length > 0;
-  const hasFlexible = result.offers.some((offer) => offer.isFlexibleDate);
+  const offers = useMemo(() => sortOffersBy(exactOffers, sort), [exactOffers, sort]);
+  const badges = useMemo(() => offerBadges(exactOffers), [exactOffers]);
+  const context = useMemo(() => priceContext(exactOffers), [exactOffers]);
+  const hasOffers = exactOffers.length > 0;
 
   const providerPanel = (
     <div className="provider-panel" data-testid="hero-search-links">
@@ -54,9 +55,6 @@ export default function UnifiedFlightResults({ result, routeLabel, tripLabel }: 
   return (
     <div className="unified-results" data-testid="unified-flight-results">
       <p className="unified-route">{routeLabel} · {tripLabel}</p>
-      {hasFlexible && (
-        <p className="unified-flexible-note" data-testid="unified-flexible-note">Datas próximas no mês · confira a data de cada oferta</p>
-      )}
       {context && <p className="unified-price-context" data-testid="unified-price-context">{context}</p>}
 
       {hasOffers && (
@@ -84,10 +82,8 @@ export default function UnifiedFlightResults({ result, routeLabel, tripLabel }: 
               <article key={offer.id} className="unified-offer" data-testid="unified-offer">
                 <div className="unified-offer-main">
                   <strong>{airlineDisplayName(offer.airline)}</strong>
-                  <span>{detail}{badge && offer.isFlexibleDate ? ' · Data próxima' : ''}</span>
-                  {badge
-                    ? <span className="unified-badge" data-testid="unified-badge">{badge}</span>
-                    : offer.isFlexibleDate && <span className="unified-date-tag" data-testid="unified-date-tag">Data próxima</span>}
+                  <span>{detail}</span>
+                  {badge && <span className="unified-badge" data-testid="unified-badge">{badge}</span>}
                 </div>
                 <strong className="unified-price">{money(offer.price, offer.currency)}</strong>
                 <a className="unified-offer-link" href={offer.deepLink} target="_blank" rel="noopener noreferrer">Ver oferta</a>
@@ -95,6 +91,10 @@ export default function UnifiedFlightResults({ result, routeLabel, tripLabel }: 
             );
           })}
         </div>
+      )}
+
+      {!hasOffers && (
+        <p className="unified-empty" data-testid="unified-empty">Não encontramos tarifas ao vivo para essa data exata agora. Tente outra data ou ajuste os filtros.</p>
       )}
 
       {hasOffers ? (

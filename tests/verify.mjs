@@ -279,29 +279,34 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     const mockCtx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, locale: 'pt-BR', serviceWorkers: 'block' });
     const mockPage = await mockCtx.newPage();
     try {
-      await mockPage.route('**/api/flights*', (route) => route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          liveProviders: ['google_flights', 'travelpayouts'],
-          offers: [
-            offer('a', 'travelpayouts', 'Aviasales / Travelpayouts', 'GOL', 3900, { isFlexibleDate: true, departureAt: '2027-02-14' }),
-            offer('b', 'google_flights', 'Google Flights', 'Copa Airlines', 4200, { isFlexibleDate: false }),
-          ],
-          providers,
-        }),
-      }));
+      await mockPage.route('**/api/flights*', (route) => {
+        const url = new URL(route.request().url());
+        const depart = url.searchParams.get('departDate') || '2027-02-10';
+        const back = url.searchParams.get('returnDate') || '2027-02-20';
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            liveProviders: ['google_flights', 'travelpayouts'],
+            offers: [
+              offer('a', 'travelpayouts', 'Aviasales / Travelpayouts', 'GOL', 3900, { isFlexibleDate: true, departureAt: '2027-03-06', returnAt: '2027-03-08' }),
+              offer('b', 'google_flights', 'Google Flights', 'Copa Airlines', 4200, { isFlexibleDate: false, departureAt: depart, returnAt: back }),
+            ],
+            providers,
+          }),
+        });
+      });
       await mockPage.goto(ORIGIN, { waitUntil: 'networkidle' });
       await mockPage.getByTestId('hero-search').getByRole('button', { name: 'CNF → BOS' }).click();
       await mockPage.getByTestId('unified-offer').first().waitFor({ timeout: 8000 });
-      assert.equal(await mockPage.getByTestId('unified-offer').count(), 2);
+      assert.equal(await mockPage.getByTestId('unified-offer').count(), 1);
       const text = await mockPage.getByTestId('unified-flight-results').innerText();
       assert.doesNotMatch(text, /Aviasales|Travelpayouts|Google Flights|Amadeus|Todas as fontes/);
       assert.equal(await mockPage.locator('.source-badge').count(), 0);
-      assert.match(text, /GOL/);
+      assert.doesNotMatch(text, /GOL/);
       assert.match(text, /Copa Airlines/);
       assert.match(text, /Ver oferta/);
-      assert.equal((await mockPage.getByTestId('unified-flight-results').innerText()).match(/Data próxima/g)?.length, 1, 'selo Data próxima só na oferta de data próxima');
+      assert.doesNotMatch(text, /Data próxima|Datas próximas/, 'não mostra datas próximas');
       assert.equal(await mockPage.getByTestId('hero-search-links').isVisible(), false, 'buscadores externos ficam recolhidos');
       await mockPage.getByText('Comparar também fora do site').click();
       assert.equal(await mockPage.getByTestId('hero-search-links').isVisible(), true);

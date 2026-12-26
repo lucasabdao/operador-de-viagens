@@ -1,5 +1,5 @@
 import type { FlightForm } from '../types';
-import { emptyFlightSearch, type FlightSearchQuery, type FlightSearchResponse } from './flightOffers';
+import { emptyFlightSearch, filterExactDateOffers, type FlightSearchQuery, type FlightSearchResponse } from './flightOffers';
 
 export function flightQueryFromForm(form: FlightForm): FlightSearchQuery {
   return {
@@ -38,7 +38,10 @@ export async function compareFlights(form: FlightForm): Promise<FlightSearchResp
     if (!data || !Array.isArray(data.providers) || data.providers.length === 0) return fallback;
     return {
       liveProviders: Array.isArray(data.liveProviders) ? data.liveProviders : [],
-      offers: Array.isArray(data.offers) ? data.offers.filter((offer) => offer && offer.price > 0 && typeof offer.deepLink === 'string' && offer.deepLink.startsWith('https://')) : [],
+      offers: filterExactDateOffers(
+        Array.isArray(data.offers) ? data.offers.filter((offer) => offer && offer.price > 0 && typeof offer.deepLink === 'string' && offer.deepLink.startsWith('https://')) : [],
+        query,
+      ),
       providers: data.providers,
     };
   } catch {
