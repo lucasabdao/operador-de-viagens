@@ -49,7 +49,7 @@ npm run lint     # oxlint
 npm test         # testes de unidade + verificação no navegador (Playwright)
 ```
 
-Stack: React + TypeScript + Vite. O `base` do Vite é `/operador-de-viagens/` para o GitHub Pages.
+Stack: React + TypeScript + Vite. O `base` do Vite é `/` para `operadordeviagens.com`.
 
 ## Deploy
 

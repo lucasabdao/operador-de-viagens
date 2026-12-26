@@ -11,7 +11,7 @@ import {
   storeAttribution,
   type Attribution,
 } from './config/affiliates';
-import { Icon, type IconName } from './components/icons';
+import { Icon } from './components/icons';
 import HomePanel from './components/HomePanel';
 import SearchPanel from './components/SearchPanel';
 import ComparePanel from './components/ComparePanel';
@@ -23,30 +23,33 @@ import LuxuryPanel from './components/LuxuryPanel';
 import ToolNav, { type ToolTab } from './components/ToolNav';
 import { paymentsConfig } from './config/payments';
 
-type Tab = 'inicio' | 'buscar' | 'comparar' | 'orcamento' | 'roteiro' | 'loja' | 'planos' | 'luxo';
+type Tab = 'home' | 'primeira-classe' | 'planos' | 'airtag' | 'ferramentas' | 'comparar' | 'orcamento' | 'roteiro';
 type Theme = 'dark' | 'light';
 
-const NAV: { id: Tab; label: string; icon: IconName }[] = [
-  { id: 'inicio', label: 'Início', icon: 'plane' },
-  { id: 'buscar', label: 'Buscar', icon: 'search' },
-  { id: 'luxo', label: '1ª Classe', icon: 'sparkles' },
-  { id: 'planos', label: 'Planos', icon: 'award' },
-  { id: 'loja', label: 'Loja', icon: 'bag' },
+const NAV: { id: Tab; label: string }[] = [
+  { id: 'home', label: 'Operador' },
+  { id: 'primeira-classe', label: 'Primeira Classe' },
+  { id: 'planos', label: 'Planos' },
+  { id: 'airtag', label: 'AirTag' },
 ];
 
-const TOOL_TABS: ToolTab[] = ['buscar', 'comparar', 'orcamento', 'roteiro'];
-
-function isTab(id: string): id is Tab {
-  return id === 'inicio' || id === 'buscar' || id === 'comparar' || id === 'orcamento' || id === 'roteiro' || id === 'loja' || id === 'planos' || id === 'luxo';
+function normalizeTab(id: string): Tab {
+  if (!id || id === 'home' || id === 'inicio') return 'home';
+  if (id === 'primeira-classe' || id === 'luxo') return 'primeira-classe';
+  if (id === 'airtag' || id === 'loja') return 'airtag';
+  if (id === 'planos') return 'planos';
+  if (id === 'ferramentas' || id === 'buscar') return 'ferramentas';
+  if (id === 'comparar' || id === 'orcamento' || id === 'roteiro') return id;
+  return 'home';
 }
 
-function isToolTab(id: Tab): id is ToolTab {
-  return TOOL_TABS.includes(id as ToolTab);
+function isToolTab(tab: Tab): boolean {
+  return tab === 'ferramentas' || tab === 'comparar' || tab === 'orcamento' || tab === 'roteiro';
 }
 
-function navActive(tab: Tab, id: Tab): boolean {
-  if (id === 'buscar') return isToolTab(tab);
-  return tab === id;
+function toolTabOf(tab: Tab): ToolTab {
+  if (tab === 'comparar' || tab === 'orcamento' || tab === 'roteiro') return tab;
+  return 'buscar';
 }
 
 export const DEFAULT_CHECKLIST: ChecklistItem[] = [
@@ -98,17 +101,19 @@ function initialTheme(): Theme {
   return 'dark';
 }
 
-function tabFromHash(tabId: string): Tab {
-  return isTab(tabId) ? tabId : 'inicio';
+function hashFor(tab: Tab): string {
+  if (tab === 'ferramentas') return '#ferramentas';
+  return '#' + tab;
 }
 
 export default function App() {
   const [state, setState] = usePersistentState<AppState>(STORAGE_KEY, defaultState());
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const initialRoute = parseRouteAndPromo(window.location.search, window.location.hash);
-  const [tab, setTab] = useState<Tab>(() => tabFromHash(initialRoute.tabId));
+  const [tab, setTab] = useState<Tab>(() => normalizeTab(initialRoute.tabId));
   const [promo, setPromo] = useState<PromoContext>(() => initialRoute.promo);
   const [attribution, setAttribution] = useState<Attribution | null>(() => {
     try {
@@ -142,9 +147,10 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
-    const onHash = () => {
+    const sync = () => {
       const parsed = parseRouteAndPromo(window.location.search, window.location.hash);
-      setTab(tabFromHash(parsed.tabId));
+      setTab(normalizeTab(parsed.tabId));
+      setMenuOpen(false);
       if (parsed.promo.coupon || parsed.promo.utmSource) setPromo(parsed.promo);
       try {
         setAttribution(resolveAttribution(window.location.search, window.location.hash, window.localStorage, window.sessionStorage));
@@ -152,18 +158,24 @@ export default function App() {
         setAttribution(resolveAttribution(window.location.search, window.location.hash));
       }
     };
-    window.addEventListener('popstate', onHash);
-    window.addEventListener('hashchange', onHash);
+    window.addEventListener('popstate', sync);
+    window.addEventListener('hashchange', sync);
     return () => {
-      window.removeEventListener('hashchange', onHash);
-      window.removeEventListener('popstate', onHash);
+      window.removeEventListener('hashchange', sync);
+      window.removeEventListener('popstate', sync);
     };
   }, []);
 
-  function go(t: Tab) {
-    setTab(t);
-    history.replaceState(null, '', '#' + t);
+  function go(next: Tab) {
+    const hash = hashFor(next);
+    if (window.location.hash !== hash) history.pushState(null, '', hash);
+    setTab(next);
+    setMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function goTool(tool: ToolTab) {
+    go(tool === 'buscar' ? 'ferramentas' : tool);
   }
 
   function clearCoupon() {
@@ -181,38 +193,60 @@ export default function App() {
     setConfirmReset(false);
   }
 
-  const home = tab === 'inicio';
+  const home = tab === 'home';
 
   return (
     <div className={'app' + (home ? ' app-home' : '')}>
       <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
       <header className="topbar">
         <div className="topbar-inner">
-          <button type="button" className="brand" onClick={() => go('inicio')} aria-label="Operador de Viagens — ir para o início">
-            <span className="logo" aria-hidden="true"><Icon name="plane" size={20} /></span>
+          <button type="button" className="brand" onClick={() => go('home')} aria-label="Operador de Viagens — ir para o início">
             <span className="brand-text">
               <strong>Operador de Viagens</strong>
             </span>
           </button>
           <nav className="topnav" aria-label="Navegação principal">
             {NAV.map((t) => (
-              <button key={t.id} type="button" className={navActive(tab, t.id) ? 'active' : ''} onClick={() => go(t.id)} aria-current={navActive(tab, t.id) ? 'page' : undefined}>
+              <button key={t.id} type="button" className={tab === t.id ? 'active' : ''} onClick={() => go(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
                 {t.label}
               </button>
             ))}
           </nav>
-          <button
-            type="button"
-            className="icon-round no-print"
-            onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-            aria-label={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
-            title={theme === 'dark' ? 'Modo claro' : 'Modo escuro'}
-            data-testid="theme-toggle"
-          >
-            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={19} />
-          </button>
+          <div className="topbar-actions">
+            <button type="button" className="nav-cta" onClick={() => go('planos')} data-testid="nav-assinar">Assinar</button>
+            <button
+              type="button"
+              className="icon-round no-print"
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              aria-label={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
+              title={theme === 'dark' ? 'Modo claro' : 'Modo escuro'}
+              data-testid="theme-toggle"
+            >
+              <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
+            </button>
+            <button
+              type="button"
+              className="menu-toggle no-print"
+              aria-expanded={menuOpen}
+              aria-controls="menu-drawer"
+              aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
+              onClick={() => setMenuOpen((v) => !v)}
+              data-testid="nav-menu"
+            >
+              <span className={'menu-bars' + (menuOpen ? ' is-open' : '')} aria-hidden="true"><i /><i /></span>
+            </button>
+          </div>
         </div>
       </header>
+
+      {menuOpen && (
+        <div className="menu-drawer no-print" id="menu-drawer" data-testid="menu-drawer">
+          {NAV.map((t) => (
+            <button key={t.id} type="button" onClick={() => go(t.id)}>{t.label}</button>
+          ))}
+          <button type="button" className="nav-cta" onClick={() => go('planos')}>Assinar</button>
+        </div>
+      )}
 
       <main className={'content' + (home ? ' content-home' : '')} id="conteudo">
         {affiliate && (
@@ -224,22 +258,21 @@ export default function App() {
             </button>
           </div>
         )}
-        {isToolTab(tab) && <ToolNav tab={tab} onGo={go} />}
-        {tab === 'inicio' && (
+        {isToolTab(tab) && <ToolNav tab={toolTabOf(tab)} onGo={goTool} />}
+        {tab === 'home' && (
           <HomePanel
             onGoPlans={() => go('planos')}
-            onGoSearch={() => go('buscar')}
-            onGoLuxo={() => go('luxo')}
-            onGoStore={() => go('loja')}
+            onGoLuxo={() => go('primeira-classe')}
+            onGoAirTag={() => go('airtag')}
           />
         )}
-        {tab === 'buscar' && <SearchPanel state={state} setState={setState} />}
+        {tab === 'ferramentas' && <SearchPanel state={state} setState={setState} />}
         {tab === 'comparar' && <ComparePanel state={state} setState={setState} />}
         {tab === 'orcamento' && <BudgetPanel state={state} setState={setState} />}
         {tab === 'roteiro' && <ItineraryPanel state={state} setState={setState} />}
-        {tab === 'loja' && <StorePanel state={state} setState={setState} onGoPlans={() => go('planos')} affiliate={affiliate} />}
-        {tab === 'planos' && <PlansPanel state={state} setState={setState} onStart={() => go('buscar')} promo={promo} affiliate={affiliate} />}
-        {tab === 'luxo' && <LuxuryPanel />}
+        {tab === 'airtag' && <StorePanel state={state} setState={setState} onGoPlans={() => go('planos')} affiliate={affiliate} />}
+        {tab === 'planos' && <PlansPanel state={state} setState={setState} onStart={() => go('ferramentas')} promo={promo} affiliate={affiliate} />}
+        {tab === 'primeira-classe' && <LuxuryPanel />}
       </main>
 
       <footer className="footer no-print">
@@ -262,15 +295,6 @@ export default function App() {
           )}
         </div>
       </footer>
-
-      <nav className="bottomnav no-print" aria-label="Navegação principal (celular)">
-        {NAV.map((t) => (
-          <button key={t.id} type="button" className={navActive(tab, t.id) ? 'active' : ''} onClick={() => go(t.id)} aria-current={navActive(tab, t.id) ? 'page' : undefined}>
-            <Icon name={t.icon} size={19} />
-            <small>{t.label}</small>
-          </button>
-        ))}
-      </nav>
     </div>
   );
 }

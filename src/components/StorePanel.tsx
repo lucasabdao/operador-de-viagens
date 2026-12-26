@@ -111,8 +111,8 @@ export default function StorePanel({ setState, onGoPlans, affiliate = null }: Pr
   return (
     <section className="stack store-page">
       <div className="plans-hero store-hero">
-        <h1>Loja.</h1>
-        <p>AirTag. 50% OFF no Founder.</p>
+        <h1>Apple AirTag.</h1>
+        <p>50% OFF no Founder.</p>
       </div>
 
       <figure className="store-hero-visual">

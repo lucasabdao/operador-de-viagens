@@ -1,0 +1,18 @@
+{
+  "name": "Operador de Viagens",
+  "short_name": "Operador",
+  "description": "Operador de Viagens: monitoramento, emissão e suporte.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

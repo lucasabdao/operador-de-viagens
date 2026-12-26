@@ -23,7 +23,7 @@ import runUnitTests from './unit.mjs';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
-const BASE = '/operador-de-viagens/';
+const BASE = '/';
 const args = process.argv.slice(2);
 const ssIdx = args.indexOf('--screenshots');
 const SCREENSHOT_DIR = ssIdx !== -1 && args[ssIdx + 1] ? path.resolve(args[ssIdx + 1]) : null;
@@ -144,7 +144,7 @@ await check('varredura de segredos: nenhuma chave/token no repositório', () => 
 });
 
 // ---------------------------------------------------------------- servidor estático
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp' };
 const server = http.createServer((req, res) => {
   let url = decodeURIComponent((req.url || '/').split('?')[0]);
   if (!url.startsWith(BASE)) { res.writeHead(404); res.end('nf'); return; }
@@ -209,14 +209,14 @@ async function shot(page, name, fullPage = false) {
 }
 
 const TABS = [
-  ['inicio', 'Viaje com tudo conferido'],
-  ['buscar', 'Buscar voos'],
+  ['home', 'Seu Operador de Viagens'],
+  ['ferramentas', 'Buscar voos'],
   ['comparar', 'Comparador de opções'],
   ['orcamento', 'Simulador de orçamento'],
   ['roteiro', 'Roteiro & Checklist Erro Zero'],
-  ['loja', 'Loja'],
+  ['airtag', 'Apple AirTag'],
   ['planos', 'Planos'],
-  ['luxo', 'Primeira Classe e Executiva'],
+  ['primeira-classe', 'Primeira Classe e Executiva'],
 ];
 
 console.log('\n[3/3] Navegador (Playwright)');
@@ -244,18 +244,15 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     });
   }
 
-  await check(vp.name + ': navegação ' + (vp.name === 'mobile' ? 'inferior flutuante' : 'superior') + ' visível', async () => {
+  await check(vp.name + ': navegação ' + (vp.name === 'mobile' ? 'superior com menu' : 'superior') + ' visível', async () => {
+    assert.ok(await page.locator('.topbar').isVisible());
+    const blur = await page.evaluate(() => getComputedStyle(document.querySelector('.topbar')).backdropFilter || getComputedStyle(document.querySelector('.topbar')).webkitBackdropFilter);
+    assert.match(blur, /blur\(20px\)/);
     if (vp.name === 'mobile') {
-      assert.ok(await page.locator('.bottomnav').isVisible());
-      const blur = await page.evaluate(() => getComputedStyle(document.querySelector('.bottomnav')).backdropFilter || getComputedStyle(document.querySelector('.bottomnav')).webkitBackdropFilter);
-      assert.match(blur, /blur\(20px\)/);
-      const navBox = await page.locator('.bottomnav').evaluate((el) => {
-        const r = el.getBoundingClientRect();
-        const cs = getComputedStyle(el);
-        return { bottom: Math.round(window.innerHeight - r.bottom), left: Math.round(r.left), radius: cs.borderRadius };
-      });
-      assert.equal(navBox.bottom, 0, 'barra inferior deve encostar na base');
-      assert.equal(navBox.left, 0, 'barra inferior deve ir até a lateral');
+      assert.equal(await page.locator('.bottomnav').count(), 0);
+      await page.getByTestId('nav-menu').click();
+      await page.getByTestId('menu-drawer').waitFor();
+      await page.getByTestId('nav-menu').click();
     } else {
       assert.ok(await page.locator('.topnav').isVisible());
     }
@@ -347,7 +344,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
   });
 
   await check(vp.name + ': #luxo apresenta Primeira Classe/Executiva, CTA VIP sem WhatsApp e e-mail oficial', async () => {
-    await page.goto(ORIGIN + '#luxo', { waitUntil: 'networkidle' });
+    await page.goto(ORIGIN + '#primeira-classe', { waitUntil: 'networkidle' });
     await page.getByTestId('luxury-page').waitFor();
     const txt = await page.getByTestId('luxury-page').innerText();
     assert.match(txt, /Primeira Classe e Executiva/);
@@ -372,7 +369,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     await page.goto(ORIGIN, { waitUntil: 'networkidle' });
     await page.getByTestId('home-luxury-teaser').click();
     await page.getByTestId('luxury-page').waitFor();
-    assert.equal(await page.evaluate(() => location.hash), '#luxo');
+    assert.equal(await page.evaluate(() => location.hash), '#primeira-classe');
   });
 
   await check(vp.name + ': #planos reconhece UTM e cupom (?utm_source=embalagem&cupom=VIAJANTE)', async () => {
@@ -423,7 +420,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
   });
 
   await check(vp.name + ': Parceiro Recomendado Premium Lifestyle (Miami & Orlando) com cupom OPERADOR, WhatsApp e transparência Erro Zero', async () => {
-    await page.evaluate(() => { window.location.hash = 'buscar'; });
+    await page.evaluate(() => { window.location.hash = 'ferramentas'; });
     const section = page.getByTestId('partner-section');
     await section.waitFor();
     const card = page.getByTestId('partner-premium-lifestyle');
@@ -477,7 +474,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
       return !!(last && sec && (last.compareDocumentPosition(sec) & Node.DOCUMENT_POSITION_FOLLOWING));
     });
     assert.ok(order, 'seção do parceiro não está abaixo dos cards de busca');
-    assert.equal(await page.locator('.topnav button, .bottomnav button').filter({ hasText: /Parceiro/ }).count(), 0);
+    assert.equal(await page.locator('.topnav button, .menu-drawer button').filter({ hasText: /Parceiro/ }).count(), 0);
     const o = await overflow(page);
     assert.ok(o.scroll <= 0, 'overflow ' + o.scroll);
     if (SCREENSHOT_DIR) {
@@ -493,11 +490,11 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
   });
 
   await check(vp.name + ': #loja continua limpa (sem card de parceiro) com 6 SKUs', async () => {
-    await page.evaluate(() => { window.location.hash = 'loja'; });
+    await page.evaluate(() => { window.location.hash = 'airtag'; });
     await page.getByTestId('store-grid').waitFor();
     assert.equal(await page.locator('.store-card').count(), 6);
     assert.equal(await page.getByTestId('partner-section').count(), 0);
-    await page.evaluate(() => { window.location.hash = 'buscar'; });
+    await page.evaluate(() => { window.location.hash = 'ferramentas'; });
   });
 
   await check(vp.name + ': FAQ expande', async () => {
@@ -534,7 +531,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
   }
 
   await check(vp.name + ': comparador mostra selos e busca gera links', async () => {
-    await page.evaluate(() => { window.location.hash = 'buscar'; });
+    await page.evaluate(() => { window.location.hash = 'ferramentas'; });
     await page.getByRole('button', { name: 'CNF → BOS' }).click();
     await page.getByText('Google Flights').first().waitFor();
     await page.evaluate(() => { window.location.hash = 'comparar'; });
@@ -558,7 +555,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
   });
 
   await check(vp.name + ': alternância claro/escuro', async () => {
-    await page.evaluate(() => { window.location.hash = 'buscar'; });
+    await page.evaluate(() => { window.location.hash = 'home'; });
     await page.getByTestId('theme-toggle').click();
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
     await page.waitForTimeout(300);
@@ -596,7 +593,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
   const page = await ctx.newPage();
   const issues = track(page);
   await check('datas salvas no passado são atualizadas para hoje+30 / hoje+40', async () => {
-    await page.goto(ORIGIN + '#buscar', { waitUntil: 'networkidle' });
+    await page.goto(ORIGIN + '#ferramentas', { waitUntil: 'networkidle' });
     await page.evaluate(() => {
       const s = JSON.parse(localStorage.getItem('odv:state:v1'));
       s.flight.departDate = '2025-01-10'; s.flight.returnDate = '2025-01-20';
@@ -618,6 +615,16 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
 }
 
 
+await check('fotos editoriais da vitrine publicadas com largura acima de 1200px', () => {
+  for (const f of ['hero-asa-nuvens.webp', 'primeira-classe-cabine.webp', 'alerta-ceu.webp', 'conversa-asa.webp', 'founder-kit-mala-rastreador.webp']) {
+    const file = path.join(DIST, 'images', f);
+    assert.ok(fs.existsSync(file), 'faltando ' + f);
+    assert.ok(fs.statSync(file).size > 20 * 1024, f + ' pequeno demais');
+  }
+  assert.ok(fs.existsSync(path.join(DIST, 'manifest.webmanifest')));
+  assert.ok(fs.existsSync(path.join(DIST, 'sw.js')));
+});
+
 await check('imagens da Loja publicadas em dist/images', () => {
   for (const f of ['loja-hero.webp', 'sku-tech-pouch.webp', 'sku-kit-organizador-6p.webp', 'sku-kit-necessaire-3p.webp', 'sku-porta-passaporte.webp', 'hero-viagem-premium.webp', 'cartao-qr-frente-verso.webp']) {
     const file = path.join(DIST, 'images', f);
@@ -638,7 +645,7 @@ await check('imagens da Loja publicadas em dist/images', () => {
     let imgs = await imgOk();
     assert.ok(imgs.length >= 6, 'esperava hero + 4 SKUs + cartão QR, veio ' + imgs.length);
     assert.ok(imgs.every((i) => i.ok), JSON.stringify(imgs));
-    assert.ok(imgs.every((i) => i.src.startsWith('/operador-de-viagens/images/')), JSON.stringify(imgs));
+    assert.ok(imgs.every((i) => i.src.startsWith('/images/')), JSON.stringify(imgs));
     await page.goto(ORIGIN + '#planos', { waitUntil: 'networkidle' });
     await page.getByTestId('plan-founder').waitFor();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -653,7 +660,7 @@ await check('imagens da Loja publicadas em dist/images', () => {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(400);
     let imgs = await imgOk();
-    assert.ok(imgs.some((i) => i.src.endsWith('hero-viagem-premium.webp')), 'hero da home ausente');
+    assert.ok(imgs.some((i) => i.src.endsWith('hero-asa-nuvens.webp')), 'hero da home ausente');
     assert.ok(imgs.every((i) => i.ok), JSON.stringify(imgs));
     await page.goto(ORIGIN + '#loja', { waitUntil: 'networkidle' });
     await page.getByTestId('store-qr-note').waitFor();

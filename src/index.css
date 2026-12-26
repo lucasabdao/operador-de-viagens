@@ -370,6 +370,7 @@ input[type='date']::-webkit-calendar-picker-indicator, input[type='time']::-webk
 :root[data-theme='light'] .billing-toggle button.active .save-badge { background: rgba(255, 255, 255, 0.18); }
 
 .plans { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: stretch; }
+.plan-founder { order: -1; }
 .plan { position: relative; background: var(--surface); border: 1px solid var(--hairline); border-radius: 26px; padding: 28px 24px; display: flex; flex-direction: column; gap: 16px; box-shadow: var(--shadow); }
 .plan-pro {
   background: radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.07), transparent 60%), linear-gradient(180deg, #15151b, #0a0a0d);
@@ -952,6 +953,128 @@ input[type='date']::-webkit-calendar-picker-indicator, input[type='time']::-webk
 .coupon-priority-note {
   margin: 0; display: flex; align-items: center; gap: 6px;
   font-size: 13px; font-weight: 500; color: var(--text);
+}
+
+/* ---------- Vitrine Tesla / Apple ---------- */
+.topbar {
+  position: fixed; left: 0; right: 0; top: 0; height: 48px;
+  background: rgba(0, 0, 0, 0.72);
+}
+[data-theme='light'] .topbar { background: rgba(251, 251, 253, 0.72); }
+.topbar-inner { max-width: 1200px; height: 48px; min-height: 48px; padding: 0 22px; gap: 18px; }
+.brand { flex: 0 1 auto; }
+.brand strong { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+.topnav {
+  display: none; flex: 1; justify-content: center; gap: 28px;
+  padding: 0; border: 0; border-radius: 0; background: transparent;
+}
+.topnav button {
+  padding: 0; border-radius: 0; font-size: 12px; font-weight: 400; color: var(--text); opacity: 0.82;
+}
+.topnav button.active, .topnav button:hover { background: transparent; color: var(--text); opacity: 1; }
+.topbar-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.nav-cta {
+  border: 0; border-radius: 999px; padding: 6px 14px; cursor: pointer;
+  background: #f5f5f7; color: #000; font-size: 12px; font-weight: 600;
+}
+.menu-toggle {
+  display: grid; place-items: center; width: 36px; height: 36px;
+  border: 0; background: transparent; color: var(--text); cursor: pointer;
+}
+.menu-bars { display: flex; flex-direction: column; justify-content: center; gap: 6px; width: 17px; }
+.menu-bars i { display: block; height: 1.5px; width: 17px; background: currentColor; border-radius: 2px; transition: transform .2s ease; }
+.menu-bars.is-open i:first-child { transform: translateY(3.75px) rotate(45deg); }
+.menu-bars.is-open i:last-child { transform: translateY(-3.75px) rotate(-45deg); }
+.menu-drawer {
+  position: fixed; inset: 48px 0 0; z-index: 30;
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 28px 28px 40px; background: rgba(0, 0, 0, 0.92);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+.menu-drawer button {
+  border: 0; background: transparent; color: #f5f5f7; text-align: left;
+  font-size: 28px; font-weight: 600; letter-spacing: -0.03em; padding: 10px 0; cursor: pointer;
+}
+.menu-drawer .nav-cta { align-self: flex-start; margin-top: 12px; font-size: 15px; padding: 10px 18px; }
+.content { padding: 68px 16px 48px; }
+.content-home { max-width: none; padding: 0; }
+.app-home .footer { background: #000; }
+
+.showcase { background: #000; color: #f5f5f7; }
+.story {
+  position: relative; min-height: 100svh; display: flex; flex-direction: column;
+  justify-content: space-between; overflow: hidden; background: #000;
+}
+.story img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.story-scrim {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,.18) 38%, rgba(0,0,0,.62) 100%);
+}
+.story-copy { position: relative; z-index: 1; text-align: center; padding: 108px 22px 0; }
+.story-copy h1, .story-copy h2 {
+  margin: 0; color: #fff; font-weight: 600; letter-spacing: -0.04em; line-height: 1.04;
+  font-size: clamp(42px, 6.5vw, 76px);
+}
+.story-copy p { margin: 14px auto 0; max-width: 36ch; color: rgba(255,255,255,.92); font-size: clamp(17px, 2.2vw, 21px); line-height: 1.35; }
+.story-actions {
+  position: relative; z-index: 1; display: flex; justify-content: center; gap: 14px;
+  padding: 0 22px 48px;
+}
+.btn-tesla {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 260px; min-height: 48px; padding: 12px 22px; border-radius: 4px;
+  font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; border: 1px solid transparent;
+}
+.btn-tesla-solid { background: #fff; color: #000; }
+.btn-tesla-glass { background: rgba(23, 26, 32, 0.65); color: #fff; border-color: rgba(255,255,255,.55); }
+.btn-tesla-dark { background: #000; color: #fff; }
+.btn-tesla-outline { background: transparent; color: #000; border-color: #000; }
+.btn-tesla-glass-dark { background: transparent; color: #f5f5f7; border-color: rgba(255,255,255,.4); }
+
+.bento-section { background: #f5f5f7; color: #1d1d1f; padding: 120px 22px; }
+.bento-section h2, .plans-showcase h2, .airtag-hero h2 {
+  margin: 0 0 48px; text-align: center; font-size: clamp(36px, 5vw, 56px);
+  letter-spacing: -0.04em; line-height: 1.05; font-weight: 600;
+}
+.bento-grid { display: grid; gap: 18px; max-width: 1120px; margin: 0 auto; }
+.bento-card { background: #fff; border-radius: 24px; overflow: hidden; padding: 0 0 28px; }
+.bento-card img { display: block; width: 100%; height: 240px; object-fit: cover; }
+.bento-card h3 { margin: 22px 24px 8px; font-size: 24px; letter-spacing: -0.03em; }
+.bento-card p { margin: 0 24px; color: #6e6e73; font-size: 16px; line-height: 1.4; }
+
+.plans-showcase { background: #000; color: #f5f5f7; padding: 120px 22px; }
+.plans-showcase-grid { display: grid; gap: 18px; max-width: 920px; margin: 0 auto; }
+.plan-tile { border: 1px solid rgba(255,255,255,.12); border-radius: 24px; padding: 32px 28px; background: #0a0a0d; }
+.plan-kicker { display: block; color: #a1a1aa; font-size: 13px; margin-bottom: 8px; }
+.plan-tile h3 { margin: 0; font-size: 32px; letter-spacing: -0.03em; }
+.plan-anchor { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin: 18px 0 8px; }
+.plan-anchor s { color: #a1a1aa; font-size: 18px; }
+.plan-anchor strong { font-size: 36px; letter-spacing: -0.04em; }
+.plan-tile .btn-tesla { margin-top: 18px; width: 100%; min-width: 0; }
+
+.airtag-hero { background: #fff; color: #1d1d1f; min-height: 100svh; display: grid; place-items: center; padding: 80px 22px; text-align: center; }
+.airtag-hero img { display: block; width: min(720px, 100%); height: auto; margin: 0 auto 28px; }
+.airtag-hero h2 { margin-bottom: 12px; }
+.airtag-hero p { margin: 0 auto 28px; max-width: 36ch; color: #6e6e73; font-size: 18px; line-height: 1.4; }
+.story-actions-inline { position: static; padding: 0; }
+
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s ease; }
+.reveal.is-visible { opacity: 1; transform: none; }
+
+@media (max-width: 859px) {
+  .story-actions { flex-direction: column; align-items: stretch; }
+  .btn-tesla { width: 100%; min-width: 0; }
+}
+@media (min-width: 860px) {
+  .topnav { display: flex; }
+  .menu-toggle, .menu-drawer { display: none; }
+  .bento-grid, .plans-showcase-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .plans-showcase-grid { grid-template-columns: 1.15fr 0.85fr; }
+  .story-copy p { max-width: none; white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
 }
 
 /* ---------- Hero visual da home ---------- */
