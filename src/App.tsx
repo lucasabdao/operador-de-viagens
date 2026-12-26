@@ -22,6 +22,7 @@ import PlansPanel from './components/PlansPanel';
 import LuxuryPanel from './components/LuxuryPanel';
 import ToolNav, { type ToolTab } from './components/ToolNav';
 import { paymentsConfig } from './config/payments';
+import OperadorChatWidget from './components/OperadorChatWidget';
 
 type Tab = 'home' | 'primeira-classe' | 'planos' | 'airtag' | 'ferramentas' | 'comparar' | 'orcamento' | 'roteiro';
 type Theme = 'dark' | 'light';
@@ -298,6 +299,7 @@ export default function App() {
           )}
         </div>
       </footer>
+      <OperadorChatWidget />
     </div>
   );
 }
