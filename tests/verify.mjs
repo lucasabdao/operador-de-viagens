@@ -244,6 +244,22 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     });
   }
 
+  await check(vp.name + ': Home abre com Assistente Buscador e gera links reais', async () => {
+    await page.goto(ORIGIN, { waitUntil: 'networkidle' });
+    await page.getByTestId('hero-search').waitFor();
+    assert.equal(await page.getByRole('tab', { name: 'Voos' }).count(), 1);
+    assert.equal(await page.getByRole('tab', { name: 'Hotéis' }).count(), 1);
+    assert.equal(await page.getByRole('tab', { name: 'Roteiro' }).count(), 1);
+    await page.getByTestId('hero-search').getByRole('button', { name: 'CNF → BOS' }).click();
+    const google = page.getByTestId('hero-search-links').getByRole('link', { name: 'Google Flights' });
+    await google.waitFor();
+    const href = await google.getAttribute('href');
+    assert.ok(href && href.startsWith('https://'), 'link real do Google Flights');
+    await page.getByRole('tab', { name: 'Roteiro' }).click();
+    await page.getByTestId('hero-roteiro').click();
+    await page.getByRole('heading', { level: 1, name: /Roteiro/ }).waitFor();
+  });
+
   await check(vp.name + ': navegação ' + (vp.name === 'mobile' ? 'superior com menu' : 'superior') + ' visível', async () => {
     assert.ok(await page.locator('.topbar').isVisible());
     const blur = await page.evaluate(() => getComputedStyle(document.querySelector('.topbar')).backdropFilter || getComputedStyle(document.querySelector('.topbar')).webkitBackdropFilter);

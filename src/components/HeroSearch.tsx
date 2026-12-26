@@ -1,0 +1,141 @@
+import { useState } from 'react';
+import type { AppState, FlightForm, HotelForm } from '../types';
+import { AIRPORT_BY_IATA } from '../data/airports';
+import { flightFormReady } from '../lib/alerts';
+import { flightLinks, hotelLinks } from '../lib/links';
+import { todayISO } from '../lib/format';
+import AirportInput from './AirportInput';
+
+type HeroMode = 'voos' | 'hoteis' | 'roteiro';
+
+interface Props {
+  state: AppState;
+  setState: React.Dispatch<React.SetStateAction<AppState>>;
+  onGoRoteiro: () => void;
+}
+
+const EXAMPLES = [
+  { label: 'CNF → BOS', origin: 'CNF', destination: 'BOS' },
+  { label: 'GRU → LIS', origin: 'GRU', destination: 'LIS' },
+  { label: 'BSB → MCO', origin: 'BSB', destination: 'MCO' },
+];
+
+export default function HeroSearch({ state, setState, onGoRoteiro }: Props) {
+  const [mode, setMode] = useState<HeroMode>('voos');
+  const [showLinks, setShowLinks] = useState(false);
+  const f = state.flight;
+  const h = state.hotel;
+  const today = todayISO();
+
+  const setFlight = (patch: Partial<FlightForm>) => setState((s) => ({ ...s, flight: { ...s.flight, ...patch }, searchMode: 'voos' }));
+  const setHotel = (patch: Partial<HotelForm>) => setState((s) => ({ ...s, hotel: { ...s.hotel, ...patch }, searchMode: 'hoteis' }));
+
+  function applyExample(ex: { origin: string; destination: string }) {
+    if (mode === 'hoteis') {
+      setHotel({ city: AIRPORT_BY_IATA[ex.destination]?.city ?? ex.destination });
+    } else {
+      setFlight({ origin: ex.origin, destination: ex.destination });
+    }
+    setShowLinks(true);
+  }
+
+  const flightReady = flightFormReady(f);
+  const hotelReady = h.city.trim().length > 0 && !!h.checkin && !!h.checkout;
+  const links = mode === 'voos' && flightReady ? flightLinks(f) : mode === 'hoteis' && hotelReady ? hotelLinks(h) : [];
+
+  return (
+    <div className="hero-search" data-testid="hero-search">
+      <div className="hero-search-tabs" role="tablist" aria-label="Assistente Buscador">
+        {([
+          ['voos', 'Voos'],
+          ['hoteis', 'Hotéis'],
+          ['roteiro', 'Roteiro'],
+        ] as const).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={mode === id}
+            className={mode === id ? 'active' : ''}
+            onClick={() => { setMode(id); setShowLinks(false); }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {mode === 'voos' && (
+        <div className="hero-search-fields">
+          <div className="hero-search-row hero-search-airports">
+            <AirportInput label="Origem" value={f.origin} onChange={(v) => setFlight({ origin: v })} />
+            <AirportInput label="Destino" value={f.destination} onChange={(v) => setFlight({ destination: v })} />
+          </div>
+          <div className="hero-search-row">
+            <div className="field">
+              <label htmlFor="hero-dep">Ida</label>
+              <input id="hero-dep" type="date" min={today} value={f.departDate} onChange={(e) => setFlight({ departDate: e.target.value })} />
+            </div>
+            <div className="field">
+              <label htmlFor="hero-ret">Volta</label>
+              <input id="hero-ret" type="date" min={f.departDate || today} value={f.returnDate} onChange={(e) => setFlight({ returnDate: e.target.value, tripType: 'round' })} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {mode === 'hoteis' && (
+        <div className="hero-search-fields">
+          <div className="field">
+            <label htmlFor="hero-city">Cidade</label>
+            <input id="hero-city" type="text" placeholder="Lisboa, Boston, Orlando" value={h.city} onChange={(e) => setHotel({ city: e.target.value })} />
+          </div>
+          <div className="hero-search-row">
+            <div className="field">
+              <label htmlFor="hero-cin">Check-in</label>
+              <input id="hero-cin" type="date" min={today} value={h.checkin} onChange={(e) => setHotel({ checkin: e.target.value })} />
+            </div>
+            <div className="field">
+              <label htmlFor="hero-cout">Check-out</label>
+              <input id="hero-cout" type="date" min={h.checkin || today} value={h.checkout} onChange={(e) => setHotel({ checkout: e.target.value })} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {mode === 'roteiro' && (
+        <div className="hero-search-roteiro">
+          <p>Monte o dia a dia e o checklist da viagem.</p>
+          <button type="button" className="btn-tesla btn-tesla-solid" onClick={onGoRoteiro} data-testid="hero-roteiro">Abrir roteiro</button>
+        </div>
+      )}
+
+      {mode !== 'roteiro' && (
+        <>
+          <div className="hero-search-chips">
+            {EXAMPLES.map((ex) => (
+              <button key={ex.label} type="button" className="hero-chip" onClick={() => applyExample(ex)}>{ex.label}</button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="btn-tesla btn-tesla-solid hero-search-go"
+            data-testid="hero-search-go"
+            onClick={() => setShowLinks(true)}
+          >
+            Buscar
+          </button>
+          {showLinks && links.length > 0 && (
+            <div className="hero-search-links" data-testid="hero-search-links">
+              {links.map((link) => (
+                <a key={link.id} href={link.url} target="_blank" rel="noopener noreferrer">{link.name}</a>
+              ))}
+            </div>
+          )}
+          {showLinks && links.length === 0 && (
+            <p className="hero-search-hint">{mode === 'voos' ? 'Informe origem, destino e datas.' : 'Informe a cidade e as datas.'}</p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

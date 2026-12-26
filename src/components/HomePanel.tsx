@@ -1,15 +1,20 @@
+import type { AppState } from '../types';
 import { luxuryMailtoUrl, luxuryWhatsAppUrl } from '../config/payments';
+import HeroSearch from './HeroSearch';
 import Reveal from './Reveal';
 
 interface Props {
+  state: AppState;
+  setState: React.Dispatch<React.SetStateAction<AppState>>;
   onGoPlans: () => void;
   onGoLuxo: () => void;
   onGoAirTag: () => void;
+  onGoRoteiro: () => void;
 }
 
 const BASE = import.meta.env.BASE_URL;
 
-export default function HomePanel({ onGoPlans, onGoLuxo, onGoAirTag }: Props) {
+export default function HomePanel({ state, setState, onGoPlans, onGoLuxo, onGoAirTag, onGoRoteiro }: Props) {
   const waUrl = luxuryWhatsAppUrl();
   const mailUrl = luxuryMailtoUrl();
   const luxoHref = waUrl ?? mailUrl ?? '#primeira-classe';
@@ -17,16 +22,15 @@ export default function HomePanel({ onGoPlans, onGoLuxo, onGoAirTag }: Props) {
   return (
     <div className="showcase" data-testid="home-showcase">
       <section className="story story-hero" data-testid="home-hero-visual">
-        <img src={BASE + 'images/hero-asa-nuvens.webp'} alt="Asa de avião acima das nuvens ao pôr do sol" width={2400} height={1604} fetchPriority="high" />
-        <div className="story-scrim" />
+        <div className="story-media">
+          <img src={BASE + 'images/hero-asa-nuvens.webp'} alt="Asa de avião acima das nuvens ao pôr do sol" width={2400} height={1604} fetchPriority="high" />
+          <div className="story-scrim" />
+        </div>
         <div className="story-copy story-copy-top">
           <h1>Seu Operador de Viagens.</h1>
-          <p>Monitoramento 24h, emissão inteligente e suporte real quando o voo muda.</p>
+          <p>Assistente Buscador. Voos, hotéis e roteiro em um só lugar.</p>
         </div>
-        <div className="story-actions">
-          <button type="button" className="btn-tesla btn-tesla-solid" onClick={onGoPlans} data-testid="hero-cta-planos">Assinar Founder</button>
-          <button type="button" className="btn-tesla btn-tesla-glass" onClick={onGoLuxo} data-testid="hero-cta-luxo">Primeira Classe</button>
-        </div>
+        <HeroSearch state={state} setState={setState} onGoRoteiro={onGoRoteiro} />
       </section>
 
       <section className="story" data-testid="home-fold-luxo">

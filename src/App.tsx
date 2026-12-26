@@ -261,9 +261,12 @@ export default function App() {
         {isToolTab(tab) && <ToolNav tab={toolTabOf(tab)} onGo={goTool} />}
         {tab === 'home' && (
           <HomePanel
+            state={state}
+            setState={setState}
             onGoPlans={() => go('planos')}
             onGoLuxo={() => go('primeira-classe')}
             onGoAirTag={() => go('airtag')}
+            onGoRoteiro={() => go('roteiro')}
           />
         )}
         {tab === 'ferramentas' && <SearchPanel state={state} setState={setState} />}

@@ -1007,6 +1007,41 @@ input[type='date']::-webkit-calendar-picker-indicator, input[type='time']::-webk
   justify-content: space-between; overflow: hidden; background: #000;
 }
 .story img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.story-hero { justify-content: flex-start; overflow: visible; padding: 0 16px 28px; }
+.story-media { position: absolute; inset: 0; overflow: hidden; }
+.story-hero .story-copy h1 { font-size: clamp(34px, 5.4vw, 64px); }
+.story-hero .story-copy { padding-top: 84px; }
+.hero-search {
+  position: relative; z-index: 2; width: min(760px, 100%); margin: 22px auto 0;
+  padding: 18px; border-radius: 28px;
+  background: rgba(12, 12, 14, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  backdrop-filter: saturate(180%) blur(24px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+  color: #f5f5f7;
+}
+.hero-search-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); }
+.hero-search-tabs button { border: 0; background: transparent; color: rgba(255, 255, 255, 0.78); min-height: 40px; border-radius: 999px; cursor: pointer; font-size: 14px; font-weight: 500; }
+.hero-search-tabs button.active { background: #fff; color: #000; }
+.hero-search-fields { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.hero-search-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hero-search .field label { color: rgba(255, 255, 255, 0.72); }
+.hero-search .field input { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.16); color: #fff; min-height: 46px; }
+.hero-search .suggestions { background: #1c1c1e; }
+.hero-search-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.hero-chip { border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.06); color: #fff; border-radius: 999px; padding: 8px 12px; cursor: pointer; font-size: 13px; }
+.hero-search-go { width: 100%; min-width: 0; margin-top: 12px; }
+.hero-search-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.hero-search-links a { color: #fff; text-decoration: none; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 999px; padding: 8px 12px; font-size: 13px; }
+.hero-search-hint, .hero-search-roteiro p { margin: 12px 0 0; color: rgba(255, 255, 255, 0.78); font-size: 14px; text-align: center; }
+.hero-search-roteiro { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 18px 8px 6px; }
+.hero-search-roteiro .btn-tesla { width: 100%; min-width: 0; }
+@media (max-width: 640px) {
+  .hero-search-airports { grid-template-columns: 1fr; }
+  .story-hero .story-copy { padding-top: 72px; }
+  .story-hero .story-copy p { font-size: 16px; }
+}
 .story-scrim {
   position: absolute; inset: 0;
   background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,.18) 38%, rgba(0,0,0,.62) 100%);
