@@ -66,19 +66,42 @@ export default function HeroSearch({ state, setState, onGoRoteiro }: Props) {
 
       {mode === 'voos' && (
         <div className="hero-search-fields">
+          <div className="hero-trip" role="radiogroup" aria-label="Tipo de viagem">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={f.tripType === 'round'}
+              className={f.tripType === 'round' ? 'active' : ''}
+              onClick={() => setFlight({ tripType: 'round' })}
+            >
+              Ida e volta
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={f.tripType === 'oneway'}
+              className={f.tripType === 'oneway' ? 'active' : ''}
+              data-testid="hero-trip-oneway"
+              onClick={() => setFlight({ tripType: 'oneway' })}
+            >
+              Só ida
+            </button>
+          </div>
           <div className="hero-search-row hero-search-airports">
             <AirportInput label="Origem" value={f.origin} onChange={(v) => setFlight({ origin: v })} />
             <AirportInput label="Destino" value={f.destination} onChange={(v) => setFlight({ destination: v })} />
           </div>
-          <div className="hero-search-row">
+          <div className={'hero-search-row' + (f.tripType === 'oneway' ? ' is-oneway' : '')}>
             <div className="field">
               <label htmlFor="hero-dep">Ida</label>
               <input id="hero-dep" type="date" min={today} value={f.departDate} onChange={(e) => setFlight({ departDate: e.target.value })} />
             </div>
-            <div className="field">
-              <label htmlFor="hero-ret">Volta</label>
-              <input id="hero-ret" type="date" min={f.departDate || today} value={f.returnDate} onChange={(e) => setFlight({ returnDate: e.target.value, tripType: 'round' })} />
-            </div>
+            {f.tripType === 'round' && (
+              <div className="field">
+                <label htmlFor="hero-ret">Volta</label>
+                <input id="hero-ret" type="date" min={f.departDate || today} value={f.returnDate} onChange={(e) => setFlight({ returnDate: e.target.value })} />
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -132,7 +155,7 @@ export default function HeroSearch({ state, setState, onGoRoteiro }: Props) {
             </div>
           )}
           {showLinks && links.length === 0 && (
-            <p className="hero-search-hint">{mode === 'voos' ? 'Informe origem, destino e datas.' : 'Informe a cidade e as datas.'}</p>
+            <p className="hero-search-hint">{mode === 'voos' ? (f.tripType === 'oneway' ? 'Informe origem, destino e a data de ida.' : 'Informe origem, destino e datas.') : 'Informe a cidade e as datas.'}</p>
           )}
         </>
       )}

@@ -1025,7 +1025,11 @@ input[type='date']::-webkit-calendar-picker-indicator, input[type='time']::-webk
 .hero-search-tabs button { border: 0; background: transparent; color: rgba(255, 255, 255, 0.78); min-height: 40px; border-radius: 999px; cursor: pointer; font-size: 14px; font-weight: 500; }
 .hero-search-tabs button.active { background: #fff; color: #000; }
 .hero-search-fields { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.hero-trip { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); }
+.hero-trip button { border: 0; background: transparent; color: rgba(255, 255, 255, 0.78); min-height: 36px; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 500; }
+.hero-trip button.active { background: rgba(255, 255, 255, 0.16); color: #fff; }
 .hero-search-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hero-search-row.is-oneway { grid-template-columns: 1fr; }
 .hero-search .field label { color: rgba(255, 255, 255, 0.72); }
 .hero-search .field input { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.16); color: #fff; min-height: 46px; }
 .hero-search .suggestions { background: #1c1c1e; }

@@ -260,6 +260,25 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     await page.getByRole('heading', { level: 1, name: /Roteiro/ }).waitFor();
   });
 
+  await check(vp.name + ': HeroSearch Só ida oculta a volta e gera links de ida', async () => {
+    await page.goto(ORIGIN, { waitUntil: 'networkidle' });
+    await page.getByTestId('hero-search').waitFor();
+    await page.getByTestId('hero-trip-oneway').click();
+    assert.equal(await page.locator('#hero-ret').count(), 0, 'campo Volta deve sumir em Só ida');
+    assert.equal(await page.locator('#hero-dep').count(), 1);
+    await page.getByTestId('hero-search').getByRole('button', { name: 'CNF → BOS' }).click();
+    const links = page.getByTestId('hero-search-links');
+    await links.getByRole('link', { name: 'Google Flights' }).waitFor();
+    const sky = await links.getByRole('link', { name: 'Skyscanner' }).getAttribute('href');
+    const kiwi = await links.getByRole('link', { name: 'Kiwi.com' }).getAttribute('href');
+    const kayak = await links.getByRole('link', { name: 'Kayak' }).getAttribute('href');
+    assert.ok(sky && /rtn=0/.test(sky) && !/\/\d{6}\/\d{6}\//.test(sky), 'Skyscanner só ida: ' + sky);
+    assert.ok(kiwi && !/[?&]return=/.test(kiwi), 'Kiwi só ida: ' + kiwi);
+    assert.ok(kayak && !/\/\d{4}-\d{2}-\d{2}\/\d{4}-\d{2}-\d{2}/.test(kayak), 'Kayak só ida: ' + kayak);
+    await page.getByRole('radio', { name: 'Ida e volta' }).click();
+    assert.equal(await page.locator('#hero-ret').count(), 1, 'campo Volta volta a aparecer');
+  });
+
   await check(vp.name + ': navegação ' + (vp.name === 'mobile' ? 'superior com menu' : 'superior') + ' visível', async () => {
     assert.ok(await page.locator('.topbar').isVisible());
     const blur = await page.evaluate(() => getComputedStyle(document.querySelector('.topbar')).backdropFilter || getComputedStyle(document.querySelector('.topbar')).webkitBackdropFilter);
