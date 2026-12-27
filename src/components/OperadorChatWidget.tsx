@@ -27,6 +27,7 @@ const COPY = {
     voice: 'Voz',
     listen: 'Ouvir',
     stop: 'Parar',
+    speaking: 'Falando...',
     mic: 'Falar',
     listening: 'Ouvindo...',
   },
@@ -45,6 +46,7 @@ const COPY = {
     voice: 'Voice',
     listen: 'Listen',
     stop: 'Stop',
+    speaking: 'Speaking...',
     mic: 'Speak',
     listening: 'Listening...',
   },
@@ -92,6 +94,10 @@ export default function OperadorChatWidget() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const recogRef = useRef<SpeechRecognitionLike | null>(null);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
+  const speakTimerRef = useRef<number | null>(null);
+  const speakGenRef = useRef(0);
 
   const t = COPY[lang];
   const speechLang = lang === 'en' ? 'en-US' : 'pt-BR';
@@ -115,27 +121,97 @@ export default function OperadorChatWidget() {
     if (el) el.scrollTop = el.scrollHeight;
   }, [turns, busy, error, open]);
 
+  useEffect(() => {
+    if (!speechSupported()) return;
+    const loadVoices = () => {
+      voicesRef.current = window.speechSynthesis.getVoices();
+    };
+    loadVoices();
+    window.speechSynthesis.addEventListener('voiceschanged', loadVoices);
+    return () => window.speechSynthesis.removeEventListener('voiceschanged', loadVoices);
+  }, []);
+
   useEffect(() => () => {
     abortRef.current?.abort();
     stopSpeech();
   }, []);
 
+  function pickVoice(langCode: string): SpeechSynthesisVoice | null {
+    const voices = voicesRef.current.length ? voicesRef.current : (speechSupported() ? window.speechSynthesis.getVoices() : []);
+    if (!voices.length) return null;
+    const norm = (value: string) => value.toLowerCase().replace('_', '-');
+    const wanted = norm(langCode);
+    const prefix = wanted.split('-')[0];
+    const preferred = prefix === 'pt' ? 'luciana' : 'samantha';
+    const named = voices.find((voice) => voice.name.toLowerCase().includes(preferred) && norm(voice.lang).startsWith(prefix));
+    if (named) return named;
+    const exact = voices.find((voice) => norm(voice.lang) === wanted);
+    if (exact) return exact;
+    return voices.find((voice) => norm(voice.lang).startsWith(prefix)) || null;
+  }
+
+  function primeSpeech() {
+    if (!speechSupported()) return;
+    const prime = new SpeechSynthesisUtterance(' ');
+    prime.volume = 0;
+    prime.rate = 10;
+    prime.lang = speechLang;
+    const voice = pickVoice(speechLang);
+    if (voice) prime.voice = voice;
+    utteranceRef.current = prime;
+    window.speechSynthesis.speak(prime);
+  }
+
   function stopSpeech() {
-    if (speechSupported()) window.speechSynthesis.cancel();
+    speakGenRef.current += 1;
+    if (speakTimerRef.current != null) {
+      window.clearTimeout(speakTimerRef.current);
+      speakTimerRef.current = null;
+    }
+    if (speechSupported() && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+      window.speechSynthesis.cancel();
+    }
+    utteranceRef.current = null;
     setSpeakingIndex(null);
   }
 
   function speak(text: string, index: number) {
     if (!speechSupported()) return;
-    window.speechSynthesis.cancel();
     const clean = stripMarkdownForSpeech(text);
     if (!clean) return;
+    const gen = ++speakGenRef.current;
+    if (speakTimerRef.current != null) {
+      window.clearTimeout(speakTimerRef.current);
+      speakTimerRef.current = null;
+    }
     const utter = new SpeechSynthesisUtterance(clean);
     utter.lang = speechLang;
-    utter.onend = () => setSpeakingIndex((cur) => (cur === index ? null : cur));
-    utter.onerror = () => setSpeakingIndex((cur) => (cur === index ? null : cur));
+    const voice = pickVoice(speechLang);
+    if (voice) utter.voice = voice;
+    utter.onend = () => {
+      if (utteranceRef.current === utter) utteranceRef.current = null;
+      setSpeakingIndex((cur) => (cur === index ? null : cur));
+    };
+    utter.onerror = () => {
+      if (utteranceRef.current === utter) utteranceRef.current = null;
+      setSpeakingIndex((cur) => (cur === index ? null : cur));
+    };
+    utteranceRef.current = utter;
     setSpeakingIndex(index);
-    window.speechSynthesis.speak(utter);
+
+    const start = () => {
+      if (speakGenRef.current !== gen) return;
+      try { window.speechSynthesis.resume(); } catch { /* iOS may not expose resume */ }
+      window.speechSynthesis.speak(utter);
+    };
+
+    const synth = window.speechSynthesis;
+    if (synth.speaking || synth.pending) {
+      synth.cancel();
+      speakTimerRef.current = window.setTimeout(start, 80);
+    } else {
+      start();
+    }
   }
 
   function toggleVoice() {
@@ -146,10 +222,7 @@ export default function OperadorChatWidget() {
       return;
     }
     // Prime speech on the user gesture so iOS Safari allows later playback.
-    const prime = new SpeechSynthesisUtterance(' ');
-    prime.volume = 0;
-    prime.lang = speechLang;
-    window.speechSynthesis.speak(prime);
+    primeSpeech();
     setVoiceOn(true);
   }
 
@@ -167,6 +240,7 @@ export default function OperadorChatWidget() {
   async function send(text: string) {
     const content = text.trim().slice(0, 1000);
     if (!content || busy) return;
+    if (voiceOn && speechSupported()) primeSpeech();
     const next: ChatTurn[] = [...turns, { role: 'user', content }];
     setTurns(next);
     setDraft('');
@@ -313,7 +387,7 @@ export default function OperadorChatWidget() {
                     aria-label={speakingIndex === i ? t.stop : t.listen}
                     data-testid="operador-chat-listen"
                   >
-                    {speakingIndex === i ? t.stop : t.listen}
+                    {speakingIndex === i ? t.speaking + ' · ' + t.stop : t.listen}
                   </button>
                 )}
               </div>
