@@ -7,6 +7,7 @@ import { buildFlightAlerts, flightFormReady } from '../lib/alerts';
 import { carLinks, flightLinks, hotelLinks, type LauncherLink } from '../lib/links';
 import { AIRPORT_BY_IATA } from '../data/airports';
 import { formatDateBR, nightsBetween, todayISO } from '../lib/format';
+import DateRangePicker from './DateRangePicker';
 
 interface Props {
   state: AppState;
@@ -72,28 +73,10 @@ export default function SearchPanel({ state, setState }: Props) {
   }
 
   return (
-    <section className="stack">
-      <div className="hero">
-        <h1>Busque em várias fontes de uma vez</h1>
-        <p>Monte a busca aqui e abra os principais sites já preenchidos. Os preços aparecem direto em cada site — este app não inventa valores.</p>
+    <section className="stack search-page">
+      <div className="page-lead">
+        <h1>Buscar voos</h1>
       </div>
-
-      <figure className="home-hero-visual" data-testid="home-hero-visual">
-        <img
-          src={import.meta.env.BASE_URL + 'images/hero-viagem-premium.webp'}
-          alt="Cabine executiva ao pôr do sol, com porta-passaporte preto fosco e um copo d'água sobre a mesa, acima das nuvens"
-          width={1280}
-          height={720}
-          loading="eager"
-          decoding="async"
-          fetchPriority="high"
-        />
-        <figcaption className="home-hero-caption">
-          <span className="eyebrow">Operador de Viagens</span>
-          <strong>Viaje com tudo conferido, do planejamento ao embarque.</strong>
-        </figcaption>
-      </figure>
-
       <Segmented<SearchMode>
         ariaLabel="Tipo de busca"
         value={state.searchMode}
@@ -128,18 +111,17 @@ export default function SearchPanel({ state, setState }: Props) {
             <div className="swap-row">
               <button type="button" className="btn-ghost" onClick={() => setFlight({ origin: f.destination, destination: f.origin })}><Icon name="swap" size={15} /> Inverter origem/destino</button>
             </div>
-            <div className="grid-2">
-              <div className="field">
-                <label htmlFor="dep">Data de ida</label>
-                <input id="dep" type="date" min={today} value={f.departDate} onChange={(e) => setFlight({ departDate: e.target.value })} />
-              </div>
-              {f.tripType === 'round' && (
-                <div className="field">
-                  <label htmlFor="ret">Data de volta</label>
-                  <input id="ret" type="date" min={f.departDate || today} value={f.returnDate} onChange={(e) => setFlight({ returnDate: e.target.value })} />
-                </div>
-              )}
-            </div>
+            <DateRangePicker
+              mode={f.tripType === 'oneway' ? 'single' : 'range'}
+              start={f.departDate}
+              end={f.returnDate}
+              startLabel="Ida"
+              endLabel="Volta"
+              startId="dep"
+              endId="ret"
+              tone="panel"
+              onChange={(departDate, returnDate) => setFlight(f.tripType === 'oneway' ? { departDate } : { departDate, returnDate })}
+            />
             <div className="steppers">
               <Stepper label="Adultos" hint="12 anos ou mais" value={f.adults} min={1} onChange={(v) => setFlight({ adults: v })} />
               <Stepper label="Crianças" hint="2 a 11 anos" value={f.children} onChange={(v) => setFlight({ children: v })} />
@@ -176,16 +158,18 @@ export default function SearchPanel({ state, setState }: Props) {
               <label htmlFor="city">Cidade ou destino</label>
               <input id="city" type="text" placeholder="Ex.: Boston, Lisboa, Orlando" value={h.city} onChange={(e) => setHotel({ city: e.target.value })} />
             </div>
-            <div className="grid-2">
-              <div className="field">
-                <label htmlFor="cin">Check-in</label>
-                <input id="cin" type="date" min={today} value={h.checkin} onChange={(e) => setHotel({ checkin: e.target.value })} />
-              </div>
-              <div className="field">
-                <label htmlFor="cout">Check-out</label>
-                <input id="cout" type="date" min={h.checkin || today} value={h.checkout} onChange={(e) => setHotel({ checkout: e.target.value })} />
-              </div>
-            </div>
+            <DateRangePicker
+              mode="range"
+              start={h.checkin}
+              end={h.checkout}
+              startLabel="Check-in"
+              endLabel="Check-out"
+              startId="cin"
+              endId="cout"
+              minNights={1}
+              tone="panel"
+              onChange={(checkin, checkout) => setHotel({ checkin, checkout })}
+            />
             <div className="steppers">
               <Stepper label="Adultos" value={h.adults} min={1} onChange={(v) => setHotel({ adults: v })} />
               <Stepper label="Crianças" value={h.children} onChange={(v) => setHotel({ children: v })} />

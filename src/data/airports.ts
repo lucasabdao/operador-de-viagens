@@ -1,3 +1,6 @@
+import Fuse from 'fuse.js';
+import WORLD from './airports-world.json';
+
 export interface Airport {
   iata: string;
   city: string;
@@ -155,31 +158,107 @@ export const AIRPORTS: Airport[] = [
   { iata: 'HND', city: 'Tóquio', name: 'Haneda', country: 'JP', countryName: 'Japão' },
 ];
 
-export const AIRPORT_BY_IATA: Record<string, Airport> = Object.fromEntries(AIRPORTS.map((a) => [a.iata, a]));
+type WorldRow = [string, string, string, string];
+
+const COUNTRY_PT = typeof Intl !== 'undefined' && 'DisplayNames' in Intl ? new Intl.DisplayNames(['pt-BR'], { type: 'region' }) : null;
+
+function countryNamePT(code: string): string {
+  try {
+    return (COUNTRY_PT && COUNTRY_PT.of(code)) || code;
+  } catch {
+    return code;
+  }
+}
+
+/** Aeroportos comerciais do mundo (OurAirports: large/medium com voos regulares), sem repetir os curados. */
+const WORLD_AIRPORTS: Airport[] = (WORLD as WorldRow[]).map(([iata, city, name, country]) => ({
+  iata,
+  city,
+  name: name || city,
+  country,
+  countryName: countryNamePT(country),
+}));
+
+const CURATED_COUNT = AIRPORTS.length;
+
+/** Base completa: os curados em português primeiro, depois o restante do mundo. */
+export const ALL_AIRPORTS: Airport[] = [...AIRPORTS, ...WORLD_AIRPORTS];
+
+export const AIRPORT_BY_IATA: Record<string, Airport> = Object.fromEntries(ALL_AIRPORTS.map((a) => [a.iata, a]));
 
 export function normalize(s: string): string {
   return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
 
+interface IndexedAirport extends Airport {
+  curated: boolean;
+  nCity: string;
+  nName: string;
+  nCountry: string;
+}
+
+const INDEX: IndexedAirport[] = ALL_AIRPORTS.map((a, i) => ({
+  ...a,
+  curated: i < CURATED_COUNT,
+  nCity: normalize(a.city),
+  nName: normalize(a.name),
+  nCountry: normalize(a.countryName),
+}));
+
+let fuse: Fuse<IndexedAirport> | null = null;
+function getFuse(): Fuse<IndexedAirport> {
+  if (!fuse) {
+    fuse = new Fuse(INDEX, {
+      includeScore: true,
+      ignoreLocation: true,
+      threshold: 0.34,
+      minMatchCharLength: 2,
+      keys: [
+        { name: 'nCity', weight: 0.5 },
+        { name: 'iata', weight: 0.25 },
+        { name: 'nName', weight: 0.2 },
+        { name: 'nCountry', weight: 0.05 },
+      ],
+    });
+  }
+  return fuse;
+}
+
 export function searchAirports(query: string, limit = 8): Airport[] {
   const q = normalize(query);
   if (!q) return [];
-  const scored = AIRPORTS.map((a) => {
-    const iata = a.iata.toLowerCase();
-    const city = normalize(a.city);
-    const name = normalize(a.name);
+  const upper = q.toUpperCase();
+  const scored = new Map<string, { a: IndexedAirport; score: number }>();
+  const put = (a: IndexedAirport, score: number) => {
+    const prev = scored.get(a.iata);
+    if (!prev || score > prev.score) scored.set(a.iata, { a, score });
+  };
+
+  for (const a of INDEX) {
     let score = -1;
-    if (iata === q) score = 100;
-    else if (iata.startsWith(q)) score = 90;
-    else if (city.startsWith(q)) score = 80;
-    else if (city.split(/[\s/()-]+/).some((w) => w.startsWith(q))) score = 70;
-    else if (name.startsWith(q)) score = 60;
-    else if (city.includes(q) || name.includes(q)) score = 50;
-    else if (normalize(a.countryName).startsWith(q)) score = 30;
-    return { a, score };
-  }).filter((x) => x.score >= 0);
-  scored.sort((x, y) => y.score - x.score || x.a.city.localeCompare(y.a.city));
-  return scored.slice(0, limit).map((x) => x.a);
+    if (a.iata === upper) score = 1000;
+    else if (a.iata.startsWith(upper) && q.length <= 3) score = 900;
+    else if (a.nCity === q) score = 800;
+    else if (a.nCity.startsWith(q)) score = 700;
+    else if (a.nCity.split(/[\s/(),-]+/).some((w) => w.startsWith(q))) score = 640;
+    else if (a.nName.startsWith(q)) score = 600;
+    else if (a.nCity.includes(q) || a.nName.includes(q)) score = 520;
+    else if (a.nCountry.startsWith(q)) score = 300;
+    if (score >= 0) put(a, score + (a.curated ? 40 : 0));
+  }
+
+  if (q.length >= 3) {
+    for (const hit of getFuse().search(q, { limit: 40 })) {
+      const a = hit.item;
+      const fuzzy = 480 - (hit.score ?? 1) * 300;
+      put(a, fuzzy + (a.curated ? 40 : 0));
+    }
+  }
+
+  return [...scored.values()]
+    .sort((x, y) => y.score - x.score || Number(y.a.curated) - Number(x.a.curated) || x.a.city.localeCompare(y.a.city, 'pt-BR'))
+    .slice(0, limit)
+    .map(({ a }) => ({ iata: a.iata, city: a.city, name: a.name, country: a.country, countryName: a.countryName }));
 }
 
 export function airportLabel(iata: string): string {
