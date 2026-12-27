@@ -1,5 +1,6 @@
 import {
   CHAT_FALLBACK_MODEL,
+  CHAT_GROK_MODEL,
   CHAT_PRIMARY_MODEL,
   OPERADOR_SYSTEM_PROMPT,
   extractAssistantText,
@@ -21,6 +22,7 @@ interface AiBinding {
 interface Env {
   AI?: AiBinding;
   MEMBER_ACCESS_CODES?: string;
+  XAI_API_KEY?: string;
 }
 
 interface PagesContext {
@@ -39,10 +41,37 @@ function json(body: unknown, status = 200, extra: Record<string, string> = {}): 
   return new Response(JSON.stringify(body), { status, headers: { ...JSON_HEADERS, ...extra } });
 }
 
+function systemPrompt(lang: ChatLang): string {
+  return OPERADOR_SYSTEM_PROMPT + '\n\n' + languageInstruction(lang);
+}
+
+async function runGrok(apiKey: string, messages: ChatMessage[], lang: ChatLang): Promise<string> {
+  const response = await fetch('https://api.x.ai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + apiKey,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: CHAT_GROK_MODEL,
+      messages: [
+        { role: 'system', content: systemPrompt(lang) },
+        ...messages,
+      ],
+      max_tokens: 180,
+      temperature: 0.45,
+      stream: false,
+    }),
+  });
+  if (!response.ok) return '';
+  const data = await response.json().catch(() => null);
+  return tidyReply(extractAssistantText(data));
+}
+
 async function runModel(ai: AiBinding, model: string, messages: ChatMessage[], lang: ChatLang): Promise<string> {
   const output = await ai.run(model, {
     messages: [
-      { role: 'system', content: OPERADOR_SYSTEM_PROMPT + '\n\n' + languageInstruction(lang) },
+      { role: 'system', content: systemPrompt(lang) },
       ...messages,
     ],
     max_tokens: 550,
@@ -75,28 +104,41 @@ export async function onRequest(context: PagesContext): Promise<Response> {
   const sanitized = sanitizeChatPayload(body);
   if (!sanitized.ok) return json({ error: sanitized.error }, 400);
 
-  if (!env.AI || typeof env.AI.run !== 'function') {
-    return json({ error: lang === 'en' ? 'The assistant is unavailable right now. Please try again shortly or write to direto@operadordeviagens.com.' : 'O Operador está indisponível agora. Tente de novo em instantes ou escreva para direto@operadordeviagens.com.' }, 503);
-  }
-
-  let model = CHAT_PRIMARY_MODEL;
+  const xaiKey = typeof env.XAI_API_KEY === 'string' ? env.XAI_API_KEY.trim() : '';
+  let model = '';
   let reply = '';
-  try {
-    reply = await runModel(env.AI, model, sanitized.messages, lang);
-  } catch {
-    reply = '';
-  }
 
-  if (!reply) {
-    model = CHAT_FALLBACK_MODEL;
+  if (xaiKey) {
+    model = CHAT_GROK_MODEL;
     try {
-      reply = await runModel(env.AI, model, sanitized.messages, lang);
+      reply = await runGrok(xaiKey, sanitized.messages, lang);
     } catch {
       reply = '';
     }
   }
 
+  const ai = env.AI;
+  if (!reply && ai && typeof ai.run === 'function') {
+    model = CHAT_PRIMARY_MODEL;
+    try {
+      reply = await runModel(ai, model, sanitized.messages, lang);
+    } catch {
+      reply = '';
+    }
+    if (!reply) {
+      model = CHAT_FALLBACK_MODEL;
+      try {
+        reply = await runModel(ai, model, sanitized.messages, lang);
+      } catch {
+        reply = '';
+      }
+    }
+  }
+
   if (!reply) {
+    if (!xaiKey && (!ai || typeof ai.run !== 'function')) {
+      return json({ error: lang === 'en' ? 'The assistant is unavailable right now. Please try again shortly or write to direto@operadordeviagens.com.' : 'O Operador está indisponível agora. Tente de novo em instantes ou escreva para direto@operadordeviagens.com.' }, 503);
+    }
     return json({ error: lang === 'en' ? 'I could not reply right now. Please try again shortly.' : 'Não consegui responder agora. Tente novamente em instantes.' }, 502);
   }
 

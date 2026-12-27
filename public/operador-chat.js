@@ -442,6 +442,7 @@
         turns = turns.concat([{ role: 'assistant', content: data.reply }]);
         if (voiceOn) {
           busy = false;
+          render();
           speak(data.reply, turns.length - 1);
           return;
         }

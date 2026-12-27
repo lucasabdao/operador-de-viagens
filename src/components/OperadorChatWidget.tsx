@@ -405,11 +405,10 @@ export default function OperadorChatWidget() {
         return;
       }
       const reply = data.reply;
-      setTurns((prev) => {
-        const updated = [...prev, { role: 'assistant' as const, content: reply }];
-        if (voiceOn) speak(reply, updated.length - 1);
-        return updated;
-      });
+      const replyIndex = turns.length + 1;
+      setTurns((prev) => [...prev, { role: 'assistant' as const, content: reply }]);
+      setBusy(false);
+      if (voiceOn) void speak(reply, replyIndex);
     } catch (err) {
       if ((err as { name?: string })?.name !== 'AbortError') setError(t.error);
     } finally {

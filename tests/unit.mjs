@@ -978,7 +978,7 @@ export default async function runUnitTests(load) {
     const { readFileSync } = await import('node:fs');
     await test('robô: conversa curta, com pergunta de acompanhamento e sem markdown', () => {
       const p = chat.OPERADOR_SYSTEM_PROMPT;
-      assert.match(p, /2 a 4 frases/);
+      assert.match(p, /1 a 3 frases/);
       assert.match(p, /pergunta natural de acompanhamento/);
       assert.match(p, /Não use markdown/);
       assert.match(p, /Não use emojis/);
@@ -1071,6 +1071,82 @@ export default async function runUnitTests(load) {
     await test('tts: OPTIONS responde CORS', async () => {
       const res = await tts.onRequestOptions();
       assert.equal(res.status, 204);
+    });
+  }
+
+
+  // ------------------------------------------------ cérebro Grok do Robô Operador
+  {
+    const chat = await load('/src/lib/operadorChat.ts');
+    const fn = await load('/functions/api/chat.ts');
+    const post = (body) => new Request('https://example.com/api/chat', { method: 'POST', body: JSON.stringify(body) });
+    const originalFetch = globalThis.fetch;
+
+    await test('grok chat: com XAI_API_KEY usa o modelo rápido e não chama o fallback', async () => {
+      const calls = [];
+      globalThis.fetch = async (url, init) => {
+        calls.push({ url: String(url), body: JSON.parse(init.body), auth: init.headers.Authorization });
+        return new Response(JSON.stringify({ choices: [{ message: { content: 'Posso te ajudar com Lisboa. Qual é a data da ida?' } }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      };
+      let aiCalls = 0;
+      try {
+        const res = await fn.onRequest({
+          request: post({ lang: 'pt', messages: [{ role: 'user', content: 'Quero ir a Lisboa' }] }),
+          env: { XAI_API_KEY: 'test-key', AI: { run: async () => { aiCalls++; return { response: 'fallback' }; } } },
+        });
+        const body = await res.json();
+        assert.equal(res.status, 200);
+        assert.equal(body.model, chat.CHAT_GROK_MODEL);
+        assert.match(body.reply, /Lisboa/);
+        assert.equal(aiCalls, 0);
+        assert.equal(calls.length, 1);
+        assert.equal(calls[0].url, 'https://api.x.ai/v1/chat/completions');
+        assert.equal(calls[0].body.model, 'grok-4.20-0309-non-reasoning');
+        assert.equal(calls[0].body.max_tokens, 180);
+        assert.equal(calls[0].body.temperature, 0.45);
+        assert.equal(calls[0].body.stream, false);
+        assert.equal(calls[0].auth, 'Bearer test-key');
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
+
+    await test('grok chat: se a xAI falhar, cai para o modelo reserva', async () => {
+      globalThis.fetch = async () => new Response('nope', { status: 500 });
+      const calls = [];
+      try {
+        const res = await fn.onRequest({
+          request: post({ lang: 'en', messages: [{ role: 'user', content: 'Hello' }] }),
+          env: {
+            XAI_API_KEY: 'test-key',
+            AI: { run: async (model) => { calls.push(model); return { response: 'I can help with your trip. Where would you like to go?' }; } },
+          },
+        });
+        const body = await res.json();
+        assert.equal(res.status, 200);
+        assert.equal(body.model, chat.CHAT_PRIMARY_MODEL);
+        assert.deepEqual(calls, [chat.CHAT_PRIMARY_MODEL]);
+        assert.match(body.reply, /trip/);
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
+
+    await test('grok chat: sem XAI_API_KEY mantém o fallback', async () => {
+      let fetched = 0;
+      globalThis.fetch = async () => { fetched++; return new Response('{}', { status: 500 }); };
+      try {
+        const res = await fn.onRequest({
+          request: post({ messages: [{ role: 'user', content: 'Oi' }] }),
+          env: { AI: { run: async () => ({ response: 'Olá, para onde você quer viajar?' }) } },
+        });
+        const body = await res.json();
+        assert.equal(res.status, 200);
+        assert.equal(body.model, chat.CHAT_PRIMARY_MODEL);
+        assert.equal(fetched, 0);
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
     });
   }
 
