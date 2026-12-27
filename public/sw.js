@@ -1,4 +1,4 @@
-const CACHE = 'odv-vitrine-v2';
+const CACHE = 'odv-vitrine-v3';
 const PRECACHE = ['/favicon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

@@ -1000,5 +1000,79 @@ export default async function runUnitTests(load) {
     });
   }
 
+
+  // ------------------------------------------------ voz Grok /api/tts
+  {
+    const tts = await load('/functions/api/tts.ts');
+    const post = (body) => new Request('https://example.com/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: typeof body === 'string' ? body : JSON.stringify(body),
+    });
+    const originalFetch = globalThis.fetch;
+
+    await test('tts: texto vazio devolve 400', async () => {
+      const res = await tts.onRequestPost({ request: post({ text: '   ' }), env: { XAI_API_KEY: 'test-key' } });
+      assert.equal(res.status, 400);
+      assert.equal((await res.json()).error, 'empty_text');
+    });
+
+    await test('tts: sem chave devolve 503 tts_not_configured', async () => {
+      const res = await tts.onRequestPost({ request: post({ text: 'Olá', lang: 'pt' }), env: {} });
+      assert.equal(res.status, 503);
+      assert.deepEqual(await res.json(), { error: 'tts_not_configured' });
+    });
+
+    await test('tts: PT-BR chama a voz eve e devolve audio/mpeg', async () => {
+      const calls = [];
+      globalThis.fetch = async (url, init) => {
+        calls.push({ url: String(url), init });
+        return new Response(new Uint8Array([1, 2, 3, 4]), { status: 200, headers: { 'Content-Type': 'audio/mpeg' } });
+      };
+      try {
+        const res = await tts.onRequestPost({
+          request: post({ text: '**Olá!** Sou o Robô Operador. ✈️', lang: 'pt' }),
+          env: { XAI_API_KEY: 'test-key' },
+        });
+        assert.equal(res.status, 200);
+        assert.equal(res.headers.get('content-type'), 'audio/mpeg');
+        assert.equal(res.headers.get('cache-control'), 'no-store');
+        assert.equal((await res.arrayBuffer()).byteLength, 4);
+        assert.equal(calls.length, 1);
+        assert.equal(calls[0].url, 'https://api.x.ai/v1/tts');
+        const sent = JSON.parse(calls[0].init.body);
+        assert.equal(sent.voice_id, 'eve');
+        assert.equal(sent.language, 'pt-BR');
+        assert.equal(sent.text, 'Olá! Sou o Robô Operador.');
+        assert.equal(calls[0].init.headers.Authorization, 'Bearer test-key');
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
+
+    await test('tts: EN usa language en e limita o texto', async () => {
+      const calls = [];
+      globalThis.fetch = async (url, init) => {
+        calls.push(JSON.parse(init.body));
+        return new Response(new Uint8Array([9, 9]), { status: 200, headers: { 'Content-Type': 'audio/mpeg' } });
+      };
+      try {
+        const long = 'Hello traveler. ' + 'word '.repeat(300);
+        const res = await tts.onRequestPost({ request: post({ text: long, lang: 'en' }), env: { XAI_API_KEY: 'test-key' } });
+        assert.equal(res.status, 200);
+        assert.equal(calls[0].language, 'en');
+        assert.equal(calls[0].voice_id, 'eve');
+        assert.ok(calls[0].text.length <= 900);
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
+
+    await test('tts: OPTIONS responde CORS', async () => {
+      const res = await tts.onRequestOptions();
+      assert.equal(res.status, 204);
+    });
+  }
+
   return { passed, failures };
 }

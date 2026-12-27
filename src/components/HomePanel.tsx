@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { AppState } from '../types';
 import { luxuryMailtoUrl, luxuryWhatsAppUrl } from '../config/payments';
 import HeroSearch from './HeroSearch';
@@ -12,6 +12,56 @@ interface Props {
   onGoLuxo: () => void;
   onGoAirTag: () => void;
   onGoRoteiro: () => void;
+}
+
+
+const CALLOUT = {
+  pt: {
+    ask: 'Prefere falar por voz ou texto?',
+    open: 'Abrir Robô Operador',
+    tag: 'IA com voz · Ilimitado e grátis',
+  },
+  en: {
+    ask: 'Prefer voice or text?',
+    open: 'Open Robô Operador',
+    tag: 'AI voice · Unlimited and free',
+  },
+} as const;
+
+function RoboOperadorCallout() {
+  const [lang, setLang] = useState<'pt' | 'en'>(() => {
+    try {
+      return localStorage.getItem('odv:robo:lang') === 'en' ? 'en' : 'pt';
+    } catch {
+      return 'pt';
+    }
+  });
+
+  useEffect(() => {
+    const onLang = (event: Event) => {
+      const next = (event as CustomEvent).detail;
+      if (next === 'en' || next === 'pt') setLang(next);
+    };
+    window.addEventListener('odv:robo-lang', onLang);
+    return () => window.removeEventListener('odv:robo-lang', onLang);
+  }, []);
+
+  const copy = CALLOUT[lang];
+  return (
+    <section className="odv-robo-callout-wrap" data-testid="operador-chat-callout">
+      <div className="odv-robo-callout">
+        <p>{copy.ask}</p>
+        <button
+          type="button"
+          className="odv-robo-callout-btn"
+          onClick={() => window.dispatchEvent(new CustomEvent('odv:open-robo'))}
+        >
+          {copy.open}
+        </button>
+        <span>{copy.tag}</span>
+      </div>
+    </section>
+  );
 }
 
 const BASE = import.meta.env.BASE_URL;
@@ -33,8 +83,11 @@ export default function HomePanel({ state, setState, onGoPlans, onGoLuxo, onGoAi
           <h1>Seu Operador de Viagens.</h1>
           <p>Assistente Buscador. Voos, hotéis e roteiro em um só lugar.</p>
         </div>
+
         <HeroSearch state={state} setState={setState} onGoRoteiro={onGoRoteiro} />
       </section>
+
+      <RoboOperadorCallout />
 
       <section className="story" data-testid="home-fold-luxo">
         <img src={BASE + 'images/primeira-classe-cabine.webp'} alt="Cabine de primeira classe com poltronas de couro" width={2400} height={1800} loading="lazy" />

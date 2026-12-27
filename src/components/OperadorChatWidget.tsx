@@ -10,6 +10,8 @@ interface ChatTurn {
 type Lang = 'pt' | 'en';
 
 const LANG_KEY = 'odv:robo:lang';
+const OPEN_EVENT = 'odv:open-robo';
+const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YAQAAAAAAA==';
 
 const COPY = {
   pt: {
@@ -28,8 +30,12 @@ const COPY = {
     listen: 'Ouvir',
     stop: 'Parar',
     speaking: 'Falando...',
+    generating: 'Gerando voz...',
     mic: 'Falar',
     listening: 'Ouvindo...',
+    fabDesktop: 'Falar com o Robô Operador',
+    fabMobile: 'Robô Operador · Voz',
+    fabSub: 'Voz IA · Grátis',
   },
   en: {
     subtitle: 'Zero-Error Method',
@@ -47,8 +53,12 @@ const COPY = {
     listen: 'Listen',
     stop: 'Stop',
     speaking: 'Speaking...',
+    generating: 'Generating voice...',
     mic: 'Speak',
     listening: 'Listening...',
+    fabDesktop: 'Talk to Robô Operador',
+    fabMobile: 'Robô Operador · Voice',
+    fabSub: 'AI voice · Free',
   },
 } as const;
 
@@ -88,6 +98,7 @@ export default function OperadorChatWidget() {
   });
   const [voiceOn, setVoiceOn] = useState(false);
   const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
+  const [speechPhase, setSpeechPhase] = useState<'idle' | 'loading' | 'speaking'>('idle');
   const [listening, setListening] = useState(false);
   const [micOk] = useState(() => Boolean(recognitionCtor()));
   const listRef = useRef<HTMLDivElement>(null);
@@ -98,9 +109,22 @@ export default function OperadorChatWidget() {
   const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
   const speakTimerRef = useRef<number | null>(null);
   const speakGenRef = useRef(0);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUnlockedRef = useRef(false);
+  const unlockingRef = useRef(false);
+  const blobUrlRef = useRef<string | null>(null);
+  const ttsAbortRef = useRef<AbortController | null>(null);
+  const langRef = useRef<Lang>(lang);
+  langRef.current = lang;
 
   const t = COPY[lang];
   const speechLang = lang === 'en' ? 'en-US' : 'pt-BR';
+
+  useEffect(() => {
+    const openFromPage = () => setOpen(true);
+    window.addEventListener(OPEN_EVENT, openFromPage);
+    return () => window.removeEventListener(OPEN_EVENT, openFromPage);
+  }, []);
 
   useEffect(() => {
     if (!open) {
@@ -162,27 +186,78 @@ export default function OperadorChatWidget() {
     window.speechSynthesis.speak(prime);
   }
 
+  function getAudio(): HTMLAudioElement {
+    if (!audioRef.current) {
+      const audio = new Audio();
+      audio.preload = 'auto';
+      audio.setAttribute('playsinline', 'true');
+      audioRef.current = audio;
+    }
+    return audioRef.current;
+  }
+
+  function unlockAudio() {
+    const audio = getAudio();
+    if (audioUnlockedRef.current || unlockingRef.current) return;
+    unlockingRef.current = true;
+    const gen = speakGenRef.current;
+    try {
+      audio.src = SILENT_WAV;
+      const played = audio.play();
+      const done = () => {
+        unlockingRef.current = false;
+        audioUnlockedRef.current = true;
+        if (speakGenRef.current === gen) {
+          try { audio.pause(); } catch { /* ignore */ }
+        }
+      };
+      if (played && typeof played.then === 'function') {
+        played.then(done).catch(() => { unlockingRef.current = false; });
+      } else {
+        done();
+      }
+    } catch {
+      unlockingRef.current = false;
+    }
+  }
+
+  function revokeBlob() {
+    if (blobUrlRef.current) {
+      URL.revokeObjectURL(blobUrlRef.current);
+      blobUrlRef.current = null;
+    }
+  }
+
   function stopSpeech() {
     speakGenRef.current += 1;
     if (speakTimerRef.current != null) {
       window.clearTimeout(speakTimerRef.current);
       speakTimerRef.current = null;
     }
+    ttsAbortRef.current?.abort();
+    ttsAbortRef.current = null;
+    const audio = audioRef.current;
+    if (audio) {
+      audio.onended = null;
+      audio.onerror = null;
+      try { audio.pause(); } catch { /* ignore */ }
+    }
+    revokeBlob();
     if (speechSupported() && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
       window.speechSynthesis.cancel();
     }
     utteranceRef.current = null;
     setSpeakingIndex(null);
+    setSpeechPhase('idle');
   }
 
-  function speak(text: string, index: number) {
-    if (!speechSupported()) return;
-    const clean = stripMarkdownForSpeech(text);
-    if (!clean) return;
-    const gen = ++speakGenRef.current;
-    if (speakTimerRef.current != null) {
-      window.clearTimeout(speakTimerRef.current);
-      speakTimerRef.current = null;
+  function speakWithBrowser(clean: string, index: number, gen: number) {
+    if (!speechSupported()) {
+      if (speakGenRef.current === gen) {
+        setSpeakingIndex(null);
+        setSpeechPhase('idle');
+      }
+      return;
     }
     const utter = new SpeechSynthesisUtterance(clean);
     utter.lang = speechLang;
@@ -190,14 +265,19 @@ export default function OperadorChatWidget() {
     if (voice) utter.voice = voice;
     utter.onend = () => {
       if (utteranceRef.current === utter) utteranceRef.current = null;
+      if (speakGenRef.current !== gen) return;
       setSpeakingIndex((cur) => (cur === index ? null : cur));
+      setSpeechPhase('idle');
     };
     utter.onerror = () => {
       if (utteranceRef.current === utter) utteranceRef.current = null;
+      if (speakGenRef.current !== gen) return;
       setSpeakingIndex((cur) => (cur === index ? null : cur));
+      setSpeechPhase('idle');
     };
     utteranceRef.current = utter;
     setSpeakingIndex(index);
+    setSpeechPhase('speaking');
 
     const start = () => {
       if (speakGenRef.current !== gen) return;
@@ -214,8 +294,69 @@ export default function OperadorChatWidget() {
     }
   }
 
+  async function speak(text: string, index: number) {
+    const clean = stripMarkdownForSpeech(text);
+    if (!clean) return;
+    unlockAudio();
+    stopSpeech();
+    const gen = speakGenRef.current;
+    setSpeakingIndex(index);
+    setSpeechPhase('loading');
+    const controller = new AbortController();
+    ttsAbortRef.current = controller;
+    try {
+      const res = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: clean, lang: langRef.current }),
+        signal: controller.signal,
+      });
+      if (speakGenRef.current !== gen) return;
+      const type = res.headers.get('content-type') || '';
+      if (!res.ok || !type.includes('audio')) {
+        speakWithBrowser(clean, index, gen);
+        return;
+      }
+      const blob = await res.blob();
+      if (speakGenRef.current !== gen) return;
+      if (!blob.size) {
+        speakWithBrowser(clean, index, gen);
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      revokeBlob();
+      blobUrlRef.current = url;
+      const audio = getAudio();
+      audio.onended = () => {
+        if (speakGenRef.current !== gen) return;
+        revokeBlob();
+        setSpeakingIndex((cur) => (cur === index ? null : cur));
+        setSpeechPhase('idle');
+      };
+      audio.onerror = () => {
+        if (speakGenRef.current !== gen) return;
+        revokeBlob();
+        speakWithBrowser(clean, index, gen);
+      };
+      audio.src = url;
+      setSpeechPhase('speaking');
+      try {
+        await audio.play();
+      } catch {
+        if (speakGenRef.current !== gen) return;
+        speakWithBrowser(clean, index, gen);
+      }
+    } catch (err) {
+      if ((err as { name?: string })?.name === 'AbortError') return;
+      if (speakGenRef.current !== gen) return;
+      speakWithBrowser(clean, index, gen);
+    } finally {
+      if (ttsAbortRef.current === controller) ttsAbortRef.current = null;
+    }
+  }
+
   function toggleVoice() {
-    if (!speechSupported()) return;
+    unlockAudio();
     if (voiceOn) {
       setVoiceOn(false);
       stopSpeech();
@@ -235,11 +376,13 @@ export default function OperadorChatWidget() {
   function changeLang(next: Lang) {
     setLang(next);
     try { localStorage.setItem(LANG_KEY, next); } catch { /* ignore */ }
+    window.dispatchEvent(new CustomEvent('odv:robo-lang', { detail: next }));
   }
 
   async function send(text: string) {
     const content = text.trim().slice(0, 1000);
     if (!content || busy) return;
+    unlockAudio();
     if (voiceOn && speechSupported()) primeSpeech();
     const next: ChatTurn[] = [...turns, { role: 'user', content }];
     setTurns(next);
@@ -291,6 +434,7 @@ export default function OperadorChatWidget() {
       recogRef.current?.stop();
       return;
     }
+    unlockAudio();
     const recog = new Ctor();
     recog.lang = speechLang;
     recog.interimResults = false;
@@ -312,16 +456,25 @@ export default function OperadorChatWidget() {
         <button
           type="button"
           className="odv-chat-fab"
-          onClick={() => setOpen(true)}
+          onClick={() => { unlockAudio(); setOpen(true); }}
           aria-haspopup="dialog"
           aria-expanded={false}
           aria-label={t.open}
           data-testid="operador-chat-open"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M21 12a8 8 0 0 1-8 8H8l-5 3 1.4-4.2A8 8 0 1 1 21 12z" />
+          <span className="odv-chat-live" aria-hidden="true" />
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 3v10" />
+            <path d="M8 7v2a4 4 0 0 0 8 0V7" />
+            <path d="M5 11a7 7 0 0 0 14 0" />
+            <path d="M12 18v3" />
+            <path d="M19 4.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z" />
           </svg>
-          <span>Robô Operador</span>
+          <span className="odv-chat-fab-copy">
+            <span className="odv-chat-fab-desktop">{t.fabDesktop}</span>
+            <span className="odv-chat-fab-mobile">{t.fabMobile}</span>
+            <small className="odv-chat-fab-sub">{t.fabSub}</small>
+          </span>
         </button>
       )}
 
@@ -379,15 +532,21 @@ export default function OperadorChatWidget() {
                 <div className={'odv-chat-msg ' + turn.role} data-testid={'operador-chat-' + turn.role}>
                   {turn.content}
                 </div>
-                {turn.role === 'assistant' && speechSupported() && (
+                {turn.role === 'assistant' && (
                   <button
                     type="button"
                     className="odv-chat-listen"
-                    onClick={() => (speakingIndex === i ? stopSpeech() : speak(turn.content, i))}
+                    onClick={() => {
+                      unlockAudio();
+                      if (speakingIndex === i) stopSpeech();
+                      else void speak(turn.content, i);
+                    }}
                     aria-label={speakingIndex === i ? t.stop : t.listen}
                     data-testid="operador-chat-listen"
                   >
-                    {speakingIndex === i ? t.speaking + ' · ' + t.stop : t.listen}
+                    {speakingIndex === i
+                      ? (speechPhase === 'loading' ? t.generating : t.speaking + ' · ' + t.stop)
+                      : t.listen}
                   </button>
                 )}
               </div>
