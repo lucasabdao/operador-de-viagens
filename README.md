@@ -25,6 +25,7 @@ App web independente (funciona direto no navegador, sem cadastro) para planejar 
   - Suporte a parâmetros UTM e cupom em `#planos` (ex.: `?utm_source=embalagem&cupom=VIAJANTE`).
 - **Passagens de luxo (`#luxo`)**: Primeira Classe e Executiva com até 70% de desconto em rotas internacionais (EUA, Europa, Oriente Médio e Ásia), com conferência Erro Zero e CTA para o operador. Contato oficial: `direto@operadordeviagens.com`.
 - **Design**: tema escuro padrão (Apple + Tesla) com modo claro, ícones SVG, navegação inferior flutuante no celular e datas salvas no passado atualizadas automaticamente.
+- **PWA instalável**: manifesto `Operador de Viagens`, ícones 192/512, service worker com casca offline. Resultados de voo e `/api/*` nunca entram no cache. No Chrome/Android use Instalar; no iPhone, Safari → Compartilhar → Adicionar à Tela de Início.
 
 ## Pagamentos, Gateways e Segurança
 

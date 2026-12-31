@@ -42,7 +42,7 @@ const FREE_FEATURES = [
 ];
 
 const APOIO_TEXT =
-  'Se o seu voo atrasar, for cancelado, tiver embarque negado ou a bagagem for extraviada, ajudamos você a organizar provas e documentos conforme a Resolução ANAC 400 e a entender os próximos passos. Atendimento direto com advogado parceiro dedicado aos membros em casos de atraso, cancelamento ou bagagem. O Operador de Viagens não é escritório de advocacia e não presta serviços jurídicos. Nenhum resultado ou indenização é garantido.';
+  'Organização de provas e documentos conforme a Resolução ANAC 400. Atendimento direto com advogado parceiro dedicado aos membros. O Operador não é escritório de advocacia e não presta serviços jurídicos. Nenhum resultado ou indenização é garantido.';
 
 const PRO_FEATURES: { icon: IconName; title: string; text: string }[] = [
   { icon: 'bell', title: 'Alertas de queda', text: 'Aviso quando o preço cair.' },
@@ -293,7 +293,7 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
               <Icon name="shield" size={16} />
               <div>
                 <strong>Apoio em problemas com o voo</strong>
-                <small>Benefício do Pro Anual: organização de provas e documentos conforme a Resolução ANAC 400. Atendimento direto com advogado parceiro dedicado aos membros em casos de atraso, cancelamento ou bagagem. O Operador não é escritório de advocacia.</small>
+                <small>Pro Anual: provas e documentos conforme a Resolução ANAC 400. Advogado parceiro dedicado aos membros. O Operador não é escritório de advocacia.</small>
               </div>
             </div>
           )}
@@ -389,15 +389,14 @@ export default function PlansPanel({ setState, onStart, promo, affiliate = null 
             <span className="eyebrow">Vantagem somada do Lote Founder</span>
             <h3>Apoio em problemas com o voo + 50% OFF no Apple AirTag</h3>
             <p>
-              Além do Apoio em problemas com o voo, o Founder destrava 50% OFF no Apple AirTag da Loja:
-              economia de {formatPrice(airTagOneSave, 'BRL')} no unitário ou <strong>{formatPrice(airTagKitSave, 'BRL')} no Kit 4</strong>.
-              Só o desconto do kit já supera mais de 2x o valor da anuidade.
+              50% OFF no Apple AirTag: economia de {formatPrice(airTagOneSave, 'BRL')} no unitário ou <strong>{formatPrice(airTagKitSave, 'BRL')} no Kit 4</strong>.
+              Só o desconto do kit já supera mais de 2x a anuidade.
             </p>
             <ul>
               <li>1 unidade: <s>{formatPrice(airTagOne?.priceBrl ?? 299, 'BRL')}</s> → <strong>{formatPrice(airTagOneFounder ?? 149.5, 'BRL')}</strong></li>
               <li>Kit com 4: <s>{formatPrice(airTagKit?.priceBrl ?? 999, 'BRL')}</s> → <strong>{formatPrice(airTagKitFounder ?? 499.5, 'BRL')}</strong></li>
             </ul>
-            <small>Exclusivo para os 100 primeiros Founder. O AirTag é comprado à parte na Loja. O Apoio em problemas com o voo organiza provas e documentos conforme a Resolução ANAC 400; o Operador não é escritório de advocacia.</small>
+            <small>Exclusivo para os 100 primeiros Founder. AirTag à parte. Apoio em problemas com o voo conforme a Resolução ANAC 400. O Operador não é escritório de advocacia.</small>
           </div>
 
           <div className="pay-block">

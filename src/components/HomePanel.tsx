@@ -17,14 +17,14 @@ interface Props {
 
 const CALLOUT = {
   pt: {
-    ask: 'Prefere falar por voz ou texto?',
-    open: 'Abrir Robô Operador',
-    tag: 'IA com voz · Ilimitado e grátis',
+    ask: 'Fale com o Robô Operador.',
+    open: 'Abrir',
+    tag: 'Voz ou texto',
   },
   en: {
-    ask: 'Prefer voice or text?',
-    open: 'Open Robô Operador',
-    tag: 'AI voice · Unlimited and free',
+    ask: 'Talk to Robô Operador.',
+    open: 'Open',
+    tag: 'Voice or text',
   },
 } as const;
 
@@ -81,7 +81,7 @@ export default function HomePanel({ state, setState, onGoPlans, onGoLuxo, onGoAi
         </div>
         <div className="story-copy story-copy-top">
           <h1>Seu Operador de Viagens.</h1>
-          <p>Assistente Buscador. Voos, hotéis e roteiro em um só lugar.</p>
+          <p>Assistente Buscador. Voos, hotéis e roteiro.</p>
         </div>
 
         <HeroSearch state={state} setState={setState} onGoRoteiro={onGoRoteiro} />
@@ -122,7 +122,7 @@ export default function HomePanel({ state, setState, onGoPlans, onGoLuxo, onGoAi
           <Reveal className="bento-card">
             <img src={BASE + 'images/primeira-classe-servico.webp'} alt="" width={1600} height={2844} loading="lazy" />
             <h3>Apoio em problemas com o voo</h3>
-            <p>Atendimento direto com advogado parceiro dedicado aos membros em casos de atraso, cancelamento ou bagagem.</p>
+            <p>Atendimento direto com advogado parceiro dedicado aos membros.</p>
             <button type="button" className="bento-link" data-testid="home-anac-trigger" onClick={() => setAnacOpen(true)}>Simular direitos do voo</button>
           </Reveal>
           <Reveal className="bento-card">
@@ -146,7 +146,7 @@ export default function HomePanel({ state, setState, onGoPlans, onGoLuxo, onGoAi
               <strong>R$ 239/ano</strong>
               <span className="plan-installments">12x de R$ 19,92</span>
             </p>
-            <p className="plan-value-line" data-testid="home-founder-value">Com 50% off no AirTag (economiza R$ 149,50), o 1º ano sai na prática por R$ 89,50. Lote Fundador limitado a 100 vagas · 7 dias de garantia.</p>
+            <p className="plan-value-line" data-testid="home-founder-value">50% off no AirTag. 1º ano na prática por R$ 89,50. 100 vagas · 7 dias de garantia.</p>
             <button type="button" className="btn-tesla btn-tesla-solid" onClick={onGoPlans} data-testid="home-cta-pro">Assinar Founder</button>
           </Reveal>
           <Reveal className="plan-tile">
@@ -163,7 +163,7 @@ export default function HomePanel({ state, setState, onGoPlans, onGoLuxo, onGoAi
         <Reveal>
           <img src={BASE + 'images/founder-kit-mala-rastreador.webp'} alt="Apple AirTag na etiqueta de uma mala" width={1280} height={720} loading="lazy" />
           <h2>Apple AirTag.</h2>
-          <p>R$ 299 (1 un.) · R$ 999 (pack 4). 50% OFF exclusivo para os 100 primeiros no plano Founder.</p>
+          <p>R$ 299 (1) · R$ 999 (4). 50% OFF para os 100 primeiros Founder.</p>
           <div className="story-actions story-actions-inline">
             <button type="button" className="btn-tesla btn-tesla-dark" onClick={onGoPlans}>Garantir com 50% OFF</button>
             <button type="button" className="btn-tesla btn-tesla-outline" onClick={onGoAirTag} data-testid="home-cta-loja">Ver na Loja</button>

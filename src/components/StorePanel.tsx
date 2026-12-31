@@ -199,27 +199,32 @@ export default function StorePanel({ setState, onGoPlans, affiliate = null }: Pr
                 </ul>
 
                 <div className="store-actions">
-                  <div className="store-channels">
-                    {ownUrl ? (
-                      <a className="btn btn-primary btn-sm" href={ownUrl} target="_blank" rel="noopener noreferrer">
-                        Loja Própria <Icon name="arrowUpRight" size={15} />
-                      </a>
-                    ) : (
-                      <button type="button" className="btn btn-secondary btn-sm store-btn-disabled" disabled aria-disabled="true">
-                        Loja Própria · indisponível
-                      </button>
-                    )}
+                  {(ownUrl || mlUrl) && (
+                    <div className="store-channels">
+                      {ownUrl ? (
+                        <a className="btn btn-primary btn-sm" href={ownUrl} target="_blank" rel="noopener noreferrer">
+                          Loja Própria <Icon name="arrowUpRight" size={15} />
+                        </a>
+                      ) : (
+                        <button type="button" className="btn btn-secondary btn-sm store-btn-disabled" disabled aria-disabled="true">
+                          Loja Própria · indisponível
+                        </button>
+                      )}
 
-                    {mlUrl ? (
-                      <a className="btn btn-secondary btn-sm" href={mlUrl} target="_blank" rel="noopener noreferrer">
-                        Mercado Livre <Icon name="arrowUpRight" size={15} />
-                      </a>
-                    ) : (
-                      <button type="button" className="btn btn-secondary btn-sm store-btn-disabled" disabled aria-disabled="true">
-                        Mercado Livre · indisponível
-                      </button>
-                    )}
-                  </div>
+                      {mlUrl ? (
+                        <a className="btn btn-secondary btn-sm" href={mlUrl} target="_blank" rel="noopener noreferrer">
+                          Mercado Livre <Icon name="arrowUpRight" size={15} />
+                        </a>
+                      ) : (
+                        <button type="button" className="btn btn-secondary btn-sm store-btn-disabled" disabled aria-disabled="true">
+                          Mercado Livre · indisponível
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {!hasAnyLink && (
+                    <p className="store-links-soon">Compra online ainda não está ativa.</p>
+                  )}
 
                   {founderPrice != null && (
                     <button
@@ -239,7 +244,7 @@ export default function StorePanel({ setState, onGoPlans, affiliate = null }: Pr
                       onClick={() => openWaitlist(product)}
                       data-testid={'store-cta-' + product.id}
                     >
-                      Entrar na lista de espera / Concierge <Icon name="arrowRight" size={16} />
+                      Lista de espera <Icon name="arrowRight" size={16} />
                     </button>
                   )}
                 </div>

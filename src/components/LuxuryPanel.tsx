@@ -72,8 +72,8 @@ export default function LuxuryPanel() {
             </a>
           )}
           {mailUrl && (
-            <a className="btn btn-secondary" href={mailUrl} data-testid="luxury-email">
-              Escrever para {email}
+            <a className="btn btn-secondary luxury-email-btn" href={mailUrl} data-testid="luxury-email">
+              Escrever e-mail
             </a>
           )}
         </div>

@@ -19,7 +19,7 @@ export default function Reveal({ children, className = '' }: { children: ReactNo
           }
         }
       },
-      { threshold: 0.18 },
+      { threshold: 0.08 },
     );
     io.observe(el);
     return () => io.disconnect();
