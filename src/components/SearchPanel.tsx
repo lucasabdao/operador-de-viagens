@@ -1,6 +1,5 @@
 import type { AppState, Cabin, Currency, FlightForm, HotelForm, CarForm, SearchMode } from '../types';
 import AirportInput from './AirportInput';
-import PartnerSpotlight from './PartnerSpotlight';
 import { Segmented, Stepper, Toggle } from './ui';
 import { Icon } from './icons';
 import { buildFlightAlerts, flightFormReady } from '../lib/alerts';
@@ -228,7 +227,7 @@ export default function SearchPanel({ state, setState }: Props) {
               <span className="muted">automático</span>
             </div>
             {alerts.length === 0 ? (
-              <p className="muted">Escolha origem e destino para ver os alertas de visto, conexões, crianças e pagamento.</p>
+              <p className="muted">Origem e destino mostram os alertas.</p>
             ) : (
               <div className="alerts">
                 {alerts.map((a) => (
@@ -246,7 +245,7 @@ export default function SearchPanel({ state, setState }: Props) {
               <h2>Abrir busca ao vivo</h2>
               {ready && <span className="muted">{f.origin} → {f.destination} · {formatDateBR(f.departDate)}{f.tripType === 'round' ? ' – ' + formatDateBR(f.returnDate) : ''} · {totalPax} passageiro(s)</span>}
             </div>
-            {ready ? <LinkCards links={flightLinks(f)} /> : <p className="muted">Preencha origem, destino e datas (ou toque em uma rota de exemplo) para gerar os links.</p>}
+            {ready ? <LinkCards links={flightLinks(f)} /> : <p className="muted">Preencha a rota para gerar os links.</p>}
           </div>
         </>
       )}
@@ -254,18 +253,16 @@ export default function SearchPanel({ state, setState }: Props) {
       {state.searchMode === 'hoteis' && (
         <div className="card">
           <div className="card-title"><h2>Abrir busca ao vivo</h2></div>
-          {h.city.trim() ? <LinkCards links={hotelLinks(h)} /> : <p className="muted">Informe a cidade para gerar os links de hotéis.</p>}
+          {h.city.trim() ? <LinkCards links={hotelLinks(h)} /> : <p className="muted">Informe a cidade.</p>}
         </div>
       )}
 
       {state.searchMode === 'carros' && (
         <div className="card">
           <div className="card-title"><h2>Abrir busca ao vivo</h2></div>
-          {c.pickup && c.pickupDate && c.dropoffDate ? <LinkCards links={carLinks(c)} /> : <p className="muted">Informe o aeroporto de retirada e as datas para gerar os links.</p>}
+          {c.pickup && c.pickupDate && c.dropoffDate ? <LinkCards links={carLinks(c)} /> : <p className="muted">Informe aeroporto e datas.</p>}
         </div>
       )}
-
-      <PartnerSpotlight />
     </section>
   );
 }

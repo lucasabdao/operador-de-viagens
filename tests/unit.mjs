@@ -286,6 +286,17 @@ export default async function runUnitTests(load) {
     assert.equal(partners.partnerLink('http://www.premiumlifestyle.us/'), null);
     assert.equal(partners.partnerLink('javascript:alert(1)'), null);
     assert.equal(partners.partnerLink(''), null);
+    assert.equal(p.instagram, 'https://www.instagram.com/premiumlifestyle.us/');
+    assert.ok(p.brands.length >= 7);
+    for (const brand of p.brands) {
+      assert.equal(partners.partnerLink(brand.href), brand.href);
+      assert.ok(brand.name && brand.line);
+      assert.ok(brand.kind === 'instagram' || brand.kind === 'site');
+    }
+    assert.equal(p.brands.find((b) => b.id === 'audi').href, 'https://www.instagram.com/audi/');
+    assert.equal(p.brands.find((b) => b.id === 'lamborghini').href, 'https://www.instagram.com/lamborghini/');
+    assert.equal(p.brands.find((b) => b.id === 'porsche').href, 'https://www.porsche.com/');
+    assert.equal(p.brands.find((b) => b.id === 'villa').href, 'https://www.premiumlifestyle.us/');
   });
   await test('economia anual calculada', () => {
     assert.equal(pay.annualSavingsPercent({ monthly: 10, annual: 100 }), 17);

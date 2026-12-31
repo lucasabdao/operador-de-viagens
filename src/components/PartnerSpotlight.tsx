@@ -7,6 +7,7 @@ type CopyState = 'idle' | 'ok' | 'fail';
 function PartnerCard({ partner }: { partner: RecommendedPartner }) {
   const [copyState, setCopyState] = useState<CopyState>('idle');
   const website = partnerLink(partner.website);
+  const instagram = partnerLink(partner.instagram);
   const whatsapp = partnerLink(partner.whatsappUrl);
 
   useEffect(() => {
@@ -45,23 +46,38 @@ function PartnerCard({ partner }: { partner: RecommendedPartner }) {
           <Icon name="award" size={14} /> {partner.badge}
         </span>
         <div className="partner-title">
-          <h3>{partner.name}</h3>
-          <span className="partner-handle">{partner.handle}</span>
+          <h2>{partner.name}</h2>
+          {instagram ? (
+            <a className="partner-handle" href={instagram} target="_blank" rel="noopener noreferrer" data-testid="partner-instagram">
+              {partner.handle}
+            </a>
+          ) : (
+            <span className="partner-handle">{partner.handle}</span>
+          )}
         </div>
         <p className="partner-region"><Icon name="route" size={15} /> <span>{partner.region}</span></p>
       </header>
 
       <div className="partner-body">
-        <ul className="partner-services" aria-label="Serviços">
-          {partner.services.map((s) => (
-            <li key={s}>{s}</li>
-          ))}
-        </ul>
-
-        <ul className="partner-highlights">
-          {partner.highlights.map((h) => (
-            <li key={h}><Icon name="check" size={15} /><span>{h}</span></li>
-          ))}
+        <ul className="premium-brands" aria-label="Marcas e experiências">
+          {partner.brands.map((brand) => {
+            const href = partnerLink(brand.href);
+            if (!href) return null;
+            return (
+              <li key={brand.id}>
+                <a
+                  className="premium-brand"
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid={'premium-brand-' + brand.id}
+                >
+                  <strong>{brand.name}</strong>
+                  <span>{brand.line}</span>
+                </a>
+              </li>
+            );
+          })}
         </ul>
 
         <div className="partner-coupon" data-testid="partner-coupon">
@@ -105,10 +121,10 @@ function PartnerCard({ partner }: { partner: RecommendedPartner }) {
 export default function PartnerSpotlight() {
   if (recommendedPartners.length === 0) return null;
   return (
-    <section className="partner-section" aria-labelledby="partner-section-title" data-testid="partner-section">
-      <div className="partner-section-head">
-        <h2 id="partner-section-title">Parceiro Recomendado</h2>
-        <p className="muted">Indicação para quem vai a Miami e Orlando.</p>
+    <section className="partner-section premium-page" aria-labelledby="partner-section-title" data-testid="partner-section">
+      <div className="page-lead">
+        <h1 id="partner-section-title">Premium.</h1>
+        <p className="muted">Parceiro Recomendado. Miami e Orlando.</p>
       </div>
       {recommendedPartners.map((p) => (
         <PartnerCard key={p.id} partner={p} />

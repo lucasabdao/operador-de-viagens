@@ -54,10 +54,10 @@ export function flightLinks(f: FlightForm): LauncherLink[] {
   const kiwi = `https://www.kiwi.com/deep?${kiwiParams.toString()}`;
 
   return [
-    { id: 'google', name: 'Google Flights', url: google, prefilled: true, note: 'Abre a busca já preenchida com rota, datas, passageiros e classe. Compare datas e veja o gráfico de preços.' },
-    { id: 'sky', name: 'Skyscanner', url: sky, prefilled: true, note: 'Boa para "mês inteiro" e comparar companhias e agências. Crianças entram como 8 anos e bebês como 1 ano — ajuste as idades reais.' },
-    { id: 'kayak', name: 'Kayak', url: kayak, prefilled: true, note: 'Filtros fortes por horário, escalas e companhia.' + (pax > 1 ? ' Confira o total para todos os passageiros.' : '') },
-    { id: 'kiwi', name: 'Kiwi.com', url: kiwi, prefilled: true, note: 'Às vezes mostra tarifas mais baixas combinando companhias.', warning: 'Atenção: pode oferecer self-transfer (bilhetes separados). Se perder a conexão, a próxima companhia não é obrigada a reacomodar você e pode ser preciso retirar e redespachar a mala.' },
+    { id: 'google', name: 'Google Flights', url: google, prefilled: true, note: 'Busca já preenchida.' },
+    { id: 'sky', name: 'Skyscanner', url: sky, prefilled: true, note: 'Compare companhias. Ajuste idades reais.' },
+    { id: 'kayak', name: 'Kayak', url: kayak, prefilled: true, note: pax > 1 ? 'Confira o total do grupo.' : 'Filtros de horário e escalas.' },
+    { id: 'kiwi', name: 'Kiwi.com', url: kiwi, prefilled: true, note: 'Pode combinar companhias.', warning: 'Pode ser self-transfer: bilhetes separados, sem proteção na conexão.' },
   ];
 }
 
@@ -80,9 +80,9 @@ export function hotelLinks(h: HotelForm): LauncherLink[] {
   const airbnb = `https://www.airbnb.com.br/s/${enc(city)}/homes?${a.toString()}`;
 
   return [
-    { id: 'ghotels', name: 'Google Hotels', url: google, prefilled: true, note: 'Compara preços de vários sites para o mesmo hotel.' },
-    { id: 'booking', name: 'Booking.com', url: booking, prefilled: true, note: 'Veja a política de cancelamento e se café da manhã e taxas estão incluídos.' + (h.children ? ' Crianças entram com 8 anos — ajuste a idade real.' : '') },
-    { id: 'airbnb', name: 'Airbnb', url: airbnb, prefilled: true, note: 'Casas e apartamentos — bom para famílias. Confira taxa de limpeza e regras da casa.' },
+    { id: 'ghotels', name: 'Google Hotels', url: google, prefilled: true, note: 'Compara o mesmo hotel.' },
+    { id: 'booking', name: 'Booking.com', url: booking, prefilled: true, note: h.children ? 'Confira taxas. Ajuste a idade real.' : 'Confira cancelamento e taxas.' },
+    { id: 'airbnb', name: 'Airbnb', url: airbnb, prefilled: true, note: 'Confira limpeza e regras.' },
   ];
 }
 
@@ -98,7 +98,7 @@ export function carLinks(c: CarForm): LauncherLink[] {
   const kayak = `https://www.kayak.com.br/cars/${place}/${c.pickupDate}-${hhmm(c.pickupTime)}/${c.dropoffDate}-${hhmm(c.dropoffTime)}?currency=${c.currency}`;
   const rentcars = 'https://www.rentcars.com/pt-br/';
   return [
-    { id: 'kayakcars', name: 'Kayak Carros', url: kayak, prefilled: true, note: 'Compara locadoras no aeroporto escolhido, com datas e horários preenchidos.' },
-    { id: 'rentcars', name: 'Rentcars', url: rentcars, prefilled: false, note: `Abre a página inicial da Rentcars. Busque por "${ap ? ap.city + ' (' + p + ')' : p}" com retirada e devolução nas datas escolhidas.` },
+    { id: 'kayakcars', name: 'Kayak Carros', url: kayak, prefilled: true, note: 'Locadoras no aeroporto, já preenchido.' },
+    { id: 'rentcars', name: 'Rentcars', url: rentcars, prefilled: false, note: `Página inicial. Busque ${ap ? ap.city + ' (' + p + ')' : p}.` },
   ];
 }

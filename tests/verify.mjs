@@ -219,6 +219,7 @@ const TABS = [
   ['comparar', 'Comparador de opções'],
   ['orcamento', 'Simulador de orçamento'],
   ['roteiro', 'Roteiro & Checklist Erro Zero'],
+  ['premium', 'Premium'],
   ['airtag', 'Apple AirTag'],
   ['planos', 'Planos'],
   ['primeira-classe', 'Primeira Classe e Executiva'],
@@ -738,7 +739,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
   });
 
   await check(vp.name + ': Parceiro Recomendado Premium Lifestyle (Miami & Orlando) com cupom OPERADOR, WhatsApp e transparência Erro Zero', async () => {
-    await page.evaluate(() => { window.location.hash = 'ferramentas'; });
+    await page.evaluate(() => { window.location.hash = 'premium'; });
     const section = page.getByTestId('partner-section');
     await section.waitFor();
     const card = page.getByTestId('partner-premium-lifestyle');
@@ -784,14 +785,17 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => null);
     if (clip !== null) assert.equal(clip, 'OPERADOR');
 
-    // fica abaixo dos cards de busca e não aparece na barra de abas
-    const order = await page.evaluate(() => {
-      const cards = [...document.querySelectorAll('main .card')];
-      const sec = document.querySelector('[data-testid="partner-section"]');
-      const last = cards[cards.length - 1];
-      return !!(last && sec && (last.compareDocumentPosition(sec) & Node.DOCUMENT_POSITION_FOLLOWING));
-    });
-    assert.ok(order, 'seção do parceiro não está abaixo dos cards de busca');
+    // aba Premium própria; some da busca e não entra na navegação principal
+    assert.equal(await page.getByTestId('tool-premium').getAttribute('aria-selected'), 'true');
+    const brandHrefs = await page.locator('[data-testid^="premium-brand-"]').evaluateAll((els) => els.map((el) => el.getAttribute('href')));
+    assert.ok(brandHrefs.length >= 7, 'faltam marcas premium');
+    for (const href of brandHrefs) assert.match(href || '', /^https:\/\//);
+    assert.equal(await page.getByTestId('partner-instagram').getAttribute('href'), 'https://www.instagram.com/premiumlifestyle.us/');
+    await page.evaluate(() => { window.location.hash = 'ferramentas'; });
+    await page.waitForTimeout(150);
+    assert.equal(await page.getByTestId('partner-section').count(), 0, 'Premium não deve ficar empilhado na busca');
+    await page.evaluate(() => { window.location.hash = 'premium'; });
+    await page.getByTestId('partner-section').waitFor();
     assert.equal(await page.locator('.topnav button, .menu-drawer button').filter({ hasText: /Parceiro/ }).count(), 0);
     const o = await overflow(page);
     assert.ok(o.scroll <= 0, 'overflow ' + o.scroll);

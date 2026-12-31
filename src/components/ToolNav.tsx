@@ -1,12 +1,13 @@
 import { Icon, type IconName } from './icons';
 
-export type ToolTab = 'buscar' | 'comparar' | 'orcamento' | 'roteiro';
+export type ToolTab = 'buscar' | 'comparar' | 'orcamento' | 'roteiro' | 'premium';
 
 const TOOLS: { id: ToolTab; label: string; icon: IconName }[] = [
   { id: 'buscar', label: 'Buscar', icon: 'search' },
   { id: 'comparar', label: 'Comparar', icon: 'scale' },
   { id: 'orcamento', label: 'Orçamento', icon: 'wallet' },
   { id: 'roteiro', label: 'Roteiro', icon: 'calendar' },
+  { id: 'premium', label: 'Premium', icon: 'sparkles' },
 ];
 
 export default function ToolNav({ tab, onGo }: { tab: ToolTab; onGo: (t: ToolTab) => void }) {
