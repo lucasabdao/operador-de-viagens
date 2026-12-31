@@ -1,4 +1,4 @@
-const CACHE = 'odv-shell-v5';
+const CACHE = 'odv-shell-v6';
 const PRECACHE = [
   '/',
   '/index.html',

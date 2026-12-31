@@ -7,17 +7,14 @@
  *  percentuais ou valores de desconto: a condição do cupom é confirmada
  *  diretamente pelo parceiro na cotação.
  *
- *  Links de marca: Instagram oficial quando o site da marca aponta para ele.
- *  Sem confirmação no site oficial, o link cai no site da marca.
+ *  Links dos itens: todos levam ao Instagram da Premium Lifestyle.
  */
 import { safeCheckoutUrl } from './payments';
 
 export interface PremiumBrand {
   id: string;
   name: string;
-  line: string;
   href: string;
-  kind: 'instagram' | 'site';
 }
 
 export interface RecommendedPartner {
@@ -64,13 +61,13 @@ export const recommendedPartners: RecommendedPartner[] = [
       'Pagamento em cartão, dinheiro, transferência, cripto, Klarna, Zelle e Cash App.',
     ],
     brands: [
-      { id: 'audi', name: 'Audi Q8', line: 'Instagram', href: 'https://www.instagram.com/audi/', kind: 'instagram' },
-      { id: 'porsche', name: 'Porsche 911', line: 'Site oficial', href: 'https://www.porsche.com/', kind: 'site' },
-      { id: 'amg', name: 'Mercedes AMG SL55', line: 'Site oficial', href: 'https://www.mercedes-amg.com/', kind: 'site' },
-      { id: 'mustang', name: 'Mustang V8', line: 'Site oficial', href: 'https://www.ford.com/cars/mustang/', kind: 'site' },
-      { id: 'lamborghini', name: 'Lamborghini Urus', line: 'Instagram', href: 'https://www.instagram.com/lamborghini/', kind: 'instagram' },
-      { id: 'iates', name: 'Iates em Miami', line: 'Instagram', href: 'https://www.instagram.com/premiumlifestyle.us/', kind: 'instagram' },
-      { id: 'villa', name: 'Villa Playita', line: 'Site oficial', href: 'https://www.premiumlifestyle.us/', kind: 'site' },
+      { id: 'audi', name: 'Audi Q8', href: 'https://www.instagram.com/premiumlifestyle.us/' },
+      { id: 'porsche', name: 'Porsche 911', href: 'https://www.instagram.com/premiumlifestyle.us/' },
+      { id: 'amg', name: 'Mercedes AMG SL55', href: 'https://www.instagram.com/premiumlifestyle.us/' },
+      { id: 'mustang', name: 'Mustang V8', href: 'https://www.instagram.com/premiumlifestyle.us/' },
+      { id: 'lamborghini', name: 'Lamborghini Urus', href: 'https://www.instagram.com/premiumlifestyle.us/' },
+      { id: 'iates', name: 'Iates em Miami', href: 'https://www.instagram.com/premiumlifestyle.us/' },
+      { id: 'villa', name: 'Villa Playita', href: 'https://www.instagram.com/premiumlifestyle.us/' },
     ],
     coupon: {
       code: 'OPERADOR',

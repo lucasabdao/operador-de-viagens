@@ -738,7 +738,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     await sModal.waitFor({ state: 'detached' });
   });
 
-  await check(vp.name + ': Parceiro Recomendado Premium Lifestyle (Miami & Orlando) com cupom OPERADOR, WhatsApp e transparência Erro Zero', async () => {
+  await check(vp.name + ': Premium Lifestyle em um único card com cupom OPERADOR, Instagram e transparência Erro Zero', async () => {
     await page.evaluate(() => { window.location.hash = 'premium'; });
     const section = page.getByTestId('partner-section');
     await section.waitFor();
@@ -746,37 +746,32 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     await card.scrollIntoViewIfNeeded();
     assert.ok(await card.isVisible());
     const txt = await section.innerText();
-    const badgeTxt = await page.getByTestId('partner-badge').textContent();
-    assert.ok(badgeTxt.includes('Parceiro Recomendado · Miami & Orlando'), 'badge: ' + badgeTxt);
-    assert.match((await page.getByTestId('partner-badge').innerText()).toLowerCase(), /parceiro recomendado · miami & orlando/);
-    for (const expected of ['Parceiro Recomendado', 'Premium Lifestyle', '@premiumlifestyle.us', 'Miami, Fort Lauderdale, West Palm Beach e Orlando', 'Lamborghini Urus', 'Villa Playita', 'OPERADOR', 'Informe o cupom OPERADOR no WhatsApp para condição especial de parceiro confirmada na cotação.', '+1 (786) 940-9613']) {
+    for (const expected of ['Premium Lifestyle', 'Carros e iates de luxo em Miami e Orlando.', 'OPERADOR', 'Ver no Instagram']) {
       assert.ok(txt.includes(expected), 'faltando no parceiro: ' + expected);
     }
+    assert.equal(await section.locator('article').count(), 1);
+    assert.equal(await section.locator('img').count(), 1);
+    assert.equal(await page.getByTestId('premium-hero-image').evaluate(async (img) => { await img.decode(); return img.naturalWidth > 0; }), true);
+    assert.equal((txt.match(/Miami/g) || []).length, 1, 'texto duplicado no Premium');
+    assert.equal(await page.getByTestId('partner-badge').count(), 0);
+    assert.equal(await page.locator('[data-testid^="premium-brand-"]').count(), 0);
+    assert.equal(await section.locator('ul').count(), 0);
+    assert.doesNotMatch(txt, /Audi Q8|Porsche 911|Mercedes AMG SL55|Mustang V8|Lamborghini Urus|Iates em Miami|Villa Playita/);
     assert.equal((await page.getByTestId('partner-coupon-code').innerText()).trim(), 'OPERADOR');
-    assert.match(await page.getByTestId('partner-coupon-copy').innerText(), /Copiar cupom OPERADOR/);
-    // sem desconto inventado no bloco do cupom
+    assert.match(await page.getByTestId('partner-coupon-copy').innerText(), /Copiar/);
     assert.doesNotMatch(await page.getByTestId('partner-coupon').innerText(), /%|desconto/i);
 
-    const wa = page.getByTestId('partner-whatsapp');
-    const site = page.getByTestId('partner-website');
-    const waHref = await wa.getAttribute('href');
-    assert.ok(waHref.includes('wa.me/17869409613'), 'WhatsApp href: ' + waHref);
-    assert.equal(decodeURIComponent(new URL(waHref).searchParams.get('text')), 'Olá! Vim pelo Operador de Viagens (cupom OPERADOR) e gostaria de cotar em Miami/Orlando.');
-    assert.equal(await site.getAttribute('href'), 'https://www.premiumlifestyle.us/');
-    for (const a of [wa, site]) {
-      assert.equal(await a.getAttribute('target'), '_blank');
-      assert.equal(await a.getAttribute('rel'), 'noopener noreferrer');
-      assert.match(await a.getAttribute('href'), /^https:\/\//);
-    }
-    assert.match(await wa.innerText(), /Falar no WhatsApp/);
-    assert.match(await site.innerText(), /Visitar site/);
-    assert.ok(await site.evaluate((el) => el.href.includes('premiumlifestyle.us')));
+    const instagram = page.getByTestId('partner-instagram');
+    assert.equal(await section.locator('a').count(), 1);
+    assert.ok(await instagram.isVisible());
+    assert.match(await instagram.innerText(), /Ver no Instagram/);
+    assert.equal(await instagram.getAttribute('href'), 'https://www.instagram.com/premiumlifestyle.us/');
+    assert.equal(await instagram.getAttribute('target'), '_blank');
+    assert.match(await instagram.getAttribute('rel'), /noopener/);
 
     const disc = page.getByTestId('partner-disclaimer');
     assert.ok(await disc.isVisible());
-    const dTxt = await disc.innerText();
-    assert.match(dTxt, /parceiro independente indicado pelo Operador de Viagens/);
-    assert.match(dTxt, /confirmados diretamente com a Premium Lifestyle/);
+    assert.match(await disc.innerText(), /Parceiro independente/i);
 
     // botão copiar cupom
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(ORIGIN).origin }).catch(() => {});
@@ -785,12 +780,32 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => null);
     if (clip !== null) assert.equal(clip, 'OPERADOR');
 
+    if (vp.name === 'mobile') {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(100);
+      assert.ok(await page.getByTestId('operador-chat-open').isVisible());
+      const spacing = await page.evaluate(() => {
+        const fabRect = document.querySelector('[data-testid="operador-chat-open"]').getBoundingClientRect();
+        const cardRect = document.querySelector('.premium-hero').getBoundingClientRect();
+        const dock = getComputedStyle(document.body, '::after');
+        return { fabTop: fabRect.top, cardBottom: cardRect.bottom, dockHeight: parseFloat(dock.height), dockPosition: dock.position, viewport: window.innerHeight };
+      });
+      assert.equal(spacing.dockPosition, 'fixed');
+      assert.ok(spacing.viewport - spacing.dockHeight <= spacing.fabTop, 'área do Robô não cobre a altura do botão');
+      assert.ok(spacing.cardBottom <= spacing.fabTop, 'Robô cobre o card Premium');
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await page.waitForTimeout(150);
+      const endSpacing = await page.evaluate(() => {
+        const fabRect = document.querySelector('[data-testid="operador-chat-open"]').getBoundingClientRect();
+        const last = [...document.querySelectorAll('.footer a, .footer button')].pop().getBoundingClientRect();
+        return { fabTop: fabRect.top, lastBottom: last.bottom };
+      });
+      assert.ok(endSpacing.lastBottom <= endSpacing.fabTop, 'Robô cobre o fim da página');
+      await page.evaluate(() => window.scrollTo(0, 0));
+    }
+
     // aba Premium própria; some da busca e não entra na navegação principal
     assert.equal(await page.getByTestId('tool-premium').getAttribute('aria-selected'), 'true');
-    const brandHrefs = await page.locator('[data-testid^="premium-brand-"]').evaluateAll((els) => els.map((el) => el.getAttribute('href')));
-    assert.ok(brandHrefs.length >= 7, 'faltam marcas premium');
-    for (const href of brandHrefs) assert.match(href || '', /^https:\/\//);
-    assert.equal(await page.getByTestId('partner-instagram').getAttribute('href'), 'https://www.instagram.com/premiumlifestyle.us/');
     await page.evaluate(() => { window.location.hash = 'ferramentas'; });
     await page.waitForTimeout(150);
     assert.equal(await page.getByTestId('partner-section').count(), 0, 'Premium não deve ficar empilhado na busca');
@@ -946,7 +961,7 @@ function pngSize(file) {
 await check('PWA: manifesto instalável, ícones 192/512 e service worker sem cache de API', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(DIST, 'manifest.webmanifest'), 'utf8'));
   assert.equal(manifest.name, 'Operador de Viagens');
-  assert.ok(manifest.short_name);
+  assert.equal(manifest.short_name, 'Operador');
   assert.equal(manifest.start_url, '/');
   assert.equal(manifest.display, 'standalone');
   assert.ok(manifest.theme_color);
@@ -965,6 +980,8 @@ await check('PWA: manifesto instalável, ícones 192/512 e service worker sem ca
   assert.match(html, /rel="manifest"/);
   assert.match(html, /apple-touch-icon/);
   assert.match(html, /apple-mobile-web-app-capable/);
+  assert.ok(html.includes('<meta name="apple-mobile-web-app-title" content="Operador" />'));
+  assert.ok(html.includes('<meta name="application-name" content="Operador" />'));
   const sw = fs.readFileSync(path.join(DIST, 'sw.js'), 'utf8');
   assert.match(sw, /isApi/);
   assert.match(sw, /isLiveFlightData/);
