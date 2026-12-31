@@ -20,11 +20,13 @@ import ItineraryPanel from './components/ItineraryPanel';
 import StorePanel from './components/StorePanel';
 import PlansPanel from './components/PlansPanel';
 import LuxuryPanel from './components/LuxuryPanel';
+import PartnerSpotlight from './components/PartnerSpotlight';
 import ToolNav, { type ToolTab } from './components/ToolNav';
 import { paymentsConfig } from './config/payments';
 import OperadorChatWidget from './components/OperadorChatWidget';
+import InstallHint from './components/InstallHint';
 
-type Tab = 'home' | 'primeira-classe' | 'planos' | 'airtag' | 'ferramentas' | 'comparar' | 'orcamento' | 'roteiro';
+type Tab = 'home' | 'primeira-classe' | 'planos' | 'airtag' | 'ferramentas' | 'comparar' | 'orcamento' | 'roteiro' | 'premium';
 type Theme = 'dark' | 'light';
 
 const NAV: { id: Tab; label: string }[] = [
@@ -40,16 +42,16 @@ function normalizeTab(id: string): Tab {
   if (id === 'airtag' || id === 'loja') return 'airtag';
   if (id === 'planos') return 'planos';
   if (id === 'ferramentas' || id === 'buscar') return 'ferramentas';
-  if (id === 'comparar' || id === 'orcamento' || id === 'roteiro') return id;
+  if (id === 'comparar' || id === 'orcamento' || id === 'roteiro' || id === 'premium') return id;
   return 'home';
 }
 
 function isToolTab(tab: Tab): boolean {
-  return tab === 'ferramentas' || tab === 'comparar' || tab === 'orcamento' || tab === 'roteiro';
+  return tab === 'ferramentas' || tab === 'comparar' || tab === 'orcamento' || tab === 'roteiro' || tab === 'premium';
 }
 
 function toolTabOf(tab: Tab): ToolTab {
-  if (tab === 'comparar' || tab === 'orcamento' || tab === 'roteiro') return tab;
+  if (tab === 'comparar' || tab === 'orcamento' || tab === 'roteiro' || tab === 'premium') return tab;
   return 'buscar';
 }
 
@@ -274,6 +276,7 @@ export default function App() {
         {tab === 'comparar' && <ComparePanel state={state} setState={setState} />}
         {tab === 'orcamento' && <BudgetPanel state={state} setState={setState} />}
         {tab === 'roteiro' && <ItineraryPanel state={state} setState={setState} />}
+        {tab === 'premium' && <PartnerSpotlight />}
         {tab === 'airtag' && <StorePanel state={state} setState={setState} onGoPlans={() => go('planos')} affiliate={affiliate} />}
         {tab === 'planos' && <PlansPanel state={state} setState={setState} onStart={() => go('ferramentas')} promo={promo} affiliate={affiliate} />}
         {tab === 'primeira-classe' && <LuxuryPanel />}
@@ -299,6 +302,7 @@ export default function App() {
           )}
         </div>
       </footer>
+      <InstallHint />
       <OperadorChatWidget />
     </div>
   );

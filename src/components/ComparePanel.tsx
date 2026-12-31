@@ -89,7 +89,7 @@ export default function ComparePanel({ state, setState }: Props) {
     <section className="stack">
       <div className="hero">
         <h1>Comparador de opções</h1>
-        <p>Anote de 2 a 4 cotações vistas nos sites e compare lado a lado. Sempre use o <strong>preço total para todos os passageiros</strong>.</p>
+        <p>Compare 2 a 4 cotações. Use o <strong>preço total do grupo</strong>.</p>
       </div>
 
       <form className="card" onSubmit={submit}>

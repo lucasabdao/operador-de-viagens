@@ -97,7 +97,7 @@ export default function ItineraryPanel({ state, setState }: Props) {
     <section className="stack">
       <div className="hero">
         <h1>Roteiro & Checklist Erro Zero</h1>
-        <p>Monte o dia a dia, confira cada item antes e depois da emissão e compartilhe o resumo.</p>
+        <p>Dia a dia, checklist e resumo.</p>
       </div>
 
       <div className="card no-print">

@@ -1,13 +1,27 @@
-const CACHE = 'odv-vitrine-v4';
-const PRECACHE = ['/favicon.svg', '/manifest.webmanifest'];
+const CACHE = 'odv-shell-v5';
+const PRECACHE = [
+  '/',
+  '/index.html',
+  '/manifest.webmanifest',
+  '/favicon.svg',
+  '/icons/icon-180.png',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/icon-maskable-192.png',
+  '/icons/icon-maskable-512.png',
+];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  event.waitUntil(
+    caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))).then(() => self.clients.claim()),
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim()),
   );
 });
 
@@ -15,9 +29,22 @@ function isApi(url) {
   return url.pathname === '/api' || url.pathname.startsWith('/api/');
 }
 
+function isLiveFlightData(url) {
+  if (isApi(url)) return true;
+  return url.searchParams.has('departDate')
+    || url.searchParams.has('origin')
+    || url.searchParams.has('destination')
+    || url.pathname.includes('/flights');
+}
+
 function isNetworkFirst(request, url) {
   if (request.mode === 'navigate') return true;
-  return url.pathname === '/' || url.pathname === '/index.html' || url.pathname === '/operador-chat.js' || url.pathname === '/operador-chat.css' || url.pathname === '/sw.js';
+  return url.pathname === '/'
+    || url.pathname === '/index.html'
+    || url.pathname === '/operador-chat.js'
+    || url.pathname === '/operador-chat.css'
+    || url.pathname === '/sw.js'
+    || url.pathname === '/manifest.webmanifest';
 }
 
 async function networkFirst(request) {
@@ -44,7 +71,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (isApi(url)) {
+  // Resultados de voo ao vivo e qualquer API ficam sempre na rede.
+  if (isLiveFlightData(url)) {
     event.respondWith(fetch(event.request));
     return;
   }

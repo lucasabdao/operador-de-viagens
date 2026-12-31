@@ -219,6 +219,7 @@ const TABS = [
   ['comparar', 'Comparador de opções'],
   ['orcamento', 'Simulador de orçamento'],
   ['roteiro', 'Roteiro & Checklist Erro Zero'],
+  ['premium', 'Premium'],
   ['airtag', 'Apple AirTag'],
   ['planos', 'Planos'],
   ['primeira-classe', 'Primeira Classe e Executiva'],
@@ -738,7 +739,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
   });
 
   await check(vp.name + ': Parceiro Recomendado Premium Lifestyle (Miami & Orlando) com cupom OPERADOR, WhatsApp e transparência Erro Zero', async () => {
-    await page.evaluate(() => { window.location.hash = 'ferramentas'; });
+    await page.evaluate(() => { window.location.hash = 'premium'; });
     const section = page.getByTestId('partner-section');
     await section.waitFor();
     const card = page.getByTestId('partner-premium-lifestyle');
@@ -784,14 +785,17 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
     const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => null);
     if (clip !== null) assert.equal(clip, 'OPERADOR');
 
-    // fica abaixo dos cards de busca e não aparece na barra de abas
-    const order = await page.evaluate(() => {
-      const cards = [...document.querySelectorAll('main .card')];
-      const sec = document.querySelector('[data-testid="partner-section"]');
-      const last = cards[cards.length - 1];
-      return !!(last && sec && (last.compareDocumentPosition(sec) & Node.DOCUMENT_POSITION_FOLLOWING));
-    });
-    assert.ok(order, 'seção do parceiro não está abaixo dos cards de busca');
+    // aba Premium própria; some da busca e não entra na navegação principal
+    assert.equal(await page.getByTestId('tool-premium').getAttribute('aria-selected'), 'true');
+    const brandHrefs = await page.locator('[data-testid^="premium-brand-"]').evaluateAll((els) => els.map((el) => el.getAttribute('href')));
+    assert.ok(brandHrefs.length >= 7, 'faltam marcas premium');
+    for (const href of brandHrefs) assert.match(href || '', /^https:\/\//);
+    assert.equal(await page.getByTestId('partner-instagram').getAttribute('href'), 'https://www.instagram.com/premiumlifestyle.us/');
+    await page.evaluate(() => { window.location.hash = 'ferramentas'; });
+    await page.waitForTimeout(150);
+    assert.equal(await page.getByTestId('partner-section').count(), 0, 'Premium não deve ficar empilhado na busca');
+    await page.evaluate(() => { window.location.hash = 'premium'; });
+    await page.getByTestId('partner-section').waitFor();
     assert.equal(await page.locator('.topnav button, .menu-drawer button').filter({ hasText: /Parceiro/ }).count(), 0);
     const o = await overflow(page);
     assert.ok(o.scroll <= 0, 'overflow ' + o.scroll);
@@ -933,6 +937,41 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'desktop'
 }
 
 
+function pngSize(file) {
+  const buf = fs.readFileSync(file);
+  assert.equal(buf.toString('ascii', 1, 4), 'PNG', file + ' não é PNG');
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}
+
+await check('PWA: manifesto instalável, ícones 192/512 e service worker sem cache de API', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(DIST, 'manifest.webmanifest'), 'utf8'));
+  assert.equal(manifest.name, 'Operador de Viagens');
+  assert.ok(manifest.short_name);
+  assert.equal(manifest.start_url, '/');
+  assert.equal(manifest.display, 'standalone');
+  assert.ok(manifest.theme_color);
+  assert.ok(manifest.background_color);
+  const sizes = (manifest.icons || []).map((icon) => icon.sizes);
+  assert.ok(sizes.includes('192x192'), 'faltando ícone 192');
+  assert.ok(sizes.includes('512x512'), 'faltando ícone 512');
+  for (const [rel, size] of [['icons/icon-192.png', 192], ['icons/icon-512.png', 512], ['icons/icon-180.png', 180], ['icons/icon-maskable-512.png', 512]]) {
+    const file = path.join(DIST, rel);
+    assert.ok(fs.existsSync(file), 'faltando ' + rel);
+    const dim = pngSize(file);
+    assert.equal(dim.width, size, rel + ' largura');
+    assert.equal(dim.height, size, rel + ' altura');
+  }
+  const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+  assert.match(html, /rel="manifest"/);
+  assert.match(html, /apple-touch-icon/);
+  assert.match(html, /apple-mobile-web-app-capable/);
+  const sw = fs.readFileSync(path.join(DIST, 'sw.js'), 'utf8');
+  assert.match(sw, /isApi/);
+  assert.match(sw, /isLiveFlightData/);
+  assert.match(sw, /\/api\//);
+  assert.doesNotMatch(sw, /cache\.put\([^)]*api/);
+});
+
 await check('fotos editoriais da vitrine publicadas com largura acima de 1200px', () => {
   for (const f of ['hero-asa-nuvens.webp', 'primeira-classe-cabine.webp', 'alerta-ceu.webp', 'conversa-asa.webp', 'founder-kit-mala-rastreador.webp']) {
     const file = path.join(DIST, 'images', f);
@@ -1019,6 +1058,46 @@ await check('imagens da Loja publicadas em dist/images', () => {
     await page.getByTestId('coupon-clear').click();
     assert.equal(await page.getByTestId('coupon-badge').count(), 0);
   });
+  await check('PWA: service worker registra, manifesto responde e /api/flights não entra no cache', async () => {
+    const swCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'pt-BR' });
+    const swPage = await swCtx.newPage();
+    try {
+      await swPage.goto(ORIGIN, { waitUntil: 'networkidle' });
+      const swReady = await swPage.evaluate(async () => {
+        if (!('serviceWorker' in navigator)) return { ok: false, reason: 'sem suporte' };
+        const reg = await navigator.serviceWorker.ready;
+        return { ok: !!reg.active, script: reg.active && reg.active.scriptURL };
+      });
+      assert.ok(swReady.ok, 'service worker não ativou: ' + JSON.stringify(swReady));
+      await swPage.reload({ waitUntil: 'networkidle' });
+      const manifestRes = await swPage.evaluate(async () => {
+        const res = await fetch('/manifest.webmanifest');
+        return { ok: res.ok, type: res.headers.get('content-type'), body: await res.json() };
+      });
+      assert.equal(manifestRes.body.name, 'Operador de Viagens');
+      assert.ok(manifestRes.body.icons.some((icon) => icon.sizes === '192x192'));
+      assert.ok(manifestRes.body.icons.some((icon) => icon.sizes === '512x512'));
+      await swPage.evaluate(async () => { await fetch('/api/flights?origin=CNF&destination=BOS&departDate=2027-03-10'); });
+      const cachedApi = await swPage.evaluate(async () => {
+        const keys = await caches.keys();
+        for (const key of keys) {
+          const cache = await caches.open(key);
+          const reqs = await cache.keys();
+          if (reqs.some((req) => req.url.includes('/api/'))) return true;
+        }
+        return false;
+      });
+      assert.equal(cachedApi, false, 'API de voos não pode ser cacheada');
+      const iconOk = await swPage.evaluate(async () => {
+        const res = await fetch('/icons/icon-192.png');
+        return res.ok && (res.headers.get('content-type') || '').includes('png');
+      });
+      assert.ok(iconOk, 'ícone 192 precisa responder como PNG');
+    } finally {
+      await swCtx.close();
+    }
+  });
+
   await check('cupom desconhecido ou XSS na URL é ignorado', async () => {
     await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
     await page.goto(ORIGIN + '#planos?cupom=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E&ref=ninguem', { waitUntil: 'networkidle' });

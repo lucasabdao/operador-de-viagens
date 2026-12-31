@@ -60,7 +60,7 @@ export default function BudgetPanel({ state, setState }: Props) {
     <section className="stack">
       <div className="hero">
         <h1>Simulador de orçamento</h1>
-        <p>Some passagens, malas, hotel, carro, alimentação e seguro. Veja o total do grupo e o custo por pessoa.</p>
+        <p>Total do grupo e custo por pessoa.</p>
       </div>
 
       <div className="card">

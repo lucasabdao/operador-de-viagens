@@ -34,7 +34,7 @@ const COPY = {
     mic: 'Falar',
     listening: 'Ouvindo...',
     fabDesktop: 'Falar com o Robô Operador',
-    fabMobile: 'Robô Operador · Voz',
+    fabMobile: 'Robô · Voz',
     fabSub: 'Voz IA · Grátis',
   },
   en: {
@@ -57,7 +57,7 @@ const COPY = {
     mic: 'Speak',
     listening: 'Listening...',
     fabDesktop: 'Talk to Robô Operador',
-    fabMobile: 'Robô Operador · Voice',
+    fabMobile: 'Robô · Voice',
     fabSub: 'AI voice · Free',
   },
 } as const;
